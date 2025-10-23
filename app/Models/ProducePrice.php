@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class ProducePrice extends Model
+{
+    /** @use HasFactory<\Database\Factories\ProducePriceFactory> */
+    use HasFactory;
+
+    protected $table = 'produce_prices';
+
+    protected $fillable = ['produce_id', 'market', 'price', 'price_date'];
+
+    public function produce()
+    {
+        return $this->belongsTo(Produce::class, 'produce_id');
+    }
+}
