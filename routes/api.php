@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BuyerController as BuyerController;
 use App\Http\Controllers\Api\TopicController as TopicController;
 use App\Http\Controllers\Api\ProduceController as ProduceController;
+use App\Http\Controllers\Api\FarmingActivityController as FarmingActivityController;
+use App\Http\Controllers\Api\ExpertQuestionController as ExpertQuestionController;
+use App\Http\Controllers\Api\CommentController as CommentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -16,4 +20,16 @@ Route::get('/topics', [TopicController::class, 'index']);
 
 Route::get('/market-prices', [ProduceController::class, 'index']);
 
+Route::get('/buyers', [BuyerController::class, 'index']);
 
+Route::get('/farming-activities', [FarmingActivityController::class, 'index']);
+
+Route::get('/expert-questions', [ExpertQuestionController::class, 'index']);
+
+Route::prefix('questions/{expertQuestionId}')->group(function () {
+    Route::get('comments', [CommentController::class, 'index']);
+    Route::post('comments', [CommentController::class, 'store']);
+});
+
+Route::put('comments/{comment}', [CommentController::class, 'update']);
+Route::delete('comments/{comment}', [CommentController::class, 'destroy']);

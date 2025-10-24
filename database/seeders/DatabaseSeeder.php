@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Dom\Comment;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -25,6 +26,9 @@ class DatabaseSeeder extends Seeder
             LessonsTableSeeder::class,
             ProduceSeeder::class,
             ProducePricesSeeder::class,
+            FarmingActivitySeeder::class,
+            ExpertQuestionSeeder::class,
+            CommentSeeder::class,
         ]);
     }
 }
