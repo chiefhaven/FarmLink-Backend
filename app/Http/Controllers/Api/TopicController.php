@@ -18,6 +18,19 @@ class TopicController extends Controller
         // Fetch all topics with their lessons
         $topics = Topic::with('lessons')->get();
 
+        // Map topics to include full image URL
+        $topics = $topics->map(function ($topic) {
+            return [
+                'id' => $topic->id,
+                'title' => $topic->title,
+                'body' => $topic->body,
+                'image_url' => $topic->image_url
+                    ? asset('storage/images/' . $topic->image_url)
+                    : asset('storage/images/maize.jpg'), // default image if null
+                'lessons' => $topic->lessons,
+            ];
+        });
+
         return response()->json([
             'success' => true,
             'message' => 'Topics retrieved successfully',

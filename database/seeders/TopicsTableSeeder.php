@@ -2,9 +2,7 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-
 use App\Models\Topic;
 
 class TopicsTableSeeder extends Seeder
@@ -12,18 +10,28 @@ class TopicsTableSeeder extends Seeder
     public function run(): void
     {
         Topic::create([
-            'title' => 'Introduction to Sustainable Farming',
-            'body' => 'Sustainable farming involves managing natural resources efficiently to maintain productivity and reduce environmental impact.',
+            'title' => 'Introduction to Maize Farming',
+            'body' => 'Maize is one of the most important staple crops in Malawi and many parts of Africa. This topic introduces the basics of maize production and its importance in food security.',
         ]);
 
         Topic::create([
-            'title' => 'Soil Management Basics',
-            'body' => 'Healthy soil is essential for successful crop production. Learn how to test and improve soil fertility.',
+            'title' => 'Soil Preparation for Maize Cultivation',
+            'body' => 'Proper soil management and preparation are essential for achieving high maize yields. Learn about ploughing, harrowing, and maintaining soil fertility for maize.',
         ]);
 
         Topic::create([
-            'title' => 'Modern Irrigation Techniques',
-            'body' => 'Explore various irrigation systems such as drip, sprinkler, and pivot systems for efficient water use.',
+            'title' => 'Irrigation and Water Management in Maize Farming',
+            'body' => 'Discover efficient irrigation techniques for maize production, including rain-fed and supplemental irrigation strategies for sustainable yields.',
+        ]);
+
+        Topic::create([
+            'title' => 'Pest and Disease Control in Maize',
+            'body' => 'Learn about common maize pests such as the fall armyworm and effective methods to control diseases that affect maize crops.',
+        ]);
+
+        Topic::create([
+            'title' => 'Post-Harvest Handling and Storage of Maize',
+            'body' => 'Understand best practices for maize harvesting, drying, and storage to reduce post-harvest losses and maintain grain quality.',
         ]);
     }
 }
