@@ -2,6 +2,8 @@
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
+
+
 import {
     Sidebar,
     SidebarContent,
@@ -14,7 +16,7 @@ import {
 import { dashboard } from '@/routes';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { Cog, LayoutGrid, PcCase, User } from 'lucide-vue-next';
+import { BookOpen, Cog, LayoutGrid, PcCase,  User, UsersIcon } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 const mainNavItems: NavItem[] = [
@@ -24,23 +26,65 @@ const mainNavItems: NavItem[] = [
         icon: LayoutGrid,
     },
     {
-        title: 'Users',
-        href: '#',
-        icon: User,
+        title: 'Content',
+        icon: BookOpen,
+        children: [
+            {
+                title: 'Crops',
+                href: '#',
+            },
+            {
+                title: 'Topics',
+                href: '#',
+            },
+            {
+                title: 'Market prices',
+                href: '#',
+            },
+            {
+                title: 'Categories',
+                href: ''
+            },
+        ],
+        href: ''
     },
+
     {
-        title: 'Settings',
-        href: '#',
-        icon: Cog,
+        title: 'Users',
+        icon: UsersIcon,
+        children: [
+            {
+                title: 'Buyers',
+                href: '#',
+            },
+            {
+                title: 'Experts',
+                href: '#',
+            },
+            {
+                title: 'Adminstrators',
+                href: '#',
+            },
+            {
+                title: 'Farmers',
+                href: '#',
+            },
+        ],
+        href: ''
     },
 ];
 
 const footerNavItems: NavItem[] = [
-    {
-        title: 'HavenPlus Technologies',
-        href: 'https://haveplustechnologies.co.mw',
-        icon: PcCase,
-    },
+  {
+    title: 'HavenPlus Technologies',
+    href: 'https://havenplustechnologies.co.mw',
+    icon: PcCase,
+  },
+  {
+    title: 'Support',
+    href: 'mailto:support@havenplustechnologies.co.mw',
+    icon: User,
+  },
 ];
 </script>
 
