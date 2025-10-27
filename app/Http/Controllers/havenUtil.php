@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 
 class havenUtil extends Controller
 {
-    public function index()
+    public function appversion()
     {
         $version = Setting::find(1)->app_version;
 

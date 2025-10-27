@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ProduceController as ProduceController;
 use App\Http\Controllers\Api\FarmingActivityController as FarmingActivityController;
 use App\Http\Controllers\Api\ExpertQuestionController as ExpertQuestionController;
 use App\Http\Controllers\Api\CommentController as CommentController;
+use App\Http\Controllers\havenUtil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -33,3 +34,5 @@ Route::prefix('questions/{expertQuestionId}')->group(function () {
 
 Route::put('comments/{comment}', [CommentController::class, 'update']);
 Route::delete('comments/{comment}', [CommentController::class, 'destroy']);
+
+Route::get('/farmlink-version', [havenUtil::class, 'appversion'])->name('farmlink-version');
