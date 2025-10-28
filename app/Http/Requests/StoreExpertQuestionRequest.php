@@ -11,7 +11,7 @@ class StoreExpertQuestionRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,7 +22,9 @@ class StoreExpertQuestionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'title' => ['required', 'string', 'max:255'],
+            'question' => ['required', 'string', 'min:10'],
+            'category' => ['nullable', 'string', 'max:100'],
         ];
     }
 }
