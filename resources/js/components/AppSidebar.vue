@@ -16,13 +16,13 @@ import {
 import { dashboard } from '@/routes';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, Cog, LayoutGrid, PcCase,  User, UsersIcon } from 'lucide-vue-next';
+import { BookOpen, LayoutGrid, PcCase,  User, UsersIcon } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 const mainNavItems: NavItem[] = [
     {
         title: 'Dashboard',
-        href: dashboard(),
+        href: '/dashboard',
         icon: LayoutGrid,
     },
     {
@@ -30,20 +30,20 @@ const mainNavItems: NavItem[] = [
         icon: BookOpen,
         children: [
             {
-                title: 'Crops',
-                href: '#',
+                title: 'Topics',
+                href: '/topics',
             },
             {
-                title: 'Topics',
-                href: '#',
+                title: 'Crops',
+                href: '/crops',
             },
             {
                 title: 'Market prices',
-                href: '#',
+                href: '/market-prices',
             },
             {
                 title: 'Categories',
-                href: ''
+                href: '/categories',
             },
         ],
         href: ''
@@ -55,19 +55,19 @@ const mainNavItems: NavItem[] = [
         children: [
             {
                 title: 'Buyers',
-                href: '#',
+                href: '/buyers',
             },
             {
                 title: 'Experts',
-                href: '#',
+                href: '/experts',
             },
             {
                 title: 'Adminstrators',
-                href: '#',
+                href: '/administrators',
             },
             {
                 title: 'Farmers',
-                href: '#',
+                href: '/farmers',
             },
         ],
         href: ''

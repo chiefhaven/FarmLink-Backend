@@ -12,6 +12,38 @@ Route::get('dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
+Route::get('topics', function () {
+    return Inertia::render('topics/Topics');
+})->middleware(['auth', 'verified'])->name('topics');
+
+Route::get('crops', function () {
+    return Inertia::render('crops/Crops');
+})->middleware(['auth', 'verified'])->name('crops');
+
+Route::get('market-prices', function () {
+    return Inertia::render('market-prices/marketPrices');
+})->middleware(['auth', 'verified'])->name('market-prices');
+
+Route::get('categories', function () {
+    return Inertia::render('categories/Categories');
+})->middleware(['auth', 'verified'])->name('categories');
+
+Route::get('farmers', function () {
+    return Inertia::render('users/farmers/Farmers');
+})->middleware(['auth', 'verified'])->name('farmers');
+
+Route::get('administrators', function () {
+    return Inertia::render('users/administrators/Administrators');
+})->middleware(['auth', 'verified'])->name('administrators');
+
+Route::get('experts', function () {
+    return Inertia::render('users/experts/Experts');
+})->middleware(['auth', 'verified'])->name('experts');
+
+Route::get('buyers', function () {
+    return Inertia::render('users/buyers/Buyers');
+})->middleware(['auth', 'verified'])->name('buyers');
+
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
 

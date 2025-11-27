@@ -27,7 +27,7 @@ Route::get('/farming-activities', [FarmingActivityController::class, 'index']);
 
 Route::get('/expert-questions', [ExpertQuestionController::class, 'index']);
 
-Route::get('/submit-expert-questions', [ExpertQuestionController::class, 'store'])->middleware('auth:sanctum');
+Route::post('/submit-expert-question', [ExpertQuestionController::class, 'store'])->middleware('auth:sanctum');
 
 Route::prefix('questions/{expertQuestionId}')->group(function () {
     Route::get('comments', [CommentController::class, 'index']);
