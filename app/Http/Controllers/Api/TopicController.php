@@ -27,7 +27,7 @@ class TopicController extends Controller
                 'image_url' => $topic->image_url
                     ? asset('storage/images/' . $topic->image_url)
                     : asset('storage/images/maize.jpg'), // default image if null
-                'lessons' => $topic->lessons,
+                'subtopics' => $topic->subtopics,
             ];
         });
 
