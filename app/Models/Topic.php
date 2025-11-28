@@ -15,8 +15,13 @@ class Topic extends Model
         'description',
     ];
 
-    public function lessons()
+    public function subTopics()
     {
-        return $this->hasMany(Lesson::class);
+        return $this->hasMany(SubTopic::class);
+    }
+
+    public function produce()
+    {
+        return $this->belongsTo(Produce::class);
     }
 }

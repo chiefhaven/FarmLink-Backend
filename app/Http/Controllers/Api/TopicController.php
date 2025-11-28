@@ -16,7 +16,7 @@ class TopicController extends Controller
     public function index()
     {
         // Fetch all topics with their lessons
-        $topics = Topic::with('lessons')->get();
+        $topics = Topic::with('subtopics')->get();
 
         // Map topics to include full image URL
         $topics = $topics->map(function ($topic) {
