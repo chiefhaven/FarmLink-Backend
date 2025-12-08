@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Artisan;
+use App\Http\Controllers\Api\TopicController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome');
@@ -15,6 +16,8 @@ Route::get('dashboard', function () {
 Route::get('topics', function () {
     return Inertia::render('topics/Topics');
 })->middleware(['auth', 'verified'])->name('topics');
+
+Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');
 
 Route::get('crops', function () {
     return Inertia::render('crops/Crops');
