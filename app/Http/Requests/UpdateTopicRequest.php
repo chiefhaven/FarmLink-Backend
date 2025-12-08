@@ -24,6 +24,9 @@ class UpdateTopicRequest extends FormRequest
     {
         return [
             //
+             'title' => 'sometimes|required|string|max:255',
+            'body'=>'sometimes|nullable|string',
+            'updated_at'=>'required|nullable|date|date_format:Y-m-d H:i:s',
         ];
     }
 }
