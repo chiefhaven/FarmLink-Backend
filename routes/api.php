@@ -18,6 +18,11 @@ Route::get('/user', function (Request $request) {
 Route::post('login', [AuthController::class, 'login'])->name('login.api'); // Login
 
 Route::get('/topics', [TopicController::class, 'index']);
+Route::patch('/topics/{topic}', [TopicController::class, 'update']);//for now
+Route::put('/topics/{topic}', [TopicController::class, 'update']);//for now
+Route::get('/topics/{topic}', [TopicController::class, 'show']);
+Route::delete('/topics/{topic}', [TopicController::class, 'destroy']);//for now
+Route::post('/topics', [TopicController::class, 'store']);//for now
 
 Route::get('/market-prices', [ProduceController::class, 'index']);
 
