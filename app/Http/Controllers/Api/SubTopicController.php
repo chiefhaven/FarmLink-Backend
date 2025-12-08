@@ -14,6 +14,7 @@ class SubTopicController extends Controller
     public function index()
     {
         //
+        return SubTopic::all();
     }
 
     /**
