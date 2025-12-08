@@ -26,7 +26,7 @@ class UpdateTopicRequest extends FormRequest
             //
              'title' => 'sometimes|required|string|max:255',
             'body'=>'sometimes|nullable|string',
-            'updated_at'=>'required|nullable|date|date_format:Y-m-d H:i:s',
+            // 'updated_at'=>'required|nullable|date|date_format:Y-m-d H:i:s',
         ];
     }
 }

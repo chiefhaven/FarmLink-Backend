@@ -11,8 +11,8 @@ class Topic extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name',
-        'description',
+        'title',
+        'body',
     ];
 
     public function subTopics()
