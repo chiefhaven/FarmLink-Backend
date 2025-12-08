@@ -11,7 +11,8 @@ class UpdateTopicRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        //for now
+        return true;
     }
 
     /**
