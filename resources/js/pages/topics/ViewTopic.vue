@@ -4,13 +4,7 @@ import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { ref } from 'vue';
-
-function createClickableUrl(url: string, linkText?: string): string {
-    const display = linkText || url;
-    // Use template literals to construct the HTML string
-    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${display}</a>`;
-}
+import { ref, computed } from 'vue';
 
 interface Subtopic {
     id: number;
@@ -18,6 +12,9 @@ interface Subtopic {
     content?: string;
     order?: number;
     video_url?: string;
+    topic_id: number;
+    created_at: string;
+    updated_at: string;
 }
 
 interface Topic {
@@ -36,6 +33,7 @@ const page = usePage();
 defineProps({
     topics: Object,
 });
+
 // Get topics from props or fetch them
 const loading = ref(false);
 const error = ref<string | null>(null);
@@ -55,6 +53,35 @@ const expandedTopics = ref<number[]>([]);
 const editingTopicId = ref<number | null>(null);
 const editingSubtopicId = ref<number | null>(null);
 
+// View/Edit Modal state
+const showViewModal = ref(false);
+const selectedSubtopic = ref<Subtopic | null>(null);
+const editingSubtopic = ref<Subtopic | null>(null);
+const editMode = ref(false);
+const isFetchingSubtopic = ref(false);
+const isSaving = ref(false);
+const subtopicError = ref<string | null>(null);
+const saveError = ref<string | null>(null);
+
+// Create Modal state
+const showCreateModal = ref(false);
+const creatingSubtopic = ref<{
+    topic_id: number | null;
+    title: string;
+    content: string;
+    order: number;
+    video_url: string;
+}>({
+    topic_id: null,
+    title: '',
+    content: '',
+    order: 1,
+    video_url: '',
+});
+const isCreating = ref(false);
+const createError = ref<string | null>(null);
+
+// Fetch topics if not provided via props
 const fetchTopics = async () => {
     // Only fetch if topics not already passed via props
     if (topics.value.length === 0) {
@@ -83,14 +110,145 @@ const toggleTopic = (topicId: number) => {
 
 const editTopic = (topicId: number) => {
     editingTopicId.value = topicId;
-    // You could open a modal or navigate to edit page
     // router.visit(`/topics/${topicId}/edit`);
 };
 
-const editSubtopic = (subtopicId: number) => {
+// fetch subtopic details
+const fetchSubTopicDetails = async (subTopicId: number) => {
+    return (await axios.get(`api/subtopics/${subTopicId}`)).data.data;
+};
+
+// Open modal for viewing/editing subtopic
+const openViewModal = async (subtopic: Subtopic) => {
+    showViewModal.value = true;
+    editMode.value = false;
+    await fetchSubtopic(subtopic.id);
+};
+
+// Fetch subtopic for modal
+const fetchSubtopic = async (id: number) => {
+    isFetchingSubtopic.value = true;
+    subtopicError.value = null;
+    try {
+        const response = await axios.get(`/api/subtopics/${id}`);
+        selectedSubtopic.value = response.data.data;
+        editingSubtopic.value = { ...response.data.data };
+    } catch (error) {
+        subtopicError.value = error.message || 'Failed to fetch subtopic details';
+    } finally {
+        isFetchingSubtopic.value = false;
+    }
+};
+
+const enableEditMode = () => {
+    editMode.value = true;
+    saveError.value = null;
+};
+
+const cancelEditMode = () => {
+    editMode.value = false;
+    if (selectedSubtopic.value) {
+        editingSubtopic.value = { ...selectedSubtopic.value };
+    }
+    saveError.value = null;
+};
+
+const closeViewModal = () => {
+    showViewModal.value = false;
+    selectedSubtopic.value = null;
+    editingSubtopic.value = null;
+    editMode.value = false;
+    subtopicError.value = null;
+    saveError.value = null;
+};
+
+// Check if there are changes in edit mode
+const hasChanges = computed(() => {
+    if (!selectedSubtopic.value || !editingSubtopic.value) return false;
+    return (
+        editingSubtopic.value.title !== selectedSubtopic.value.title ||
+        editingSubtopic.value.content !== selectedSubtopic.value.content ||
+        editingSubtopic.value.video_url !== selectedSubtopic.value.video_url ||
+        editingSubtopic.value.order !== selectedSubtopic.value.order
+    );
+});
+
+// Save subtopic changes
+const saveSubtopicChanges = async () => {
+    if (!hasChanges.value || isSaving.value) return;
+    
+    isSaving.value = true;
+    saveError.value = null;
+    
+    try {
+        // Set updated_at to current time
+        const updateData = {
+            ...editingSubtopic.value,
+            updated_at: new Date().toISOString() // Set current time
+        };
+        
+        // Remove fields that shouldn't be updated
+        delete updateData.id;
+        delete updateData.created_at;
+        
+        // API call to update subtopic
+        const response = await axios.put(`/api/subtopics/${selectedSubtopic.value!.id}`, updateData);
+        
+        // Update the selected subtopic with response data
+        selectedSubtopic.value = response.data.data;
+        editingSubtopic.value = { ...response.data.data };
+        editMode.value = false;
+        
+        // Update the subtopic in the topics list
+        if (topics.value && selectedSubtopic.value) {
+            const topicIndex = topics.value.findIndex((t: Topic) => t.id === selectedSubtopic.value!.topic_id);
+            if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
+                const subtopicIndex = topics.value[topicIndex].subtopics!.findIndex(
+                    (s: Subtopic) => s.id === selectedSubtopic.value!.id
+                );
+                if (subtopicIndex !== -1) {
+                    topics.value[topicIndex].subtopics![subtopicIndex] = { ...selectedSubtopic.value };
+                }
+            }
+        }
+        
+    } catch (error) {
+        saveError.value = error.response?.data?.message || error.message || 'Failed to save changes';
+    } finally {
+        isSaving.value = false;
+    }
+};
+
+// Handle subtopic deletion from modal
+const handleDeleteSubtopic = async (subtopic: Subtopic) => {
+    if (confirm('Are you sure you want to delete this subtopic?')) {
+        try {
+            await axios.delete(`/api/subtopics/${subtopic.id}`);
+            
+            // Update the topics list
+            if (topics.value) {
+                const topicIndex = topics.value.findIndex((t: Topic) => t.id === subtopic.topic_id);
+                if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
+                    topics.value[topicIndex].subtopics = topics.value[topicIndex].subtopics!.filter(
+                        (s: Subtopic) => s.id !== subtopic.id
+                    );
+                }
+            }
+            
+            closeViewModal();
+        } catch (error) {
+            alert('Failed to delete subtopic: ' + (error.response?.data?.message || error.message));
+        }
+    }
+};
+
+// Edit subtopic (old method - now opens modal)
+const editSubtopic = async (subtopicId: number) => {
     editingSubtopicId.value = subtopicId;
-    // You could open a modal or navigate to edit page
-    // router.visit(`/subtopics/${subtopicId}/edit`);
+    const data = await fetchSubTopicDetails(subtopicId);
+    if (data) {
+        openViewModal(data);
+    }
 };
 
 const deleteTopic = async (topicId: number) => {
@@ -102,7 +260,7 @@ const deleteTopic = async (topicId: number) => {
     ) {
         try {
             await axios.delete(`/api/topics/${topicId}`);
-            topics.value = topics.value.filter((topic) => topic.id !== topicId);
+            topics.value = topics.value.filter((topic: Topic) => topic.id !== topicId);
         } catch (err) {
             alert('Failed to delete topic');
         }
@@ -114,11 +272,11 @@ const deleteSubtopic = async (subtopicId: number, topicId: number) => {
         try {
             await axios.delete(`/api/subtopics/${subtopicId}`);
             // Update the specific topic's subtopics
-            const topicIndex = topics.value.findIndex((t) => t.id === topicId);
+            const topicIndex = topics.value.findIndex((t: Topic) => t.id === topicId);
             if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
                 topics.value[topicIndex].subtopics = topics.value[
                     topicIndex
-                ].subtopics!.filter((subtopic) => subtopic.id !== subtopicId);
+                ].subtopics!.filter((subtopic: Subtopic) => subtopic.id !== subtopicId);
             }
         } catch (err) {
             alert('Failed to delete subtopic');
@@ -132,10 +290,88 @@ const addNewTopic = () => {
     alert('Navigate to create topic page');
 };
 
+// Open create subtopic modal
+const openCreateModal = (topicId: number) => {
+    showCreateModal.value = true;
+    creatingSubtopic.value = {
+        topic_id: topicId,
+        title: '',
+        content: '',
+        order: 1,
+        video_url: '',
+    };
+    createError.value = null;
+    
+    // Find the next available order number
+    const topic = topics.value.find((t: Topic) => t.id === topicId);
+    if (topic && topic.subtopics && topic.subtopics.length > 0) {
+        const maxOrder = Math.max(...topic.subtopics.map((s: Subtopic) => s.order || 0));
+        creatingSubtopic.value.order = maxOrder + 1;
+    }
+};
+
+// Close create modal
+const closeCreateModal = () => {
+    showCreateModal.value = false;
+    creatingSubtopic.value = {
+        topic_id: null,
+        title: '',
+        content: '',
+        order: 1,
+        video_url: '',
+    };
+    createError.value = null;
+    isCreating.value = false;
+};
+
+// Validate create form
+const isCreateFormValid = computed(() => {
+    return (
+        creatingSubtopic.value.topic_id !== null &&
+        creatingSubtopic.value.title.trim() !== '' &&
+        creatingSubtopic.value.order > 0
+    );
+});
+
+// Create new subtopic
+const createSubtopic = async () => {
+    if (!isCreateFormValid.value || isCreating.value) return;
+    
+    isCreating.value = true;
+    createError.value = null;
+    
+    try {
+        const response = await axios.post('/api/subtopics', {
+            ...creatingSubtopic.value,
+            topic_id: creatingSubtopic.value.topic_id!,
+        });
+        
+        const newSubtopic = response.data.data;
+        
+        // Update the topics list
+        if (topics.value) {
+            const topicIndex = topics.value.findIndex((t: Topic) => t.id === creatingSubtopic.value.topic_id);
+            if (topicIndex !== -1) {
+                if (!topics.value[topicIndex].subtopics) {
+                    topics.value[topicIndex].subtopics = [];
+                }
+                topics.value[topicIndex].subtopics!.push(newSubtopic);
+            }
+        }
+        
+        // Close modal and reset form
+        closeCreateModal();
+        
+    } catch (error) {
+        createError.value = error.response?.data?.message || error.message || 'Failed to create subtopic';
+    } finally {
+        isCreating.value = false;
+    }
+};
+
+// Old method kept for compatibility
 const addNewSubtopic = (topicId: number) => {
-    // Navigate to create subtopic page for this topic
-    // router.visit(`/topics/${topicId}/subtopics/create`);
-    alert(`Add new subtopic for topic ${topicId}`);
+    openCreateModal(topicId);
 };
 </script>
 
@@ -516,7 +752,7 @@ const addNewSubtopic = (topicId: number) => {
                                             Subtopics
                                         </h4>
                                         <button
-                                            @click="addNewSubtopic(topic.id)"
+                                            @click="openCreateModal(topic.id)"
                                             class="inline-flex items-center gap-1 rounded-md bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50"
                                         >
                                             <svg
@@ -613,13 +849,9 @@ const addNewSubtopic = (topicId: number) => {
                                                 class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100"
                                             >
                                                 <button
-                                                    @click="
-                                                        editSubtopic(
-                                                            subtopic.id,
-                                                        )
-                                                    "
+                                                    @click.stop="openViewModal(subtopic)"
                                                     class="rounded-md p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-500 dark:hover:bg-blue-900/30 dark:hover:text-blue-400"
-                                                    title="Edit subtopic"
+                                                    title="View/Edit subtopic"
                                                 >
                                                     <svg
                                                         class="h-4 w-4"
@@ -631,12 +863,18 @@ const addNewSubtopic = (topicId: number) => {
                                                             stroke-linecap="round"
                                                             stroke-linejoin="round"
                                                             stroke-width="2"
-                                                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                                        />
+                                                        <path
+                                                            stroke-linecap="round"
+                                                            stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
                                                         />
                                                     </svg>
                                                 </button>
                                                 <button
-                                                    @click="
+                                                    @click.stop="
                                                         deleteSubtopic(
                                                             subtopic.id,
                                                             topic.id,
@@ -686,7 +924,7 @@ const addNewSubtopic = (topicId: number) => {
                                             No subtopics created yet
                                         </p>
                                         <button
-                                            @click="addNewSubtopic(topic.id)"
+                                            @click="openCreateModal(topic.id)"
                                             class="mt-3 inline-flex items-center rounded-md bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50"
                                         >
                                             Create first subtopic
@@ -723,4 +961,698 @@ const addNewSubtopic = (topicId: number) => {
             </div>
         </div>
     </AppLayout>
+
+    <!-- Subtopic View/Edit Modal -->
+    <div v-if="showViewModal" class="fixed inset-0 z-50 overflow-y-auto">
+        <!-- Backdrop -->
+        <div
+            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            @click="closeViewModal"
+        ></div>
+
+        <!-- Modal Container -->
+        <div class="flex min-h-full items-center justify-center p-4">
+            <!-- Modal Content -->
+            <div
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
+            >
+                <!-- Modal Header -->
+                <div
+                    class="border-b border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex items-center justify-between">
+                        <h3
+                            class="text-xl font-semibold text-gray-900 dark:text-white"
+                        >
+                            Subtopic Details
+                        </h3>
+                        <button
+                            @click="closeViewModal"
+                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="px-6 py-4">
+                    <!-- Loading State -->
+                    <div
+                        v-if="isFetchingSubtopic"
+                        class="flex h-64 items-center justify-center"
+                    >
+                        <div class="text-center">
+                            <div
+                                class="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent"
+                            ></div>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                Loading subtopic details...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Error State -->
+                    <div
+                        v-else-if="subtopicError"
+                        class="flex h-64 flex-col items-center justify-center p-6"
+                    >
+                        <div
+                            class="mb-4 rounded-full bg-red-100 p-3 dark:bg-red-900/20"
+                        >
+                            <svg
+                                class="h-8 w-8 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                        </div>
+                        <p
+                            class="mb-4 text-center text-red-700 dark:text-red-400"
+                        >
+                            {{ subtopicError }}
+                        </p>
+                    </div>
+
+                    <!-- Success State -->
+                    <div v-else-if="selectedSubtopic" class="space-y-6">
+                        <!-- Subtopic ID -->
+                        <div class="flex items-center gap-3">
+                            <span
+                                class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                            >
+                                Subtopic ID: {{ selectedSubtopic.id }}
+                            </span>
+                            <span
+                                class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
+                            >
+                                Topic ID: {{ selectedSubtopic.topic_id }}
+                            </span>
+                        </div>
+
+                        <!-- Order -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Order</label
+                            >
+                            <div
+                                v-if="!editMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="text-lg font-semibold text-gray-900 dark:text-white"
+                                >
+                                    {{ selectedSubtopic.order || 'Not set' }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <input
+                                    v-model="editingSubtopic!.order"
+                                    type="number"
+                                    min="1"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isSaving"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- Title -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Title</label
+                            >
+                            <div
+                                v-if="!editMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="text-lg font-semibold text-gray-900 dark:text-white"
+                                >
+                                    {{ selectedSubtopic.title }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <input
+                                    v-model="editingSubtopic!.title"
+                                    type="text"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isSaving"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- Content -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Content</label
+                            >
+                            <div
+                                v-if="!editMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="whitespace-pre-line text-gray-700 dark:text-gray-300"
+                                >
+                                    {{ selectedSubtopic.content || 'No content provided' }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <textarea
+                                    v-model="editingSubtopic!.content"
+                                    rows="6"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isSaving"
+                                ></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Video URL -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Video URL</label
+                            >
+                            <div
+                                v-if="!editMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <div v-if="selectedSubtopic.video_url">
+                                    <a
+                                        :href="selectedSubtopic.video_url"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                                    >
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                        View Video
+                                    </a>
+                                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-400 break-all">
+                                        {{ selectedSubtopic.video_url }}
+                                    </p>
+                                </div>
+                                <div v-else>
+                                    <p class="text-gray-500 dark:text-gray-400">No video URL provided</p>
+                                </div>
+                            </div>
+                            <div v-else>
+                                <input
+                                    v-model="editingSubtopic!.video_url"
+                                    type="url"
+                                    placeholder="https://example.com/video"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isSaving"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- Additional Info -->
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Created</label
+                                >
+                                <div
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <p
+                                        class="text-gray-700 dark:text-gray-300"
+                                    >
+                                        {{
+                                            new Date(
+                                                selectedSubtopic.created_at,
+                                            ).toLocaleDateString()
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Last Updated</label
+                                >
+                                <div
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <p
+                                        class="text-gray-700 dark:text-gray-300"
+                                    >
+                                        {{
+                                            new Date(
+                                                selectedSubtopic.updated_at,
+                                            ).toLocaleString()
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- No Subtopic Selected -->
+                    <div
+                        v-else
+                        class="flex h-64 flex-col items-center justify-center p-6"
+                    >
+                        <div
+                            class="mb-4 rounded-full bg-gray-100 p-4 dark:bg-gray-700"
+                        >
+                            <svg
+                                class="h-10 w-10 text-gray-400 dark:text-gray-500"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                        </div>
+                        <p class="text-gray-600 dark:text-gray-400">
+                            No subtopic selected
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div
+                    class="border-t border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <!-- Save Error Message -->
+                    <div
+                        v-if="editMode && saveError"
+                        class="mb-4 rounded-lg bg-red-50 p-3 dark:bg-red-900/20"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg
+                                class="h-4 w-4 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                            <p
+                                class="text-sm text-red-700 dark:text-red-400"
+                            >
+                                {{ saveError }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between">
+                        <!-- Left side: Delete button (only in view mode) -->
+                        <button
+                            v-if="!editMode && selectedSubtopic"
+                            @click="handleDeleteSubtopic(selectedSubtopic)"
+                            class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+                        >
+                            Delete Subtopic
+                        </button>
+                        <div v-else></div>
+                        <!-- Empty div for spacing -->
+
+                        <!-- Right side: Action buttons -->
+                        <div class="flex gap-3">
+                            <!-- Edit/Cancel button -->
+                            <button
+                                v-if="!editMode"
+                                @click="enableEditMode"
+                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                    />
+                                </svg>
+                                Edit
+                            </button>
+                            <button
+                                v-else
+                                @click="cancelEditMode"
+                                :disabled="isSaving"
+                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12"
+                                    />
+                                </svg>
+                                Cancel
+                            </button>
+
+                            <!-- Save button (only in edit mode) -->
+                            <button
+                                v-if="editMode"
+                                @click="saveSubtopicChanges"
+                                :disabled="!hasChanges || isSaving"
+                                class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <template v-if="isSaving">
+                                    <div
+                                        class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-t-transparent"
+                                    ></div>
+                                    Saving...
+                                </template>
+                                <template v-else>
+                                    <svg
+                                        class="h-4 w-4"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M5 13l4 4L19 7"
+                                        />
+                                    </svg>
+                                    Save Changes
+                                </template>
+                            </button>
+
+                            <!-- Close button (only in view mode) -->
+                            <button
+                                v-if="!editMode"
+                                @click="closeViewModal"
+                                class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Subtopic Modal -->
+    <div v-if="showCreateModal" class="fixed inset-0 z-50 overflow-y-auto">
+        <!-- Backdrop -->
+        <div
+            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            @click="closeCreateModal"
+        ></div>
+
+        <!-- Modal Container -->
+        <div class="flex min-h-full items-center justify-center p-4">
+            <!-- Modal Content -->
+            <div
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
+            >
+                <!-- Modal Header -->
+                <div
+                    class="border-b border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex items-center justify-between">
+                        <h3
+                            class="text-xl font-semibold text-gray-900 dark:text-white"
+                        >
+                            Create New Subtopic
+                        </h3>
+                        <button
+                            @click="closeCreateModal"
+                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="px-6 py-4">
+                    <!-- Error State -->
+                    <div
+                        v-if="createError"
+                        class="mb-6 rounded-lg bg-red-50 p-4 dark:bg-red-900/20"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg
+                                class="h-5 w-5 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                            <p
+                                class="text-sm text-red-700 dark:text-red-400"
+                            >
+                                {{ createError }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Form -->
+                    <div class="space-y-6">
+                        <!-- Topic Info -->
+                        <div
+                            v-if="creatingSubtopic.topic_id"
+                            class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                        >
+                            <div class="flex items-center gap-3">
+                                <span
+                                    class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
+                                >
+                                    Topic ID: {{ creatingSubtopic.topic_id }}
+                                </span>
+                                <span
+                                    class="text-gray-600 dark:text-gray-400"
+                                >
+                                    Creating subtopic for: 
+                                    <strong class="text-gray-900 dark:text-white">
+                                        {{ topics.find(t => t.id === creatingSubtopic.topic_id)?.title }}
+                                    </strong>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Order -->
+                        <div>
+                            <label
+                                for="order"
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                            >
+                                Order
+                                <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <input
+                                    id="order"
+                                    v-model="creatingSubtopic.order"
+                                    type="number"
+                                    min="1"
+                                    :class="[
+                                        'w-full rounded-lg border bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                        creatingSubtopic.order <= 0 ? 'border-red-300 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
+                                    ]"
+                                    :disabled="isCreating"
+                                />
+                                <div
+                                    v-if="creatingSubtopic.order <= 0"
+                                    class="mt-1 text-sm text-red-600 dark:text-red-400"
+                                >
+                                    Order must be greater than 0
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Title -->
+                        <div>
+                            <label
+                                for="title"
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                            >
+                                Title
+                                <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <input
+                                    id="title"
+                                    v-model="creatingSubtopic.title"
+                                    type="text"
+                                    placeholder="Enter subtopic title"
+                                    :class="[
+                                        'w-full rounded-lg border bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                        !creatingSubtopic.title.trim() ? 'border-red-300 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
+                                    ]"
+                                    :disabled="isCreating"
+                                />
+                                <div
+                                    v-if="!creatingSubtopic.title.trim()"
+                                    class="mt-1 text-sm text-red-600 dark:text-red-400"
+                                >
+                                    Title is required
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Content -->
+                        <div>
+                            <label
+                                for="content"
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                            >
+                                Content
+                            </label>
+                            <textarea
+                                id="content"
+                                v-model="creatingSubtopic.content"
+                                rows="6"
+                                placeholder="Enter subtopic content (optional)"
+                                class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                :disabled="isCreating"
+                            ></textarea>
+                        </div>
+
+                        <!-- Video URL -->
+                        <div>
+                            <label
+                                for="video_url"
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                            >
+                                Video URL
+                            </label>
+                            <input
+                                id="video_url"
+                                v-model="creatingSubtopic.video_url"
+                                type="url"
+                                placeholder="https://example.com/video (optional)"
+                                class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                :disabled="isCreating"
+                            />
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                Optional: Include a video URL for this subtopic
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div
+                    class="border-t border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex justify-end gap-3">
+                        <!-- Cancel button -->
+                        <button
+                            @click="closeCreateModal"
+                            :disabled="isCreating"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                        >
+                            <svg
+                                class="h-4 w-4"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                            Cancel
+                        </button>
+
+                        <!-- Create button -->
+                        <button
+                            @click="createSubtopic"
+                            :disabled="!isCreateFormValid || isCreating"
+                            class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-green-600 to-green-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-green-700 hover:to-green-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <template v-if="isCreating">
+                                <div
+                                    class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-t-transparent"
+                                ></div>
+                                Creating...
+                            </template>
+                            <template v-else>
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M12 4v16m8-8H4"
+                                    />
+                                </svg>
+                                Create Subtopic
+                            </template>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </template>
