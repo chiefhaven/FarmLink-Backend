@@ -23,11 +23,11 @@ class UpdateSubTopicRequest extends FormRequest
     {
         return [
             //
-            'topic_id'=>'sometimes|required|number',
+            'topic_id'=>'sometimes|required|numeric|min:1',
             'title'=>'sometimes|required|string|max:255',
             'content'=>'sometimes|required|string',
             'video_url'=>'sometimes|required|string|max:255',
-            'order'=>'sometimes|required|number',
+            'order'=>'sometimes|required|numeric|min:1',
         ];
     }
 }

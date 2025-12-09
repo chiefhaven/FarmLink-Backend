@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers\Api;
+use Inertia\Inertia;
 
 use App\Models\SubTopic;
 use App\Http\Controllers\Controller;
@@ -38,5 +39,14 @@ class SubTopicController extends Controller
     public function destroy(SubTopic $subTopic){
         $subTopic->delete();
         return response()->noContent();
+    }
+
+    //for WEBS
+    public function create(){
+        //render forms via inertia
+    }
+
+    public function edit(){
+        // render form via inertia
     }
 }
