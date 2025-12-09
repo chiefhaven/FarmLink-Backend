@@ -26,7 +26,7 @@ class UpdateSubTopicRequest extends FormRequest
             'topic_id'=>'sometimes|required|numeric|min:1',
             'title'=>'sometimes|required|string|max:255',
             'content'=>'sometimes|required|string',
-            'video_url'=>'sometimes|string|max:255',
+            'video_url'=>'sometimes|string|nullable|max:255',
             'order'=>'sometimes|required|numeric|min:1',
         ];
     }
