@@ -18,4 +18,16 @@ class SubTopicController extends Controller
     public function show(SubTopic $subTopic){
         return new SubTopicResource($subTopic);
     }
+
+    //store new resource in mem
+    public function store(){}
+
+    //update a resource
+    public function update(){}
+
+    //delete a resource
+    public function destroy(SubTopic $subTopic){
+        $subTopic->delete();
+        return response()->noContent();
+    }
 }

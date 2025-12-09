@@ -26,7 +26,7 @@ Route::delete('/topics/{topic}', [TopicController::class, 'destroy']);//for now
 Route::post('/topics', [TopicController::class, 'store']);//for now
 
 Route::get('/subtopics',[SubTopicController::class,'index']);
-Route::get('/subtopics/{subtopic}',[SubTopicController::class,'show']);
+Route::get('/subtopics/{subTopic}',[SubTopicController::class,'show']);
 
 Route::get('/market-prices', [ProduceController::class, 'index']);
 
