@@ -13,7 +13,7 @@ class SubTopic extends Model
     protected $table = 'subtopic';
 
     // 🔹 Mass assignable fields
-    protected $fillable = [
+    protected $fillable = [ 
         'topic_id',
         'title',
         'content',

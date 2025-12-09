@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Http\Resources\SubTopicResource;
 use App\Http\Requests\UpdateSubTopicRequest;
+use App\Http\Requests\StoreSubTopicRequest;
 
 class SubTopicController extends Controller
 {
@@ -21,7 +22,11 @@ class SubTopicController extends Controller
     }
 
     //store new resource in mem
-    public function store(){}
+    public function store(StoreSubTopicRequest $request){
+        //now
+        $subTopic=SubTopic::create($request->validated());
+        return new SubTopicResource($subTopic);
+    }
 
     //update a resource
     public function update(UpdateSubTopicRequest $request,SubTopic $subTopic){

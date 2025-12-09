@@ -31,9 +31,7 @@ Route::put('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for n
 Route::patch('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for now
 Route::delete('/subtopics/{subTopic}',[SubTopicController::class,'destroy']);
 Route::post('/subtopics',[SubTopicController::class,'store']);//for now
-// Route::resource('/subtopics',SubTopicController::class)->only([
-//     'store','update','index','destroy',
-// ]);
+
 
 Route::get('/market-prices', [ProduceController::class, 'index']);
 
