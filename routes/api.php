@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\FarmingActivityController as FarmingActivityControl
 use App\Http\Controllers\Api\ExpertQuestionController as ExpertQuestionController;
 use App\Http\Controllers\Api\CommentController as CommentController;
 use App\Http\Controllers\havenUtil;
+use App\Http\Controllers\Api\SubTopicController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,9 @@ Route::put('/topics/{topic}', [TopicController::class, 'update']);//for now
 Route::get('/topics/{topic}', [TopicController::class, 'show']);
 Route::delete('/topics/{topic}', [TopicController::class, 'destroy']);//for now
 Route::post('/topics', [TopicController::class, 'store']);//for now
+
+Route::get('/subtopics',[SubTopicController::class,'index']);
+Route::get('/subtopics/{subtopic}',[SubTopicController::class,'show']);
 
 Route::get('/market-prices', [ProduceController::class, 'index']);
 
