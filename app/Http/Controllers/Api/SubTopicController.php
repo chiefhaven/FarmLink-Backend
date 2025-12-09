@@ -6,6 +6,7 @@ use App\Models\SubTopic;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Http\Resources\SubTopicResource;
+use App\Http\Requests\UpdateSubTopicRequest;
 
 class SubTopicController extends Controller
 {
@@ -23,7 +24,10 @@ class SubTopicController extends Controller
     public function store(){}
 
     //update a resource
-    public function update(){}
+    public function update(UpdateSubTopicRequest $request,SubTopic $subTopic){
+        $subTopic->update($request->validated());
+        return new SubTopicResource($subTopic);
+    }
 
     //delete a resource
     public function destroy(SubTopic $subTopic){
