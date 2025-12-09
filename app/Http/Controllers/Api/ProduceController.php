@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Produce;
 use App\Http\Requests\StoreProduceRequest;
 use App\Http\Requests\UpdateProduceRequest;
+use Inertia\Inertia;
 
 class ProduceController extends Controller
 {
@@ -67,5 +68,13 @@ class ProduceController extends Controller
     public function destroy(Produce $produce)
     {
         //
+    }
+
+    //WEBS
+    public function produceDash(){
+        $crops=Produce::with('prices')->get();
+        return Inertia::render('crops/Crops',[
+            "crops"=>$crops,
+        ]);
     }
 }

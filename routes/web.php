@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Artisan;
 use App\Http\Controllers\Api\TopicController;
+use App\Http\Controllers\Api\ProduceController;
 
 Route::get('/', function () {
     return Inertia::render('Welcome');
@@ -19,9 +20,7 @@ Route::get('topics', function () {
 
 Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');
 
-Route::get('crops', function () {
-    return Inertia::render('crops/Crops');
-})->middleware(['auth', 'verified'])->name('crops');
+Route::get('crops', [ProduceController::class,'produceDash'])->middleware(['auth', 'verified'])->name('crops');
 
 Route::get('market-prices', function () {
     return Inertia::render('market-prices/marketPrices');
