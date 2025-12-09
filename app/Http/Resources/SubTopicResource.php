@@ -21,6 +21,8 @@ class SubTopicResource extends JsonResource
             'video_url'=>$this->video_url,
             'order'=>$this->order,
             'content'=>$this->content,
+            'created_at'=>$this->created_at,
+            'updated_at'=>$this->updated_at,
         ];
     }
 }
