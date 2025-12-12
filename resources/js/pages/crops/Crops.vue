@@ -83,8 +83,8 @@ const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-MW', {
         style: 'currency',
         currency: 'MWK',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
     }).format(price);
 };
 
