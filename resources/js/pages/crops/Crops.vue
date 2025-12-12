@@ -4,24 +4,10 @@ import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
+import { Crop,Price } from '@/types';
+import { formatDate,formatPrice,getCategoryColor } from '@/lib/functions';
 
-interface Price {
-    id: number;
-    market: string;
-    price: number;
-    date: string;
-    region: string;
-}
 
-interface Crop {
-    id: number;
-    name: string;
-    unit: string;
-    category: string;
-    description: string;
-    season: string;
-    prices: Price[];
-}
 
 const page = usePage();
 const crops = ref<Crop[]>(page.props.crops as Crop[]);
@@ -79,23 +65,7 @@ const openPriceModal = (crop: Crop) => {
     showPriceModal.value = true;
 };
 
-const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-MW', {
-        style: 'currency',
-        currency: 'MWK',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(price);
-};
 
-const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-    });
-};
 
 const getLatestPrice = (prices: Price[]) => {
     if (!prices.length) return null;
@@ -104,17 +74,7 @@ const getLatestPrice = (prices: Price[]) => {
     );
 };
 
-const getCategoryColor = (category: string) => {
-    const colors: Record<string, string> = {
-        grains: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        vegetables: 'bg-green-100 text-green-800 border-green-200',
-        fruits: 'bg-red-100 text-red-800 border-red-200',
-        tubers: 'bg-purple-100 text-purple-800 border-purple-200',
-        legumes: 'bg-blue-100 text-blue-800 border-blue-200',
-        unknown:'bg-purple-900/20 text-gray-400'
-    };
-    return colors[category] || colors['unknown'];
-};
+
 
 const addNewCrop = () => {
     alert('Navigate to create crop page');
