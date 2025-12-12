@@ -84,7 +84,7 @@ const formatPrice = (price: number) => {
         style: 'currency',
         currency: 'MWK',
         minimumFractionDigits: 2,
-        maximumFractionDigits: 2
+        maximumFractionDigits: 2,
     }).format(price);
 };
 
@@ -111,8 +111,9 @@ const getCategoryColor = (category: string) => {
         fruits: 'bg-red-100 text-red-800 border-red-200',
         tubers: 'bg-purple-100 text-purple-800 border-purple-200',
         legumes: 'bg-blue-100 text-blue-800 border-blue-200',
+        unknown:'bg-purple-900/20 text-gray-400'
     };
-    return colors[category] || 'bg-gray-100 text-gray-800 border-gray-200';
+    return colors[category] || colors['unknown'];
 };
 
 const addNewCrop = () => {
@@ -336,10 +337,10 @@ const addNewCrop = () => {
         ></div>
 
         <!-- Modal Container -->
-        <div class="flex min-h-full items-center justify-center p-4">
+        <div class="flex min-h-full items-center justify-center p-4 dark:bg-gray-900/20">
             <!-- Modal Content -->
             <div
-                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl"
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-gray-900/20 shadow-2xl"
             >
                 <!-- Modal Header -->
                 <div
@@ -347,7 +348,7 @@ const addNewCrop = () => {
                 >
                     <div class="flex items-center justify-between">
                         <h3
-                            class="text-xl font-semibold text-gray-900"
+                            class="text-xl font-semibold text-gray-300"
                         >
                             Crop Details
                         </h3>
@@ -378,20 +379,20 @@ const addNewCrop = () => {
                         <!-- Crop ID and Category -->
                         <div class="flex items-center gap-3">
                             <span
-                                class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800"
+                                class="inline-flex items-center rounded-full bg-blue-600/20 px-3 py-1 text-sm font-medium text-gray-400"
                             >
                                 Crop ID: {{ selectedCrop.id }}
                             </span>
-                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border" 
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium  bg-purple-900/20 text-gray-400" 
                                   :class="getCategoryColor(selectedCrop.category)">
-                                {{ selectedCrop.category }}
+                                {{ selectedCrop.category || "Unknown Category"}}
                             </span>
                         </div>
 
                         <!-- Name -->
                         <div>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-500"
+                                class="mb-2 block text-sm font-medium text-gray-300"
                             >
                                 Crop Name
                             </label>
@@ -409,7 +410,7 @@ const addNewCrop = () => {
                         <!-- Description -->
                         <div>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-500"
+                                class="mb-2 block text-sm font-medium text-gray-300"
                             >
                                 Description
                             </label>
@@ -428,7 +429,7 @@ const addNewCrop = () => {
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
                                 <label
-                                    class="mb-2 block text-sm font-medium text-gray-500"
+                                    class="mb-2 block text-sm font-medium text-gray-300"
                                 >
                                     Unit
                                 </label>
@@ -436,7 +437,7 @@ const addNewCrop = () => {
                                     class="rounded-lg border border-gray-200 p-3"
                                 >
                                     <p
-                                        class="text-gray-700"
+                                        class="text-gray-400"
                                     >
                                         {{ selectedCrop.unit }}
                                     </p>
@@ -444,7 +445,7 @@ const addNewCrop = () => {
                             </div>
                             <div>
                                 <label
-                                    class="mb-2 block text-sm font-medium text-gray-500"
+                                    class="mb-2 block text-sm font-medium text-gray-300"
                                 >
                                     Growing Season
                                 </label>
@@ -452,9 +453,9 @@ const addNewCrop = () => {
                                     class="rounded-lg border border-gray-200 p-3"
                                 >
                                     <p
-                                        class="text-gray-700"
+                                        class="text-gray-400"
                                     >
-                                        {{ selectedCrop.season }}
+                                        {{ selectedCrop.season || "Unavailable"}}
                                     </p>
                                 </div>
                             </div>
@@ -463,7 +464,7 @@ const addNewCrop = () => {
                         <!-- Latest Price -->
                         <div v-if="selectedCrop.prices.length > 0">
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-500"
+                                class="mb-2 block text-sm font-medium text-gray-300"
                             >
                                 Latest Market Price
                             </label>
@@ -473,17 +474,17 @@ const addNewCrop = () => {
                                 <div class="flex items-center justify-between">
                                     <div>
                                         <div class="text-2xl font-bold text-green-700">
-                                            {{ formatPrice(getLatestPrice(selectedCrop.prices)!.price) }}
+                                            {{`${ formatPrice(getLatestPrice(selectedCrop.prices)!.price) } / ${selectedCrop.unit}`}}
                                         </div>
                                         <div class="text-sm text-gray-600 mt-1">
-                                            {{ getLatestPrice(selectedCrop.prices)!.market }}
+                                            {{ getLatestPrice(selectedCrop.prices)!.market || "Unknown Market"}}
                                             <span class="mx-2">•</span>
-                                            {{ getLatestPrice(selectedCrop.prices)!.region }}
+                                            {{ getLatestPrice(selectedCrop.prices)!.region || "Unkown Region" }}
                                         </div>
                                     </div>
                                     <div class="text-right">
                                         <div class="text-sm text-gray-500">
-                                            Updated: {{ formatDate(getLatestPrice(selectedCrop.prices)!.date) }}
+                                            Updated : {{ formatDate(getLatestPrice(selectedCrop.prices)!.updated_at) }}
                                         </div>
                                     </div>
                                 </div>
@@ -493,17 +494,17 @@ const addNewCrop = () => {
                         <!-- Price Records Count -->
                         <div>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-500"
+                                class="mb-2 block text-sm font-medium text-gray-300"
                             >
                                 Price Records
                             </label>
                             <div class="flex items-center">
-                                <div class="w-full bg-gray-200 rounded-full h-2">
-                                    <div class="bg-blue-600 h-2 rounded-full" 
+                                <div class="w-full bg-gray-200 rounded-full h-1">
+                                    <div class="bg-blue-600 h-1 rounded-full" 
                                          :style="{ width: Math.min(selectedCrop.prices.length / 10 * 100, 100) + '%' }"></div>
                                 </div>
-                                <span class="ml-3 text-sm font-medium text-gray-700">
-                                    {{ selectedCrop.prices.length }} records
+                                <span class="ml-3 text-sm font-medium text-gray-400">
+                                    {{ selectedCrop.prices.length || "Unknown"}} records
                                 </span>
                             </div>
                         </div>
@@ -519,7 +520,7 @@ const addNewCrop = () => {
                         <button
                             v-if="selectedCrop?.prices.length > 0"
                             @click="openPriceModal(selectedCrop!)"
-                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-400 transition-colors hover:bg-gray-50"
                         >
                             <svg
                                 class="h-4 w-4"
@@ -540,7 +541,7 @@ const addNewCrop = () => {
                         <!-- Close button -->
                         <button
                             @click="showDetailsModal = false"
-                            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-400 transition-colors hover:bg-gray-50"
                         >
                             Close
                         </button>
@@ -554,7 +555,7 @@ const addNewCrop = () => {
     <div v-if="showPriceModal" class="fixed inset-0 z-50 overflow-y-auto">
         <!-- Backdrop -->
         <div
-            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            class="fixed inset-0 dark:bg-gray-900/20 backdrop-blur-lg transition-opacity"
             @click="showPriceModal = false"
         ></div>
 
@@ -562,7 +563,7 @@ const addNewCrop = () => {
         <div class="flex min-h-full items-center justify-center p-4">
             <!-- Modal Content -->
             <div
-                class="relative w-full max-w-4xl transform overflow-hidden rounded-2xl bg-white shadow-2xl max-h-[90vh]"
+                class="relative w-full max-w-4xl transform overflow-hidden rounded-2xl dark:bg-gray-700/90 shadow-2xl max-h-[90vh]"
             >
                 <!-- Modal Header -->
                 <div
@@ -571,15 +572,15 @@ const addNewCrop = () => {
                     <div class="flex items-center justify-between">
                         <div>
                             <h3
-                                class="text-xl font-semibold text-gray-900"
+                                class="text-xl font-semibold text-gray-200"
                             >
                                 {{ selectedCrop?.name }} Price History
                             </h3>
-                            <p class="text-gray-600 mt-1">Market price records across different markets</p>
+                            <p class="text-gray-400 mt-1">Market price records across different markets</p>
                         </div>
                         <button
                             @click="showPriceModal = false"
-                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900"
+                            class="rounded-lg p-1.5 text-gray-400 hover:bg-red-100 hover:text-gray-900 hover:cursor-pointer"
                         >
                             <svg
                                 class="h-5 w-5"
@@ -599,31 +600,31 @@ const addNewCrop = () => {
                 </div>
 
                 <!-- Modal Body -->
-                <div class="px-6 py-4 overflow-y-auto max-h-[calc(90vh-120px)]">
+                <div class="px-6 py-4 overflow-y-auto max-h-[calc(90vh-155px)]">
                     <div v-if="selectedCrop?.prices && selectedCrop.prices.length > 0">
                         <!-- Stats -->
                         <div class="mb-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <div class="rounded-lg bg-blue-50 p-4">
+                            <div class="rounded-lg bg-blue-900/20 p-4">
                                 <div class="text-sm font-medium text-blue-600">
                                     Total Records
                                 </div>
-                                <div class="mt-1 text-2xl font-semibold text-gray-800">
+                                <div class="mt-1 text-2xl font-semibold text-gray-300">
                                     {{ selectedCrop.prices.length }}
                                 </div>
                             </div>
-                            <div class="rounded-lg bg-green-50 p-4">
+                            <div class="rounded-lg bg-green-900/20 p-4">
                                 <div class="text-sm font-medium text-green-600">
                                     Markets Covered
                                 </div>
-                                <div class="mt-1 text-2xl font-semibold text-gray-800">
+                                <div class="mt-1 text-2xl font-semibold text-gray-300">
                                     {{ new Set(selectedCrop.prices.map(p => p.market)).size }}
                                 </div>
                             </div>
-                            <div class="rounded-lg bg-purple-50 p-4">
+                            <div class="rounded-lg bg-purple-900/20 p-4">
                                 <div class="text-sm font-medium text-purple-600">
                                     Regions
                                 </div>
-                                <div class="mt-1 text-2xl font-semibold text-gray-800">
+                                <div class="mt-1 text-2xl font-semibold text-gray-300">
                                     {{ new Set(selectedCrop.prices.map(p => p.region)).size }}
                                 </div>
                             </div>
@@ -644,16 +645,16 @@ const addNewCrop = () => {
                                     <tr 
                                         v-for="price in selectedCrop.prices" 
                                         :key="price.id"
-                                        class="border-t border-gray-300 hover:bg-gray-50"
+                                        class="border-t border-gray-300 hover:bg-gray-900/20"
                                     >
-                                        <td class="py-3 px-4 text-gray-700">
-                                            <div class="font-medium">{{ formatDate(price.date) }}</div>
+                                        <td class="py-3 px-4 text-gray-400">
+                                            <div class="font-medium">{{ formatDate(price.updated_at) }}</div>
                                         </td>
                                         <td class="py-3 px-4">
-                                            <div class="font-medium text-gray-900">{{ price.market }}</div>
+                                            <div class="font-medium text-gray-400">{{ price.market }}</div>
                                         </td>
                                         <td class="py-3 px-4">
-                                            <span class="text-sm text-gray-600">{{ price.region }}</span>
+                                            <span class="text-sm text-gray-400">{{ price.region || "Unkwon Region" }}</span>
                                         </td>
                                         <td class="py-3 px-4">
                                             <span class="font-bold text-green-700">{{ formatPrice(price.price) }}</span>
