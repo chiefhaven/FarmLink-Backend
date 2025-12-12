@@ -683,7 +683,7 @@ const addNewCrop = () => {
                     <div class="flex justify-end">
                         <button 
                             @click="showPriceModal = false"
-                            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-300 hover:bg-red-300 hover:text-white/80"
                         >
                             Close
                         </button>
