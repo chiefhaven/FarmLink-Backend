@@ -132,7 +132,7 @@ const addNewCrop = () => {
                     <h1 class="text-2xl font-bold text-white/80">
                         Crops Management
                     </h1>
-                    <p class="text-gray-600">
+                    <p class="text-gray-400">
                         Monitor and manage agricultural crops and market prices
                     </p>
                 </div>
