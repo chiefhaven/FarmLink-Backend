@@ -168,9 +168,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, onMounted, ref } from 'vue';
-import iconUrl from './../../../assets/sprite.svg'
 
-const icon=computed(()=>iconUrl);
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
