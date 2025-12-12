@@ -127,9 +127,9 @@ const addNewCrop = () => {
         <!-- Main Content Container -->
         <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
             <!-- Header Section -->
-            <div class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm">
+            <div class="rounded-xl border border-sidebar-border/70 dark:bg-gray-800 p-6 shadow-sm">
                 <div class="mb-2">
-                    <h1 class="text-2xl font-bold text-gray-800">
+                    <h1 class="text-2xl font-bold text-white/80">
                         Crops Management
                     </h1>
                     <p class="text-gray-600">
@@ -139,27 +139,27 @@ const addNewCrop = () => {
 
                 <!-- Stats Overview -->
                 <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div class="rounded-lg bg-blue-50 p-4">
+                    <div class="rounded-lg dark:bg-blue-900/20 p-4">
                         <div class="text-sm font-medium text-blue-600">
                             Total Crops
                         </div>
-                        <div class="mt-1 text-2xl font-semibold text-gray-800">
+                        <div class="mt-1 text-2xl font-semibold text-gray-300">
                             {{ crops.length }}
                         </div>
                     </div>
-                    <div class="rounded-lg bg-green-50 p-4">
+                    <div class="rounded-lg bg-green-900/20 p-4">
                         <div class="text-sm font-medium text-green-600">
                             Total Price Records
                         </div>
-                        <div class="mt-1 text-2xl font-semibold text-gray-800">
+                        <div class="mt-1 text-2xl font-semibold text-gray-300">
                             {{ crops.reduce((acc, crop) => acc + (crop.prices?.length || 0), 0) }}
                         </div>
                     </div>
-                    <div class="rounded-lg bg-purple-50 p-4">
+                    <div class="rounded-lg bg-purple-900/20 p-4">
                         <div class="text-sm font-medium text-purple-600">
                             Active Markets
                         </div>
-                        <div class="mt-1 text-2xl font-semibold text-gray-800">
+                        <div class="mt-1 text-2xl font-semibold text-gray-300">
                             {{ new Set(crops.flatMap(crop => crop.prices?.map(p => p.market) || [])).size }}
                         </div>
                     </div>
@@ -167,10 +167,10 @@ const addNewCrop = () => {
             </div>
 
             <!-- Filters Section -->
-            <div class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm">
+            <div class="rounded-xl border border-sidebar-border/7 dark:bg-gray-800 p-6 shadow-sm">
                 <div class="flex flex-col md:flex-row gap-4 items-end">
                     <div class="flex-1">
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <label class="block text-sm font-medium text-gray-300 mb-2">
                             Search Crops
                         </label>
                         <div class="relative">
@@ -187,7 +187,7 @@ const addNewCrop = () => {
                     </div>
                     
                     <div class="w-full md:w-auto">
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <label class="block text-sm font-medium text-gray-300 mb-2">
                             Category
                         </label>
                         <div class="flex flex-wrap gap-2">
@@ -209,8 +209,10 @@ const addNewCrop = () => {
                 </div>
                 
                 <div class="mt-4 pt-4 border-t border-gray-300 flex items-center justify-between">
-                    <div class="text-sm text-gray-600">
-                        <span class="font-medium">{{ filteredCrops.length }}</span> crops found
+                    <div class="text-sm text-gray-300">
+                        <span class="font-medium text-white">{{ filteredCrops.length }}</span>
+                         <span v-if="filteredCrops.length==1"> crop found</span>
+                         <span v-else>crops found</span>
                     </div>
                     <button @click="addNewCrop" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-500">
                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -222,25 +224,25 @@ const addNewCrop = () => {
             </div>
 
             <!-- Crops Table -->
-            <div class="flex-1 rounded-xl border border-sidebar-border/70 bg-white">
+            <div class="flex-1 rounded-xl border border-sidebar-border/70 dark: bg-gray-800">
                 <div class="p-6">
                     <!-- Table -->
                     <div class="overflow-x-auto">
                         <table class="w-full">
                             <thead>
                                 <tr class="border-b border-gray-200">
-                                    <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Crop Name</th>
-                                    <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Category</th>
-                                    <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Unit</th>
-                                    <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Latest Price</th>
-                                    <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Actions</th>
+                                    <th class="text-left py-3 px-4 text-sm font-semibold text-gray-300">Crop Name</th>
+                                    <th class="text-left py-3 px-4 text-sm font-semibold text-gray-300">Category</th>
+                                    <th class="text-left py-3 px-4 text-sm font-semibold text-gray-300">Unit</th>
+                                    <th class="text-left py-3 px-4 text-sm font-semibold text-gray-300">Latest Price</th>
+                                    <th class="text-left py-3 px-4 text-sm font-semibold text-gray-300">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr 
                                     v-for="(crop, index) in filteredCrops" 
                                     :key="crop.id"
-                                    class="border-b border-gray-100 hover:bg-gray-50"
+                                    class="border-b border-gray-100 hover:bg-blue-900/20"
                                 >
                                     <td class="py-4 px-4">
                                         <div class="flex items-start">
@@ -248,30 +250,30 @@ const addNewCrop = () => {
                                                 {{ index + 1 }}
                                             </div>
                                             <div>
-                                                <div class="font-semibold text-gray-900">{{ crop.name }}</div>
-                                                <div class="text-sm text-gray-600 mt-1 truncate max-w-xs">{{ crop.description }}</div>
+                                                <div class="font-semibold text-gray-400">{{ crop.name}}</div>
+                                                <div class="text-sm text-gray-400 mt-1 truncate max-w-xs">{{ crop.description ||"No description available"}}</div>
                                             </div>
                                         </div>
                                     </td>
                                     <td class="py-4 px-4">
                                         <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border" 
                                               :class="getCategoryColor(crop.category)">
-                                            {{ crop.category }}
+                                            {{ crop.category || "Unkown Category"}}
                                         </span>
                                     </td>
                                     <td class="py-4 px-4">
-                                        <div class="text-gray-900">{{ crop.unit }}</div>
-                                        <div class="text-xs text-gray-500">per unit</div>
+                                        <div class="text-gray-400">{{ crop.unit }}</div>
+                                        <!-- <div class="text-xs text-gray-500">per unit</div> -->
                                     </td>
                                     <td class="py-4 px-4">
                                         <div v-if="crop.prices.length > 0">
-                                            <div class="font-bold text-green-700">
+                                            <div class="font-bold text-green-300">
                                                 {{ formatPrice(getLatestPrice(crop.prices)!.price) }}
                                             </div>
-                                            <div class="text-sm text-gray-600 mt-1">
+                                            <div class="text-sm text-gray-400 mt-1">
                                                 {{ getLatestPrice(crop.prices)!.market }}
                                                 <span class="text-gray-400 mx-1">•</span>
-                                                {{ formatDate(getLatestPrice(crop.prices)!.date) }}
+                                                {{ formatDate(getLatestPrice(crop.prices)!.updated_at) }}
                                             </div>
                                         </div>
                                         <div v-else class="text-gray-400 italic">
@@ -282,7 +284,7 @@ const addNewCrop = () => {
                                         <div class="flex gap-2">
                                             <button 
                                                 @click="openCropDetails(crop)"
-                                                class="rounded-md p-2 text-gray-400 hover:bg-blue-50 hover:text-blue-600"
+                                                class="rounded-md p-2 text-gray-400 hover:bg-blue-50 hover:text-blue-600 hover:cursor-pointer"
                                                 title="View crop details"
                                             >
                                                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -292,7 +294,7 @@ const addNewCrop = () => {
                                             </button>
                                             <button 
                                                 @click="openPriceModal(crop)"
-                                                class="rounded-md p-2 text-gray-400 hover:bg-green-50 hover:text-green-600"
+                                                class="rounded-md p-2 text-gray-400 hover:bg-green-50 hover:text-green-600 hover:cursor-pointer"
                                                 title="View price history"
                                             >
                                                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
