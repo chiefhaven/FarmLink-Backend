@@ -17,4 +17,9 @@ class Produce extends Model
     {
         return $this->hasMany(ProducePrice::class, 'produce_id');
     }
+
+    //relation to topics
+    public function topics(){
+        return $this->hasMany(Topic::class, 'produce_id');
+    }
 }

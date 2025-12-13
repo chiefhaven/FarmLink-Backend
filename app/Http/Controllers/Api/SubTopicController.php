@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Lesson;
+use App\Models\SubTopic;
 use App\Http\Requests\StoreLessonRequest;
 use App\Http\Requests\UpdateLessonRequest;
 
-class LessonController extends Controller
+class SubTopicController extends Controller
 {
     /**
      * Display a listing of the resource.
@@ -35,7 +35,7 @@ class LessonController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Lesson $lesson)
+    public function show(SubTopic $subTopic)
     {
         //
     }
@@ -43,7 +43,7 @@ class LessonController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Lesson $lesson)
+    public function edit(SubTopic $subTopic)
     {
         //
     }
@@ -51,7 +51,7 @@ class LessonController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateLessonRequest $request, Lesson $lesson)
+    public function update(UpdateLessonRequest $request, SubTopic $subTopic)
     {
         //
     }
@@ -59,7 +59,7 @@ class LessonController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Lesson $lesson)
+    public function destroy(SubTopic $subTopic)
     {
         //
     }
