@@ -23,7 +23,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             TopicsTableSeeder::class,
-            LessonsTableSeeder::class,
+            //LessonsTableSeeder::class,
             ProduceSeeder::class,
             ProducePricesSeeder::class,
             FarmingActivitySeeder::class,
