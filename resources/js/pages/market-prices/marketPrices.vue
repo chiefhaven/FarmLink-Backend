@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDate } from '@/lib/functions';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
@@ -130,7 +131,8 @@ const prices = page.props.prices;
                                 </td>
                                 <td class="border text-center">
                                     {{
-                                        `${new Date(price.updated_at).toDateString()} @ ${new Date(price.updated_at).getHours() + ':' + new Date(price.updated_at).getMinutes() + ':' + new Date(price.updated_at).getSeconds()} hrs`
+                                        // `${new Date(price.updated_at).toDateString()} @ ${new Date(price.updated_at).getHours() + ':' + new Date(price.updated_at).getMinutes() + ':' + new Date(price.updated_at).getSeconds()} hrs`
+                                        formatDate(price.updated_at, true)
                                     }}
                                 </td>
                             </tr>
