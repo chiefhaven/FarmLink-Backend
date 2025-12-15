@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import EditMarketPriceModal from '@/components/modals/EditMarketPriceModal.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate } from '@/lib/functions';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
-import { Head, usePage } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Head, router, usePage } from '@inertiajs/vue3';
+import { nextTick, ref } from 'vue';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -38,6 +39,66 @@ const addNewCrop = () => {
 const editCrop = (cropId: any) => {
     // Implement edit crop logic
     console.log('Edit crop:', cropId);
+};
+//New
+
+// Modal state
+const showPriceModal = ref(false);
+const modalMode = ref('add'); // 'add' or 'edit'
+const editingPrice = ref(null);
+const selectedCropId = ref(null);
+
+// Methods to open modals from your main component
+const addPriceRecord = (cropId) => {
+    modalMode.value = 'add';
+    selectedCropId.value = cropId;
+    editingPrice.value = null;
+
+    nextTick(() => {
+        showPriceModal.value = true;
+    });
+};
+
+const editPriceRecord = (priceId: any, cropId: any) => {
+    modalMode.value = 'edit';
+    selectedCropId.value = cropId;
+
+    // // Find the price record from your data
+    // console.log(prices);
+    const crop = prices.find((c) => c.id === cropId);
+    if (crop && crop.prices) {
+        editingPrice.value = crop.prices.find((p) => p.id === priceId) || null;
+    }
+
+    nextTick(() => {
+        showPriceModal.value = true;
+    });
+    // confirm('indeed??');
+};
+
+// Handle modal close
+const handleModalClose = () => {
+    showPriceModal.value = false;
+    setTimeout(() => {
+        editingPrice.value = null;
+        selectedCropId.value = null;
+    }, 200);
+};
+
+// Handle delete
+const handlePriceDelete = async (priceId) => {
+    if (confirm('Are you sure you want to delete this price record?')) {
+        router.delete(route('prices.destroy', { price: priceId }), {
+            preserveScroll: true,
+            onSuccess: () => {
+                // Success message from Laravel flash
+                handleModalClose();
+            },
+            onError: (errors) => {
+                alert('Failed to delete price record. Please try again.');
+            },
+        });
+    }
 };
 </script>
 
@@ -561,8 +622,22 @@ const editCrop = (cropId: any) => {
                             </div>
                         </div>
                     </div>
+
+                    <!-- <p>{{ prices }}</p> -->
                 </div>
             </div>
+
+            <!-- Modals -->
+            <!-- Edit/Add Market Price Modal -->
+            <EditMarketPriceModal
+                :show-price-modal="showPriceModal"
+                :mode="modalMode"
+                :crops="prices"
+                :selected-price="editingPrice"
+                :selected-crop-id="selectedCropId"
+                @close="handleModalClose"
+                @delete="handlePriceDelete"
+            />
         </div>
     </AppLayout>
 </template>
