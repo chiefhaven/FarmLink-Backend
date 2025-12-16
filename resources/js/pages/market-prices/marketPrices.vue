@@ -4,7 +4,8 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate } from '@/lib/functions';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
+import axios from 'axios';
 import { nextTick, ref } from 'vue';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -86,19 +87,20 @@ const handleModalClose = () => {
 };
 
 // Handle delete
-const handlePriceDelete = async (priceId) => {
-    if (confirm('Are you sure you want to delete this price record?')) {
-        router.delete(route('prices.destroy', { price: priceId }), {
-            preserveScroll: true,
-            onSuccess: () => {
-                // Success message from Laravel flash
-                handleModalClose();
-            },
-            onError: (errors) => {
-                alert('Failed to delete price record. Please try again.');
-            },
-        });
-    }
+const handlePriceDelete = async (price: any) => {
+    const res = await axios.delete(`market-prices/${price}`);
+    console.log(res);
+    // (router.delete(`market-prices/${price}`),
+    //     {
+    //         preserveScroll: true,
+    //         onSuccess: () => {
+    //             // Success message from Laravel flash
+    //             handleModalClose();
+    //         },
+    //         onError: (errors) => {
+    //             alert('Failed to delete price record. Please try again.');
+    //         },
+    //     });
 };
 </script>
 
@@ -562,9 +564,8 @@ const handlePriceDelete = async (priceId) => {
                                                     </button>
                                                     <button
                                                         @click="
-                                                            deletePriceRecord(
-                                                                price.id,
-                                                                crop.id,
+                                                            handlePriceDelete(
+                                                                price,
                                                             )
                                                         "
                                                         class="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:text-gray-500 dark:hover:bg-red-900/30 dark:hover:text-red-400"

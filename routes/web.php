@@ -5,6 +5,7 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Artisan;
 use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\ProduceController;
+use App\Http\Controllers\Api\ProducePriceController;
 
 //prop classes
 use App\Models\Produce;
@@ -32,6 +33,7 @@ Route::get('market-prices', function () {
         'prices'=>$market_prices,
     ]);
 })->middleware(['auth', 'verified'])->name('market-prices');
+Route::delete('market-prices/{price}', [ProducePriceController::class,'destroy'])->middleware(['auth', 'verified'])->name('prices.destroy');
 
 Route::get('categories', function () {
     return Inertia::render('categories/Categories');
