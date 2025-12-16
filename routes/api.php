@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\FarmingActivityController as FarmingActivityControl
 use App\Http\Controllers\Api\ExpertQuestionController as ExpertQuestionController;
 use App\Http\Controllers\Api\CommentController as CommentController;
 use App\Http\Controllers\havenUtil;
+use App\Http\Controllers\Api\SubTopicController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,23 @@ Route::get('/user', function (Request $request) {
 Route::post('login', [AuthController::class, 'login'])->name('login.api'); // Login
 
 Route::get('/topics', [TopicController::class, 'index']);
+Route::patch('/topics/{topic}', [TopicController::class, 'update']);//for now
+Route::put('/topics/{topic}', [TopicController::class, 'update']);//for now
+Route::get('/topics/{topic}', [TopicController::class, 'show']);
+Route::delete('/topics/{topic}', [TopicController::class, 'destroy']);//for now
+Route::post('/topics', [TopicController::class, 'store']);//for now
+
+Route::get('/subtopics',[SubTopicController::class,'index']);
+Route::get('/subtopics/{subTopic}',[SubTopicController::class,'show']);
+Route::put('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for now
+Route::patch('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for now
+Route::delete('/subtopics/{subTopic}',[SubTopicController::class,'destroy']);
+Route::post('/subtopics',[SubTopicController::class,'store']);//for now
+
+//produces
+// Route::resource('/produces',ProduceController::class);
+// Route::resource('/',[ProduceController::class],'produceDash');
+
 
 Route::get('/market-prices', [ProduceController::class, 'index']);
 

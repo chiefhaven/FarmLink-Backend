@@ -34,6 +34,10 @@ const mainNavItems: NavItem[] = [
                 href: '/topics',
             },
             {
+                title: 'Detailed Topics',
+                href: '/subtopics',
+            },
+            {
                 title: 'Crops',
                 href: '/crops',
             },

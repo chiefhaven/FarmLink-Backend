@@ -1,66 +1,52 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
+use Inertia\Inertia;
 
 use App\Models\SubTopic;
-use App\Http\Requests\StoreLessonRequest;
-use App\Http\Requests\UpdateLessonRequest;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Http\Resources\SubTopicResource;
+use App\Http\Requests\UpdateSubTopicRequest;
+use App\Http\Requests\StoreSubTopicRequest;
 
 class SubTopicController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
+    //list all instances/rows of the subtopic tanle
+    public function index(){
+        return SubTopic::all();
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
+    //get info of a specified subtopic resource/row
+    public function show(SubTopic $subTopic){
+        return new SubTopicResource($subTopic);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreLessonRequest $request)
-    {
-        //
+    //store new resource in mem
+    public function store(StoreSubTopicRequest $request){
+        //now
+        $subTopic=SubTopic::create($request->validated());
+        return new SubTopicResource($subTopic);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(SubTopic $subTopic)
-    {
-        //
+    //update a resource
+    public function update(UpdateSubTopicRequest $request,SubTopic $subTopic){
+        $subTopic->update($request->validated());
+        return new SubTopicResource($subTopic);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(SubTopic $subTopic)
-    {
-        //
+    //delete a resource
+    public function destroy(SubTopic $subTopic){
+        $subTopic->delete();
+        return response()->noContent();
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateLessonRequest $request, SubTopic $subTopic)
-    {
-        //
+    //for WEBS
+    public function create(){
+        //render forms via inertia
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(SubTopic $subTopic)
-    {
-        //
+    public function edit(){
+        // render form via inertia
     }
 }

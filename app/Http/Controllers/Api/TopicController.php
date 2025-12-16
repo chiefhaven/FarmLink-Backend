@@ -6,6 +6,8 @@ use App\Models\Topic;
 use App\Http\Requests\StoreTopicRequest;
 use App\Http\Requests\UpdateTopicRequest;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\TopicResource;
+use Inertia\Inertia;
 
 
 class TopicController extends Controller
@@ -44,6 +46,16 @@ class TopicController extends Controller
     public function create()
     {
         //
+        $new_topic= new Topic();
+        $new_topic->title = '';
+        $new_topic->body = '';
+        $new_topic->image_url = '';
+        $new_topic->sub_titles=[];
+        return response()->json([
+            'success' => true,
+            'message' => 'Topic creation form data',
+            'data' => $new_topic
+        ], 200);
     }
 
     /**
@@ -52,6 +64,8 @@ class TopicController extends Controller
     public function store(StoreTopicRequest $request)
     {
         //
+        $topic= Topic::create($request->validated());
+        return new TopicResource($topic);
     }
 
     /**
@@ -60,6 +74,8 @@ class TopicController extends Controller
     public function show(Topic $topic)
     {
         //
+        // $topic= Topic::with('produce')->get();
+        return new TopicResource($topic);
     }
 
     /**
@@ -76,6 +92,9 @@ class TopicController extends Controller
     public function update(UpdateTopicRequest $request, Topic $topic)
     {
         //
+        $topic->update($request->validated());
+        return new TopicResource($topic);
+        
     }
 
     /**
@@ -84,5 +103,16 @@ class TopicController extends Controller
     public function destroy(Topic $topic)
     {
         //
+        $topic->delete();
+        return response()->noContent();
+    }
+
+    //web based access
+    public function topicDetails(){
+        //
+            $topics=Topic::with('subtopics')->get();
+        return Inertia::render('topics/ViewTopic',[
+            'topics'=>$topics,
+        ]);
     }
 }

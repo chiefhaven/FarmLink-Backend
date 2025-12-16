@@ -4,14 +4,14 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class UpdateLessonRequest extends FormRequest
+class StoreSubTopicRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
-        return false;
+        return true;//for now
     }
 
     /**
@@ -23,6 +23,12 @@ class UpdateLessonRequest extends FormRequest
     {
         return [
             //
+            'topic_id'=>'required|numeric|min:1',
+            'title'=>'required|string|max:255',
+            'video_url'=>'nullable|string|max:255',
+            'order'=>'required|numeric|min:1',
+            'content'=>'required|string',
+
         ];
     }
 }
