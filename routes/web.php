@@ -33,7 +33,7 @@ Route::get('market-prices', function () {
         'prices'=>$market_prices,
     ]);
 })->middleware(['auth', 'verified'])->name('market-prices');
-Route::delete('market-prices/{price}', [ProducePriceController::class,'destroy'])->middleware(['auth', 'verified'])->name('prices.destroy');
+Route::delete('market-prices/{producePrice}', [ProducePriceController::class,'destroy'])->middleware(['auth', 'verified'])->name('prices.destroy');
 
 Route::get('categories', function () {
     return Inertia::render('categories/Categories');

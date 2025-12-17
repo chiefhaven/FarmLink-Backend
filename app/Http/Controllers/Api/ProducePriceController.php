@@ -60,26 +60,16 @@ class ProducePriceController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(ProducePrice $producePrice)
-    {
-        //
-        try {
-            //code...
-            if($producePrice->delete()){
-                return [
-                    "message"=>'ku dilita zikutheka ndithu',
-                ];
-            }else{
-                return[
-                    "message"=>'zasolobana',
-                ];
-            }
-            
-        } catch (\Throwable $th) {
-            //throw $th;
-            return [
-                "message"=>'error deleting the specified resource',
-            ];
+    public function destroy(ProducePrice $producePrice){
+          
+        
+        if($producePrice->delete()){
+            $producePrices=ProducePrice::all();
+            return redirect()->route('market-prices',[
+                "prices"=>$producePrices,
+            ]);
+        }else{
+            return redirect()->route('market-prices');
         }
     }
 }

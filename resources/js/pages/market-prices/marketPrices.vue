@@ -4,8 +4,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate } from '@/lib/functions';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
-import { Head, usePage } from '@inertiajs/vue3';
-import axios from 'axios';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { nextTick, ref } from 'vue';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -15,9 +14,15 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
+//form helpers for crud
+const deleteForm = useForm({});
+
 const page = usePage();
 const user = page.props.auth.user;
-const prices = page.props.prices;
+// const prices = ref(page.props.prices);
+defineProps({
+    prices: Object,
+});
 
 // Reactive state
 const expandedCrops = ref([]);
@@ -88,19 +93,16 @@ const handleModalClose = () => {
 
 // Handle delete
 const handlePriceDelete = async (price: any) => {
-    const res = await axios.delete(`market-prices/${price}`);
-    console.log(res);
-    // (router.delete(`market-prices/${price}`),
-    //     {
-    //         preserveScroll: true,
-    //         onSuccess: () => {
-    //             // Success message from Laravel flash
-    //             handleModalClose();
-    //         },
-    //         onError: (errors) => {
-    //             alert('Failed to delete price record. Please try again.');
-    //         },
-    //     });
+    if (
+        confirm(
+            `are you sure yoyu want to delete 'MKW${price.price} price' for '${price.market}'?`,
+        )
+    ) {
+        // deleteForm.delete(route('prices.destroy', price.id));
+        if (router.delete(`market-prices/${price.id}`)) {
+            prices.value = prices.value.filter((e) => e.id !== price.id);
+        }
+    }
 };
 </script>
 
