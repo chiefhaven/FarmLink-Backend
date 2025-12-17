@@ -63,5 +63,23 @@ class ProducePriceController extends Controller
     public function destroy(ProducePrice $producePrice)
     {
         //
+        try {
+            //code...
+            if($producePrice->delete()){
+                return [
+                    "message"=>'ku dilita zikutheka ndithu',
+                ];
+            }else{
+                return[
+                    "message"=>'zasolobana',
+                ];
+            }
+            
+        } catch (\Throwable $th) {
+            //throw $th;
+            return [
+                "message"=>'error deleting the specified resource',
+            ];
+        }
     }
 }

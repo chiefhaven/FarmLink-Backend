@@ -5,6 +5,10 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Artisan;
 use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\ProduceController;
+use App\Http\Controllers\Api\ProducePriceController;
+
+//prop classes
+use App\Models\Produce;
 
 Route::get('/', function () {
     return Inertia::render('Welcome');
@@ -23,8 +27,13 @@ Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['au
 Route::get('crops', [ProduceController::class,'produceDash'])->middleware(['auth', 'verified'])->name('crops');
 
 Route::get('market-prices', function () {
-    return Inertia::render('market-prices/marketPrices');
+    $market_prices=Produce::with('prices')->get();
+    return Inertia::render('market-prices/marketPrices',[
+        //passing the price prop
+        'prices'=>$market_prices,
+    ]);
 })->middleware(['auth', 'verified'])->name('market-prices');
+Route::delete('market-prices/{price}', [ProducePriceController::class,'destroy'])->middleware(['auth', 'verified'])->name('prices.destroy');
 
 Route::get('categories', function () {
     return Inertia::render('categories/Categories');
