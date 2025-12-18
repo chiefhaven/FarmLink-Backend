@@ -7,7 +7,7 @@ const getCategoryColor = (category: string) => {
         legumes: 'bg-blue-100 text-blue-800 border-blue-200',
         unknown: 'bg-purple-900/20 text-gray-400',
     };
-    return colors[category] || colors['unknown'];
+    return colors[category.toLowerCase()] || colors['unknown'];
 };
 
 export default getCategoryColor;
