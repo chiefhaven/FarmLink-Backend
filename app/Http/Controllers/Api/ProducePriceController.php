@@ -15,6 +15,7 @@ class ProducePriceController extends Controller
     public function index()
     {
         //
+        return ProducePrice::with('distributor')->get();
     }
 
     /**

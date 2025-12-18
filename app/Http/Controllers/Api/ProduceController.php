@@ -17,7 +17,9 @@ class ProduceController extends Controller
     public function index()
     {
         // Get all produce with all their price entries
-        $allProduce = Produce::with(['prices','categories'])->get();
+        $allProduce = Produce::with(['prices'=>function ($query){
+            $query->with('distributor');
+        },'categories'])->get();
 
         return response()->json($allProduce);
 
@@ -73,7 +75,9 @@ class ProduceController extends Controller
 
     //WEBS
     public function produceDash(){
-        $crops=Produce::with(['prices','categories'])->get();
+        $crops=Produce::with(['prices'=>function($query){
+            $query->with('distributor');
+        },'categories'])->get();
         $categories=Category::all();
         return Inertia::render('crops/Crops',[
             "crops"=>$crops,

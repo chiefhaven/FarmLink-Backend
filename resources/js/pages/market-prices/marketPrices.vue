@@ -505,7 +505,8 @@ const handlePriceDelete = async (price: any) => {
                                                     class="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-700/10 ring-inset dark:bg-blue-900/30 dark:text-blue-400 dark:ring-blue-400/30"
                                                 >
                                                     {{
-                                                        price.distributor ||
+                                                        price.distributor
+                                                            ?.name ||
                                                         'Local Farmers'
                                                     }}
                                                 </span>

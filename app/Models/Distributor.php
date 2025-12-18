@@ -16,4 +16,8 @@ class Distributor extends Model
         'longitude',  
         'latitude',
     ];
+
+    public function producePrices(){
+        return $this->hasMany(ProducePrice::class, 'distributor_id','id');
+    }
 }

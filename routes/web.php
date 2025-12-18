@@ -27,7 +27,9 @@ Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['au
 Route::get('crops', [ProduceController::class,'produceDash'])->middleware(['auth', 'verified'])->name('crops');
 
 Route::get('market-prices', function () {
-    $market_prices=Produce::with('prices')->get();
+    $market_prices=Produce::with(['prices'=>function($query){
+        $query->with('distributor:name,id');
+    }])->get();
     return Inertia::render('market-prices/marketPrices',[
         //passing the price prop
         'prices'=>$market_prices,
