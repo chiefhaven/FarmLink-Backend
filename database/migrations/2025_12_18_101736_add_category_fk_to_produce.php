@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('produce', function (Blueprint $table) {
             //
-            $table->foreignId('category_id')->after('id')->nullable()->constrained('categories')->onDelete('cascade');
+            $table->foreignId('category_id')->after('id')->default(1)->nullable()->constrained('categories')->onDelete('cascade');
         });
     }
 

@@ -15,6 +15,6 @@ class Category extends Model
 
     public function produces()
     {
-        return $this->hasMany(Produce::class);
+        return $this->hasMany(Produce::class, 'category_id','id');
     }
 }

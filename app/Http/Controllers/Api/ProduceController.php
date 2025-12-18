@@ -17,7 +17,7 @@ class ProduceController extends Controller
     public function index()
     {
         // Get all produce with all their price entries
-        $allProduce = Produce::with('prices')->get();
+        $allProduce = Produce::with(['prices','categories'])->get();
 
         return response()->json($allProduce);
 
