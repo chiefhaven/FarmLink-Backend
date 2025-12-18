@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ProducePriceController;
 
 //prop classes
 use App\Models\Produce;
+use App\Models\Category;
 
 Route::get('/', function () {
     return Inertia::render('Welcome');
@@ -38,7 +39,10 @@ Route::get('market-prices', function () {
 Route::delete('market-prices/{producePrice}', [ProducePriceController::class,'destroy'])->middleware(['auth', 'verified'])->name('prices.destroy');
 
 Route::get('categories', function () {
-    return Inertia::render('categories/Categories');
+    $categories=Category::with('produces')->get();
+    return Inertia::render('categories/Categories',[
+        "categories"=>$categories,
+    ]);
 })->middleware(['auth', 'verified'])->name('categories');
 
 Route::get('farmers', function () {

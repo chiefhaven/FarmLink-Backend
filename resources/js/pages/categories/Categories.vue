@@ -7,6 +7,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 
 const page = usePage();
 const user = page.props.auth.user;
+const categories = page.props.categories;
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Categories',
@@ -40,6 +41,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                 </div>
             </div>
         </div>
+        {{ categories }}
     </AppLayout>
 </template>
 
