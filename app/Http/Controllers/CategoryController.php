@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Models\Category;
 
 use Illuminate\Http\Request;
 
@@ -9,6 +10,7 @@ class CategoryController extends Controller
     //for showing all resources
     public function index(){
         //
+        return Category::all();
     }
     //for rendering form
     public function create(){}
