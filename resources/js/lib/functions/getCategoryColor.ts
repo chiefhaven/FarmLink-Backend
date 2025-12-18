@@ -5,7 +5,7 @@ const getCategoryColor = (category: string) => {
         fruits: 'bg-red-100 text-red-800 border-red-200',
         tubers: 'bg-purple-100 text-purple-800 border-purple-200',
         legumes: 'bg-blue-100 text-blue-800 border-blue-200',
-        unknown:'bg-purple-900/20 text-gray-400'
+        unknown: 'bg-purple-900/20 text-gray-400',
     };
     return colors[category] || colors['unknown'];
 };

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Produce;
+use App\Models\Category;
 use App\Http\Requests\StoreProduceRequest;
 use App\Http\Requests\UpdateProduceRequest;
 use Inertia\Inertia;
@@ -72,9 +73,11 @@ class ProduceController extends Controller
 
     //WEBS
     public function produceDash(){
-        $crops=Produce::with('prices')->get();
+        $crops=Produce::with(['prices','categories'])->get();
+        $categories=Category::all();
         return Inertia::render('crops/Crops',[
             "crops"=>$crops,
+            'categories'=>$categories,
         ]);
     }
 }
