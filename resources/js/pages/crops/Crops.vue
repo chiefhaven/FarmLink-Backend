@@ -621,7 +621,8 @@ const addNewCrop = () => {
                                             {{
                                                 getLatestPrice(
                                                     selectedCrop.prices,
-                                                )!.region || 'Unkown Region'
+                                                )!.distributor?.selling_as ||
+                                                'Unkown Distributor'
                                             }}
                                         </div>
                                     </div>
@@ -839,7 +840,7 @@ const addNewCrop = () => {
                                         <th
                                             class="px-4 py-3 text-left text-sm font-semibold text-gray-700"
                                         >
-                                            Region
+                                            Distributor
                                         </th>
                                         <th
                                             class="px-4 py-3 text-left text-sm font-semibold text-gray-700"
@@ -872,8 +873,10 @@ const addNewCrop = () => {
                                             <span
                                                 class="text-sm text-gray-400"
                                                 >{{
-                                                    price.region ||
-                                                    'Unkwon Region'
+                                                    price.distributor
+                                                        ?.selling_as ||
+                                                    price.distributor?.name ||
+                                                    'Unknown Distributor'
                                                 }}</span
                                             >
                                         </td>
