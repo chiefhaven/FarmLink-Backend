@@ -7,6 +7,9 @@ use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\ProduceController;
 use App\Http\Controllers\Api\ProducePriceController;
 
+//web Controllers
+use App\Http\Controllers\CategoryController;
+
 //prop classes
 use App\Models\Produce;
 use App\Models\Category;
@@ -44,6 +47,7 @@ Route::get('categories', function () {
         "categories"=>$categories,
     ]);
 })->middleware(['auth', 'verified'])->name('categories');
+Route::get('categories/{category}', [CategoryController::class,'show'])->middleware(['auth', 'verified'])->name('categories.show');
 
 Route::get('farmers', function () {
     return Inertia::render('users/farmers/Farmers');

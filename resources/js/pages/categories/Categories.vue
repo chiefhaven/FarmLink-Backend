@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate } from '@/lib/functions';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, ref } from 'vue';
 
@@ -128,9 +128,10 @@ const fetchProduce = async (id: number) => {
     isFetchingProduce.value = true;
     produceError.value = null;
     try {
-        const response = await axios.get(`/api/produces/${id}`);
-        selectedProduce.value = response.data.data;
-        editingProduce.value = { ...response.data.data };
+        // const response = await axios.get(`/api/produces/${id}`);
+        const response = await router.get(`categories/${id}`);
+        selectedProduce.value = { response };
+        editingProduce.value = { ...response };
     } catch (error) {
         produceError.value = error.message || 'Failed to fetch produce details';
     } finally {

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 use App\Models\Category;
+use App\Http\Resources\CategoryResource;
 
 use Illuminate\Http\Request;
+
 
 class CategoryController extends Controller
 {
@@ -18,6 +20,7 @@ class CategoryController extends Controller
     // for showung a specific resource
     public function show(Category $category){
         //
+        return new CategoryResource($category);
     }
     
     //for storing a resource in memory
