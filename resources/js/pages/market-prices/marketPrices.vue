@@ -9,8 +9,12 @@ import { nextTick, ref } from 'vue';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Market Prices',
+        title: 'Dashboard',
         href: dashboard().url,
+    },
+    {
+        title: 'Market Prices',
+        href: '',
     },
 ];
 
@@ -19,6 +23,7 @@ const deleteForm = useForm({});
 
 const page = usePage();
 const user = page.props.auth.user;
+console.log(page.props);
 // const prices = ref(page.props.prices);
 defineProps({
     prices: Object,
