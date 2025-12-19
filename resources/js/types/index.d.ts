@@ -66,6 +66,7 @@ export interface Produce extends Array<any> {
     category_id: number;
     name: string;
     unit: string;
+    produces: Produce[];
     created_at: string;
     updated_at: string;
 }
