@@ -80,3 +80,25 @@ export interface CategoryMetrics {
     totalProduces?: number;
     lastUpdated?: string;
 }
+
+export interface Subtopic {
+    id: number;
+    title: string;
+    content?: string;
+    order?: number;
+    video_url?: string;
+    topic_id: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface Topic extends Array<any> {
+    id: number;
+    title: string;
+    subtopics?: Subtopic[];
+    metrics?: {
+        views?: number;
+        questions?: number;
+        lastUpdated?: string;
+    };
+}

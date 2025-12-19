@@ -1,42 +1,18 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
-import { type BreadcrumbItem } from '@/types';
-import { Head, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Subtopic, type Topic } from '@/types';
+import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
-import { ref, computed } from 'vue';
+import { computed, PropType, ref } from 'vue';
 
-interface Subtopic {
-    id: number;
-    title: string;
-    content?: string;
-    order?: number;
-    video_url?: string;
-    topic_id: number;
-    created_at: string;
-    updated_at: string;
-}
-
-interface Topic {
-    id: number;
-    title: string;
-    subtopics?: Subtopic[];
-    metrics?: {
-        views?: number;
-        questions?: number;
-        lastUpdated?: string;
-    };
-}
-
-const page = usePage();
-
+//Props
 defineProps({
-    topics: Object,
+    topics: {
+        type: Object as PropType<Topic>,
+        required: true,
+    },
 });
-
-// Get topics from props or fetch them
-const loading = ref(false);
-const error = ref<string | null>(null);
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -45,26 +21,33 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
     {
         title: 'Detailed Topics',
-        href: '',
+        href: '#',
     },
 ];
 
-const expandedTopics = ref<number[]>([]);
-const editingTopicId = ref<number | null>(null);
+// Get topics from props or fetch them
 const editingSubtopicId = ref<number | null>(null);
+const editingTopicId = ref<number | null>(null);
+const error = ref<string | null>(null);
+const expandedTopics = ref<number[]>([]);
+const loading = ref(false);
 
 // View/Edit Modal state
-const showViewModal = ref(false);
-const selectedSubtopic = ref<Subtopic | null>(null);
 const editingSubtopic = ref<Subtopic | null>(null);
 const editMode = ref(false);
 const isFetchingSubtopic = ref(false);
 const isSaving = ref(false);
-const subtopicError = ref<string | null>(null);
 const saveError = ref<string | null>(null);
+const selectedSubtopic = ref<Subtopic | null>(null);
+const showViewModal = ref(false);
+const subtopicError = ref<string | null>(null);
 
 // Create Modal state
+const createError = ref<string | null>(null);
+const isCreating = ref(false);
 const showCreateModal = ref(false);
+
+// ASSIGNABLE TO FUNCTIONS
 const creatingSubtopic = ref<{
     topic_id: number | null;
     title: string;
@@ -78,9 +61,196 @@ const creatingSubtopic = ref<{
     order: 1,
     video_url: '',
 });
-const isCreating = ref(false);
-const createError = ref<string | null>(null);
 
+// Check if there are changes in edit mode
+const hasChanges = computed(() => {
+    if (!selectedSubtopic.value || !editingSubtopic.value) return false;
+    return (
+        editingSubtopic.value.title !== selectedSubtopic.value.title ||
+        editingSubtopic.value.content !== selectedSubtopic.value.content ||
+        editingSubtopic.value.video_url !== selectedSubtopic.value.video_url ||
+        editingSubtopic.value.order !== selectedSubtopic.value.order
+    );
+});
+
+// Validate create form
+const isCreateFormValid = computed(() => {
+    return (
+        creatingSubtopic.value.topic_id !== null &&
+        creatingSubtopic.value.title.trim() !== '' &&
+        creatingSubtopic.value.order > 0
+    );
+});
+
+//END OF ASSIGNABLE TO FUNCTIONS
+
+// Old method kept for compatibility
+const addNewSubtopic = (topicId: number) => {
+    openCreateModal(topicId);
+};
+
+//add a new Topic
+const addNewTopic = () => {
+    // Navigate to create topic page
+    // router.visit('/topics/create');
+    alert('Navigate to create topic page');
+};
+
+//cancel editing
+const cancelEditMode = () => {
+    editMode.value = false;
+    if (selectedSubtopic.value) {
+        editingSubtopic.value = { ...selectedSubtopic.value };
+    }
+    saveError.value = null;
+};
+
+// Close create modal
+const closeCreateModal = () => {
+    showCreateModal.value = false;
+    creatingSubtopic.value = {
+        topic_id: null,
+        title: '',
+        content: '',
+        order: 1,
+        video_url: '',
+    };
+    createError.value = null;
+    isCreating.value = false;
+};
+
+//closeViewModal
+const closeViewModal = () => {
+    showViewModal.value = false;
+    selectedSubtopic.value = null;
+    editingSubtopic.value = null;
+    editMode.value = false;
+    subtopicError.value = null;
+    saveError.value = null;
+};
+
+// Create new subtopic
+const createSubtopic = async () => {
+    if (!isCreateFormValid.value || isCreating.value) return;
+
+    isCreating.value = true;
+    createError.value = null;
+
+    try {
+        const response = await axios.post('/api/subtopics', {
+            ...creatingSubtopic.value,
+            topic_id: creatingSubtopic.value.topic_id!,
+        });
+
+        const newSubtopic = response.data.data;
+
+        // Update the topics list
+        if (topics.value) {
+            const topicIndex = topics.value.findIndex(
+                (t: Topic) => t.id === creatingSubtopic.value.topic_id,
+            );
+            if (topicIndex !== -1) {
+                if (!topics.value[topicIndex].subtopics) {
+                    topics.value[topicIndex].subtopics = [];
+                }
+                topics.value[topicIndex].subtopics!.push(newSubtopic);
+            }
+        }
+
+        // Close modal and reset form
+        closeCreateModal();
+    } catch (error) {
+        createError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to create subtopic';
+    } finally {
+        isCreating.value = false;
+    }
+};
+
+//delete subTopic
+const deleteSubtopic = async (subtopicId: number, topicId: number) => {
+    if (confirm('Are you sure you want to delete this subtopic?')) {
+        try {
+            await axios.delete(`/api/subtopics/${subtopicId}`);
+            // Update the specific topic's subtopics
+            const topicIndex = topics.value.findIndex(
+                (t: Topic) => t.id === topicId,
+            );
+            if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
+                topics.value[topicIndex].subtopics = topics.value[
+                    topicIndex
+                ].subtopics!.filter(
+                    (subtopic: Subtopic) => subtopic.id !== subtopicId,
+                );
+            }
+        } catch (err) {
+            alert('Failed to delete subtopic');
+        }
+    }
+};
+
+//delete Topic
+const deleteTopic = async (topicId: number) => {
+    const topic = await axios.get(`api/topics/${topicId}`);
+    if (
+        confirm(
+            `Are you sure you want to delete topic "${topic.data.data.title}"?`,
+        )
+    ) {
+        try {
+            await axios.delete(`/api/topics/${topicId}`);
+            topics.value = topics.value.filter(
+                (topic: Topic) => topic.id !== topicId,
+            );
+        } catch (err) {
+            alert('Failed to delete topic');
+        }
+    }
+};
+
+// Edit subtopic (old method - now opens modal)
+const editSubtopic = async (subtopicId: number) => {
+    editingSubtopicId.value = subtopicId;
+    const data = await fetchSubTopicDetails(subtopicId);
+    if (data) {
+        openViewModal(data);
+    }
+};
+
+//editTopic
+const editTopic = (topicId: number) => {
+    editingTopicId.value = topicId;
+    // router.visit(`/topics/${topicId}/edit`);
+};
+
+//Enable editing
+const enableEditMode = () => {
+    editMode.value = true;
+    saveError.value = null;
+};
+
+// Fetch subtopic for modal
+const fetchSubtopic = async (id: number) => {
+    isFetchingSubtopic.value = true;
+    subtopicError.value = null;
+    try {
+        const response = await axios.get(`/api/subtopics/${id}`);
+        selectedSubtopic.value = response.data.data;
+        editingSubtopic.value = { ...response.data.data };
+    } catch (error) {
+        subtopicError.value =
+            error.message || 'Failed to fetch subtopic details';
+    } finally {
+        isFetchingSubtopic.value = false;
+    }
+};
+
+// fetch subtopic details
+const fetchSubTopicDetails = async (subTopicId: number) => {
+    return (await axios.get(`api/subtopics/${subTopicId}`)).data.data;
+};
 // Fetch topics if not provided via props
 const fetchTopics = async () => {
     // Only fetch if topics not already passed via props
@@ -99,195 +269,32 @@ const fetchTopics = async () => {
     }
 };
 
-const toggleTopic = (topicId: number) => {
-    const index = expandedTopics.value.indexOf(topicId);
-    if (index > -1) {
-        expandedTopics.value.splice(index, 1);
-    } else {
-        expandedTopics.value.push(topicId);
-    }
-};
-
-const editTopic = (topicId: number) => {
-    editingTopicId.value = topicId;
-    // router.visit(`/topics/${topicId}/edit`);
-};
-
-// fetch subtopic details
-const fetchSubTopicDetails = async (subTopicId: number) => {
-    return (await axios.get(`api/subtopics/${subTopicId}`)).data.data;
-};
-
-// Open modal for viewing/editing subtopic
-const openViewModal = async (subtopic: Subtopic) => {
-    showViewModal.value = true;
-    editMode.value = false;
-    await fetchSubtopic(subtopic.id);
-};
-
-// Fetch subtopic for modal
-const fetchSubtopic = async (id: number) => {
-    isFetchingSubtopic.value = true;
-    subtopicError.value = null;
-    try {
-        const response = await axios.get(`/api/subtopics/${id}`);
-        selectedSubtopic.value = response.data.data;
-        editingSubtopic.value = { ...response.data.data };
-    } catch (error) {
-        subtopicError.value = error.message || 'Failed to fetch subtopic details';
-    } finally {
-        isFetchingSubtopic.value = false;
-    }
-};
-
-const enableEditMode = () => {
-    editMode.value = true;
-    saveError.value = null;
-};
-
-const cancelEditMode = () => {
-    editMode.value = false;
-    if (selectedSubtopic.value) {
-        editingSubtopic.value = { ...selectedSubtopic.value };
-    }
-    saveError.value = null;
-};
-
-const closeViewModal = () => {
-    showViewModal.value = false;
-    selectedSubtopic.value = null;
-    editingSubtopic.value = null;
-    editMode.value = false;
-    subtopicError.value = null;
-    saveError.value = null;
-};
-
-// Check if there are changes in edit mode
-const hasChanges = computed(() => {
-    if (!selectedSubtopic.value || !editingSubtopic.value) return false;
-    return (
-        editingSubtopic.value.title !== selectedSubtopic.value.title ||
-        editingSubtopic.value.content !== selectedSubtopic.value.content ||
-        editingSubtopic.value.video_url !== selectedSubtopic.value.video_url ||
-        editingSubtopic.value.order !== selectedSubtopic.value.order
-    );
-});
-
-// Save subtopic changes
-const saveSubtopicChanges = async () => {
-    if (!hasChanges.value || isSaving.value) return;
-    
-    isSaving.value = true;
-    saveError.value = null;
-    
-    try {
-        // Set updated_at to current time
-        const updateData = {
-            ...editingSubtopic.value,
-            updated_at: new Date().toISOString() // Set current time
-        };
-        
-        // Remove fields that shouldn't be updated
-        delete updateData.id;
-        delete updateData.created_at;
-        
-        // API call to update subtopic
-        const response = await axios.put(`/api/subtopics/${selectedSubtopic.value!.id}`, updateData);
-        
-        // Update the selected subtopic with response data
-        selectedSubtopic.value = response.data.data;
-        editingSubtopic.value = { ...response.data.data };
-        editMode.value = false;
-        
-        // Update the subtopic in the topics list
-        if (topics.value && selectedSubtopic.value) {
-            const topicIndex = topics.value.findIndex((t: Topic) => t.id === selectedSubtopic.value!.topic_id);
-            if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
-                const subtopicIndex = topics.value[topicIndex].subtopics!.findIndex(
-                    (s: Subtopic) => s.id === selectedSubtopic.value!.id
-                );
-                if (subtopicIndex !== -1) {
-                    topics.value[topicIndex].subtopics![subtopicIndex] = { ...selectedSubtopic.value };
-                }
-            }
-        }
-        
-    } catch (error) {
-        saveError.value = error.response?.data?.message || error.message || 'Failed to save changes';
-    } finally {
-        isSaving.value = false;
-    }
-};
-
 // Handle subtopic deletion from modal
 const handleDeleteSubtopic = async (subtopic: Subtopic) => {
     if (confirm('Are you sure you want to delete this subtopic?')) {
         try {
             await axios.delete(`/api/subtopics/${subtopic.id}`);
-            
+
             // Update the topics list
             if (topics.value) {
-                const topicIndex = topics.value.findIndex((t: Topic) => t.id === subtopic.topic_id);
+                const topicIndex = topics.value.findIndex(
+                    (t: Topic) => t.id === subtopic.topic_id,
+                );
                 if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
-                    topics.value[topicIndex].subtopics = topics.value[topicIndex].subtopics!.filter(
-                        (s: Subtopic) => s.id !== subtopic.id
-                    );
+                    topics.value[topicIndex].subtopics = topics.value[
+                        topicIndex
+                    ].subtopics!.filter((s: Subtopic) => s.id !== subtopic.id);
                 }
             }
-            
+
             closeViewModal();
         } catch (error) {
-            alert('Failed to delete subtopic: ' + (error.response?.data?.message || error.message));
+            alert(
+                'Failed to delete subtopic: ' +
+                    (error.response?.data?.message || error.message),
+            );
         }
     }
-};
-
-// Edit subtopic (old method - now opens modal)
-const editSubtopic = async (subtopicId: number) => {
-    editingSubtopicId.value = subtopicId;
-    const data = await fetchSubTopicDetails(subtopicId);
-    if (data) {
-        openViewModal(data);
-    }
-};
-
-const deleteTopic = async (topicId: number) => {
-    const topic = await axios.get(`api/topics/${topicId}`);
-    if (
-        confirm(
-            `Are you sure you want to delete topic "${topic.data.data.title}"?`,
-        )
-    ) {
-        try {
-            await axios.delete(`/api/topics/${topicId}`);
-            topics.value = topics.value.filter((topic: Topic) => topic.id !== topicId);
-        } catch (err) {
-            alert('Failed to delete topic');
-        }
-    }
-};
-
-const deleteSubtopic = async (subtopicId: number, topicId: number) => {
-    if (confirm('Are you sure you want to delete this subtopic?')) {
-        try {
-            await axios.delete(`/api/subtopics/${subtopicId}`);
-            // Update the specific topic's subtopics
-            const topicIndex = topics.value.findIndex((t: Topic) => t.id === topicId);
-            if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
-                topics.value[topicIndex].subtopics = topics.value[
-                    topicIndex
-                ].subtopics!.filter((subtopic: Subtopic) => subtopic.id !== subtopicId);
-            }
-        } catch (err) {
-            alert('Failed to delete subtopic');
-        }
-    }
-};
-
-const addNewTopic = () => {
-    // Navigate to create topic page
-    // router.visit('/topics/create');
-    alert('Navigate to create topic page');
 };
 
 // Open create subtopic modal
@@ -301,77 +308,88 @@ const openCreateModal = (topicId: number) => {
         video_url: '',
     };
     createError.value = null;
-    
+
     // Find the next available order number
     const topic = topics.value.find((t: Topic) => t.id === topicId);
     if (topic && topic.subtopics && topic.subtopics.length > 0) {
-        const maxOrder = Math.max(...topic.subtopics.map((s: Subtopic) => s.order || 0));
+        const maxOrder = Math.max(
+            ...topic.subtopics.map((s: Subtopic) => s.order || 0),
+        );
         creatingSubtopic.value.order = maxOrder + 1;
     }
 };
 
-// Close create modal
-const closeCreateModal = () => {
-    showCreateModal.value = false;
-    creatingSubtopic.value = {
-        topic_id: null,
-        title: '',
-        content: '',
-        order: 1,
-        video_url: '',
-    };
-    createError.value = null;
-    isCreating.value = false;
+// Open modal for viewing/editing subtopic
+const openViewModal = async (subtopic: Subtopic) => {
+    showViewModal.value = true;
+    editMode.value = false;
+    await fetchSubtopic(subtopic.id);
 };
 
-// Validate create form
-const isCreateFormValid = computed(() => {
-    return (
-        creatingSubtopic.value.topic_id !== null &&
-        creatingSubtopic.value.title.trim() !== '' &&
-        creatingSubtopic.value.order > 0
-    );
-});
+// Save subtopic changes
+const saveSubtopicChanges = async () => {
+    if (!hasChanges.value || isSaving.value) return;
 
-// Create new subtopic
-const createSubtopic = async () => {
-    if (!isCreateFormValid.value || isCreating.value) return;
-    
-    isCreating.value = true;
-    createError.value = null;
-    
+    isSaving.value = true;
+    saveError.value = null;
+
     try {
-        const response = await axios.post('/api/subtopics', {
-            ...creatingSubtopic.value,
-            topic_id: creatingSubtopic.value.topic_id!,
-        });
-        
-        const newSubtopic = response.data.data;
-        
-        // Update the topics list
-        if (topics.value) {
-            const topicIndex = topics.value.findIndex((t: Topic) => t.id === creatingSubtopic.value.topic_id);
-            if (topicIndex !== -1) {
-                if (!topics.value[topicIndex].subtopics) {
-                    topics.value[topicIndex].subtopics = [];
+        // Set updated_at to current time
+        const updateData = {
+            ...editingSubtopic.value,
+            updated_at: new Date().toISOString(), // Set current time
+        };
+
+        // Remove fields that shouldn't be updated
+        delete updateData.id;
+        delete updateData.created_at;
+
+        // API call to update subtopic
+        const response = await axios.put(
+            `/api/subtopics/${selectedSubtopic.value!.id}`,
+            updateData,
+        );
+
+        // Update the selected subtopic with response data
+        selectedSubtopic.value = response.data.data;
+        editingSubtopic.value = { ...response.data.data };
+        editMode.value = false;
+
+        // Update the subtopic in the topics list
+        if (topics.value && selectedSubtopic.value) {
+            const topicIndex = topics.value.findIndex(
+                (t: Topic) => t.id === selectedSubtopic.value!.topic_id,
+            );
+            if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
+                const subtopicIndex = topics.value[
+                    topicIndex
+                ].subtopics!.findIndex(
+                    (s: Subtopic) => s.id === selectedSubtopic.value!.id,
+                );
+                if (subtopicIndex !== -1) {
+                    topics.value[topicIndex].subtopics![subtopicIndex] = {
+                        ...selectedSubtopic.value,
+                    };
                 }
-                topics.value[topicIndex].subtopics!.push(newSubtopic);
             }
         }
-        
-        // Close modal and reset form
-        closeCreateModal();
-        
     } catch (error) {
-        createError.value = error.response?.data?.message || error.message || 'Failed to create subtopic';
+        saveError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to save changes';
     } finally {
-        isCreating.value = false;
+        isSaving.value = false;
     }
 };
 
-// Old method kept for compatibility
-const addNewSubtopic = (topicId: number) => {
-    openCreateModal(topicId);
+const toggleTopic = (topicId: number) => {
+    const index = expandedTopics.value.indexOf(topicId);
+    if (index > -1) {
+        expandedTopics.value.splice(index, 1);
+    } else {
+        expandedTopics.value.push(topicId);
+    }
 };
 </script>
 
@@ -407,7 +425,7 @@ const addNewSubtopic = (topicId: number) => {
                         <div
                             class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
                         >
-                            {{ topics.length }}
+                            {{ topics!.length }}
                         </div>
                     </div>
                     <div
@@ -423,7 +441,7 @@ const addNewSubtopic = (topicId: number) => {
                         >
                             {{
                                 topics.reduce(
-                                    (acc, topic) =>
+                                    (acc: any, topic: any) =>
                                         acc + (topic.subtopics?.length || 0),
                                     0,
                                 )
@@ -849,7 +867,9 @@ const addNewSubtopic = (topicId: number) => {
                                                 class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100"
                                             >
                                                 <button
-                                                    @click.stop="openViewModal(subtopic)"
+                                                    @click.stop="
+                                                        openViewModal(subtopic)
+                                                    "
                                                     class="rounded-md p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-500 dark:hover:bg-blue-900/30 dark:hover:text-blue-400"
                                                     title="View/Edit subtopic"
                                                 >
@@ -1135,7 +1155,10 @@ const addNewSubtopic = (topicId: number) => {
                                 <p
                                     class="whitespace-pre-line text-gray-700 dark:text-gray-300"
                                 >
-                                    {{ selectedSubtopic.content || 'No content provided' }}
+                                    {{
+                                        selectedSubtopic.content ||
+                                        'No content provided'
+                                    }}
                                 </p>
                             </div>
                             <div v-else>
@@ -1165,18 +1188,37 @@ const addNewSubtopic = (topicId: number) => {
                                         rel="noopener noreferrer"
                                         class="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                                     >
-                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        <svg
+                                            class="h-5 w-5"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+                                            />
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                            />
                                         </svg>
                                         View Video
                                     </a>
-                                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-400 break-all">
+                                    <p
+                                        class="mt-2 text-sm break-all text-gray-600 dark:text-gray-400"
+                                    >
                                         {{ selectedSubtopic.video_url }}
                                     </p>
                                 </div>
                                 <div v-else>
-                                    <p class="text-gray-500 dark:text-gray-400">No video URL provided</p>
+                                    <p class="text-gray-500 dark:text-gray-400">
+                                        No video URL provided
+                                    </p>
                                 </div>
                             </div>
                             <div v-else>
@@ -1200,9 +1242,7 @@ const addNewSubtopic = (topicId: number) => {
                                 <div
                                     class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
                                 >
-                                    <p
-                                        class="text-gray-700 dark:text-gray-300"
-                                    >
+                                    <p class="text-gray-700 dark:text-gray-300">
                                         {{
                                             new Date(
                                                 selectedSubtopic.created_at,
@@ -1219,9 +1259,7 @@ const addNewSubtopic = (topicId: number) => {
                                 <div
                                     class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
                                 >
-                                    <p
-                                        class="text-gray-700 dark:text-gray-300"
-                                    >
+                                    <p class="text-gray-700 dark:text-gray-300">
                                         {{
                                             new Date(
                                                 selectedSubtopic.updated_at,
@@ -1284,9 +1322,7 @@ const addNewSubtopic = (topicId: number) => {
                                     d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                                 />
                             </svg>
-                            <p
-                                class="text-sm text-red-700 dark:text-red-400"
-                            >
+                            <p class="text-sm text-red-700 dark:text-red-400">
                                 {{ saveError }}
                             </p>
                         </div>
@@ -1461,9 +1497,7 @@ const addNewSubtopic = (topicId: number) => {
                                     d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                                 />
                             </svg>
-                            <p
-                                class="text-sm text-red-700 dark:text-red-400"
-                            >
+                            <p class="text-sm text-red-700 dark:text-red-400">
                                 {{ createError }}
                             </p>
                         </div>
@@ -1482,12 +1516,18 @@ const addNewSubtopic = (topicId: number) => {
                                 >
                                     Topic ID: {{ creatingSubtopic.topic_id }}
                                 </span>
-                                <span
-                                    class="text-gray-600 dark:text-gray-400"
-                                >
-                                    Creating subtopic for: 
-                                    <strong class="text-gray-900 dark:text-white">
-                                        {{ topics.find(t => t.id === creatingSubtopic.topic_id)?.title }}
+                                <span class="text-gray-600 dark:text-gray-400">
+                                    Creating subtopic for:
+                                    <strong
+                                        class="text-gray-900 dark:text-white"
+                                    >
+                                        {{
+                                            topics.find(
+                                                (t) =>
+                                                    t.id ===
+                                                    creatingSubtopic.topic_id,
+                                            )?.title
+                                        }}
                                     </strong>
                                 </span>
                             </div>
@@ -1510,7 +1550,9 @@ const addNewSubtopic = (topicId: number) => {
                                     min="1"
                                     :class="[
                                         'w-full rounded-lg border bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                        creatingSubtopic.order <= 0 ? 'border-red-300 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
+                                        creatingSubtopic.order <= 0
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
                                     ]"
                                     :disabled="isCreating"
                                 />
@@ -1540,7 +1582,9 @@ const addNewSubtopic = (topicId: number) => {
                                     placeholder="Enter subtopic title"
                                     :class="[
                                         'w-full rounded-lg border bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                        !creatingSubtopic.title.trim() ? 'border-red-300 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
+                                        !creatingSubtopic.title.trim()
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
                                     ]"
                                     :disabled="isCreating"
                                 />
@@ -1587,7 +1631,9 @@ const addNewSubtopic = (topicId: number) => {
                                 class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
                                 :disabled="isCreating"
                             />
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            <p
+                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                            >
                                 Optional: Include a video URL for this subtopic
                             </p>
                         </div>
