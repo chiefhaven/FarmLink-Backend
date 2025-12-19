@@ -2,17 +2,19 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem, type Subtopic, type Topic } from '@/types';
-import { Head } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, PropType, ref } from 'vue';
+import { computed, ref } from 'vue';
 
 //Props
-defineProps({
-    topics: {
-        type: Object as PropType<Topic>,
-        required: true,
-    },
-});
+// defineProps({
+//     topics: {
+//         type: Object as PropType<Topic>,
+//         required: true,
+//     },
+// });
+const page = usePage();
+const topics = ref(page.props.topics as Topic);
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -159,7 +161,7 @@ const createSubtopic = async () => {
 
         // Close modal and reset form
         closeCreateModal();
-    } catch (error) {
+    } catch (error: any) {
         createError.value =
             error.response?.data?.message ||
             error.message ||
@@ -239,7 +241,7 @@ const fetchSubtopic = async (id: number) => {
         const response = await axios.get(`/api/subtopics/${id}`);
         selectedSubtopic.value = response.data.data;
         editingSubtopic.value = { ...response.data.data };
-    } catch (error) {
+    } catch (error: any) {
         subtopicError.value =
             error.message || 'Failed to fetch subtopic details';
     } finally {
@@ -288,7 +290,7 @@ const handleDeleteSubtopic = async (subtopic: Subtopic) => {
             }
 
             closeViewModal();
-        } catch (error) {
+        } catch (error: any) {
             alert(
                 'Failed to delete subtopic: ' +
                     (error.response?.data?.message || error.message),
@@ -373,7 +375,7 @@ const saveSubtopicChanges = async () => {
                 }
             }
         }
-    } catch (error) {
+    } catch (error: any) {
         saveError.value =
             error.response?.data?.message ||
             error.message ||

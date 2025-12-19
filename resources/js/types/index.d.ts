@@ -93,8 +93,8 @@ export interface Subtopic {
 }
 
 export interface Topic extends Array<any> {
-    id: number;
-    title: string;
+    id?: number;
+    title?: string;
     subtopics?: Subtopic[];
     metrics?: {
         views?: number;
