@@ -2,33 +2,10 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate } from '@/lib/functions';
 import { dashboard } from '@/routes';
-import { type BreadcrumbItem } from '@/types';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Category, Produce, type BreadcrumbItem } from '@/types';
+import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, ref } from 'vue';
-
-interface Produce {
-    id: number;
-    category_id: number;
-    name: string;
-    unit: string;
-    created_at: string;
-    updated_at: string;
-}
-
-interface Category {
-    id: number;
-    name: string;
-    description: string;
-    created_at: string | null;
-    updated_at: string | null;
-    produces: Produce[];
-}
-
-interface CategoryMetrics {
-    totalProduces?: number;
-    lastUpdated?: string;
-}
 
 const page = usePage();
 
@@ -129,9 +106,9 @@ const fetchProduce = async (id: number) => {
     produceError.value = null;
     try {
         // const response = await axios.get(`/api/produces/${id}`);
-        const response = await router.get(`categories/${id}`);
-        selectedProduce.value = { response };
-        editingProduce.value = { ...response };
+        const response = await axios.get(`categories/${id}`);
+        selectedProduce.value = response.data.data;
+        editingProduce.value = { ...response.data.data };
     } catch (error) {
         produceError.value = error.message || 'Failed to fetch produce details';
     } finally {
@@ -1020,18 +997,27 @@ const addNewProduce = (categoryId: number) => {
                     </div>
 
                     <!-- Success State -->
+                    <!-- note selectedProduce is selectedCategory will be renamed Later -->
                     <div v-else-if="selectedProduce" class="space-y-6">
                         <!-- Produce ID -->
                         <div class="flex items-center gap-3">
                             <span
                                 class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
                             >
-                                Produce ID: {{ selectedProduce.id }}
+                                Produce ID:
+                                {{
+                                    selectedProduce.produces[0].id +
+                                    ` -> ${selectedProduce.produces[0].name}`
+                                }}
                             </span>
                             <span
                                 class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
                             >
-                                Category ID: {{ selectedProduce.category_id }}
+                                Category ID:
+                                {{
+                                    selectedProduce.id +
+                                    ` -> ${selectedProduce.name}`
+                                }}
                             </span>
                         </div>
 
@@ -1048,7 +1034,7 @@ const addNewProduce = (categoryId: number) => {
                                 <p
                                     class="text-lg font-semibold text-gray-900 dark:text-white"
                                 >
-                                    {{ selectedProduce.name }}
+                                    {{ selectedProduce.produces[0].name }}
                                 </p>
                             </div>
                             <div v-else>
@@ -1074,12 +1060,12 @@ const addNewProduce = (categoryId: number) => {
                                 <p
                                     class="text-lg font-semibold text-gray-900 dark:text-white"
                                 >
-                                    {{ selectedProduce.unit }}
+                                    {{ selectedProduce.produces[0].unit }}
                                 </p>
                             </div>
                             <div v-else>
                                 <input
-                                    v-model="editingProduce!.unit"
+                                    v-model="editingProduce!.produces[0].unit"
                                     type="text"
                                     class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
                                     :disabled="isSaving"
@@ -1099,9 +1085,10 @@ const addNewProduce = (categoryId: number) => {
                                 >
                                     <p class="text-gray-700 dark:text-gray-300">
                                         {{
-                                            new Date(
-                                                selectedProduce.created_at,
-                                            ).toLocaleDateString()
+                                            formatDate(
+                                                selectedProduce.produces[0]
+                                                    .created_at,
+                                            )
                                         }}
                                     </p>
                                 </div>
@@ -1116,9 +1103,10 @@ const addNewProduce = (categoryId: number) => {
                                 >
                                     <p class="text-gray-700 dark:text-gray-300">
                                         {{
-                                            new Date(
-                                                selectedProduce.updated_at,
-                                            ).toLocaleString()
+                                            formatDate(
+                                                selectedProduce.produces[0]
+                                                    .updated_at,
+                                            )
                                         }}
                                     </p>
                                 </div>

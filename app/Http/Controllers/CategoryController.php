@@ -19,7 +19,8 @@ class CategoryController extends Controller
 
     // for showung a specific resource
     public function show(Category $category){
-        //
+        //load with the respective crop/produce
+        $category->with('produce');
         return new CategoryResource($category);
     }
     

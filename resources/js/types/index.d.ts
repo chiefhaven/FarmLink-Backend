@@ -58,4 +58,25 @@ export interface Crop {
     prices: Price[];
 }
 
+export interface Produce {
+    id: number;
+    category_id: number;
+    name: string;
+    unit: string;
+    created_at: string;
+    updated_at: string;
+}
 
+export interface Category {
+    id: number;
+    name: string;
+    description: string;
+    created_at: string | null;
+    updated_at: string | null;
+    produces: Produce[];
+}
+
+export interface CategoryMetrics {
+    totalProduces?: number;
+    lastUpdated?: string;
+}
