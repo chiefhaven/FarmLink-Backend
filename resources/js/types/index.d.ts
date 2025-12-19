@@ -46,6 +46,8 @@ export interface Price {
     price: number;
     date: string;
     region: string;
+    updated_at: string;
+    distributor: Array;
 }
 
 export interface Crop {
@@ -53,6 +55,7 @@ export interface Crop {
     name: string;
     unit: string;
     category: string;
+    categories: Category;
     description: string;
     season: string;
     prices: Price[];
@@ -67,7 +70,7 @@ export interface Produce {
     updated_at: string;
 }
 
-export interface Category {
+export interface Category extends Array<any> {
     id: number;
     name: string;
     description: string;
