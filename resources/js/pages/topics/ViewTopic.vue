@@ -7,12 +7,6 @@ import axios from 'axios';
 import { computed, ref } from 'vue';
 
 //Props
-// defineProps({
-//     topics: {
-//         type: Object as PropType<Topic>,
-//         required: true,
-//     },
-// });
 const page = usePage();
 const topics = ref(page.props.topics as Topic);
 
