@@ -25,7 +25,7 @@ class FinancialInstitutionController extends Controller
                 'logo_image' => $fi->logo_image,
                 'logo_url' => $fi->logo_image
                     ? asset('storage/' . $fi->logo_image) // prepend storage path
-                    : asset('images/default-bank.png'),   // default image if null
+                    : asset('storage/images/default-bank.png'),   // default image if null
                 'created_at' => $fi->created_at,
                 'updated_at' => $fi->updated_at,
             ];
