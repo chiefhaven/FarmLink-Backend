@@ -10,10 +10,8 @@ class SubTopic extends Model
     /** @use HasFactory<\Database\Factories\LessonsFactory> */
     use HasFactory;
 
-    protected $table = 'subtopic';
-
     // 🔹 Mass assignable fields
-    protected $fillable = [ 
+    protected $fillable = [
         'topic_id',
         'title',
         'content',
@@ -21,7 +19,7 @@ class SubTopic extends Model
         'order',
     ];
 
-    public function topic()
+    public function topics()
     {
         return $this->belongsTo(Topic::class);
     }
