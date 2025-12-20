@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         // Rename the table
-        //Schema::rename('subtopic', 'subtopics');
+        Schema::rename('subtopic', 'subtopics');
 
         Schema::table('subtopics', function (Blueprint $table) {
 
