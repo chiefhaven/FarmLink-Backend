@@ -51,7 +51,7 @@ require __DIR__.'/auth.php';
 
 Route::get('/run-storage-link', function () {
      try {
-         Artisan::call('storage:link');
+         Artisan::call('storage:unlink');
          return 'Storage link created successfully!';
     } catch (\Exception $e) {
          return 'Failed to create storage link: ' . $e->getMessage();
