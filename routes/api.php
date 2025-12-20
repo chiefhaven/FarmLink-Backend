@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ExpertQuestionController as ExpertQuestionControlle
 use App\Http\Controllers\Api\CommentController as CommentController;
 use App\Http\Controllers\havenUtil;
 use App\Http\Controllers\Api\SubTopicController;
+use App\Http\Controllers\FinancialInstitutionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,17 @@ Route::put('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for n
 Route::patch('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for now
 Route::delete('/subtopics/{subTopic}',[SubTopicController::class,'destroy']);
 Route::post('/subtopics',[SubTopicController::class,'store']);//for now
+
+Route::prefix('financial-institutions')
+    ->controller(FinancialInstitutionController::class)
+    ->group(function () {
+        Route::get('/', 'index');
+        Route::get('/{id}', 'show');
+        Route::post('/', 'store');
+        Route::put('/{id}', 'update');
+        Route::delete('/{id}', 'destroy');
+});
+
 
 //produces
 // Route::resource('/produces',ProduceController::class);
