@@ -13,9 +13,10 @@ class FinancialInstitutionController extends Controller
      */
     public function index()
     {
+        // Fetch all institutions, latest first
         $financialInstitutions = FinancialInstitution::latest()->get();
 
-        // Map institutions to include full logo URL
+        // Map each institution to include full public logo URL
         $financialInstitutions = $financialInstitutions->map(function ($fi) {
             return [
                 'id' => $fi->id,
@@ -24,8 +25,8 @@ class FinancialInstitutionController extends Controller
                 'contact' => $fi->contact,
                 'logo_image' => $fi->logo_image,
                 'logo_url' => $fi->logo_image
-                    ? asset('storage/' . $fi->logo_image) // prepend storage path
-                    : asset('storage/images/default-bank.png'),   // default image if null
+                    ? asset('storage/' . $fi->logo_image) // full public URL
+                    : asset('images/default-bank.png'),   // default image
                 'created_at' => $fi->created_at,
                 'updated_at' => $fi->updated_at,
             ];
