@@ -49,14 +49,14 @@ Route::get('buyers', function () {
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
 
-Route::get('/run-storage-link', function () {
-     try {
-         Artisan::call('storage:link');
-         return 'Storage link created successfully!';
-    } catch (\Exception $e) {
-         return 'Failed to create storage link: ' . $e->getMessage();
-     }
-});
+// Route::get('/run-storage-link', function () {
+//     try {
+//         Artisan::call('storage:link');
+//         return 'Storage link created successfully!';
+//     } catch (\Exception $e) {
+//         return 'Failed to create storage link: ' . $e->getMessage();
+//     }
+// });
 
 Route::get('/migrate', function () {
     // Check that the environment is not production before running the migration
