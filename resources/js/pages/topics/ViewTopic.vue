@@ -16,7 +16,7 @@ const breadcrumbs: BreadcrumbItem[] = [
         href: dashboard().url,
     },
     {
-        title: 'Detailed Topics',
+        title: 'Topics Management',
         href: '#',
     },
 ];
@@ -390,7 +390,7 @@ const toggleTopic = (topicId: number) => {
 </script>
 
 <template>
-    <Head title="Detailed Topics" />
+    <Head title="Topics Management" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <!-- Main Content Container -->
@@ -403,7 +403,7 @@ const toggleTopic = (topicId: number) => {
                     <h1
                         class="text-2xl font-bold text-gray-800 dark:text-white"
                     >
-                        Detailed Topics
+                        Topics Management
                     </h1>
                     <p class="text-gray-600 dark:text-gray-300">
                         Visualize and manage topics with their subtopics
