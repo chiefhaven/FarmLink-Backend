@@ -6,6 +6,7 @@ use App\Models\financialInstitution;
 use App\Http\Requests\StorefinancialInstitutionRequest;
 use App\Http\Requests\UpdatefinancialInstitutionRequest;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\JsonResponse;
 
 class FinancialInstitutionController extends Controller
 {
@@ -68,9 +69,27 @@ class FinancialInstitutionController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(financialInstitution $financialInstitution)
+    public function show(string $id): JsonResponse
     {
-        //
+        $financialInstitution = FinancialInstitution::findOrFail($id);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $financialInstitution->id,
+                'name' => $financialInstitution->name,
+                'logo_image' => $financialInstitution->logo_image
+                    ? asset('storage/financialinstitutions/' . $financialInstitution->logo_image)
+                    : null,
+                'contact' => $financialInstitution->contact,
+                'email' => $financialInstitution->email,
+                'website' => $financialInstitution->website,
+                'address' => $financialInstitution->address,
+                'description' => $financialInstitution->description,
+                'created_at' => $financialInstitution->created_at,
+                'updated_at' => $financialInstitution->updated_at,
+            ],
+        ], 200);
     }
 
     /**

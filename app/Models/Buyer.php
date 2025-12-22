@@ -9,10 +9,13 @@ class Buyer extends Model
 {
     use HasFactory;
 
+    protected $table = 'buyers_suppliers';
+
     protected $fillable = [
         'name',
         'contact',
         'address',
+        'type',
         'preferred_crops',
         'latitude',
         'longitude',

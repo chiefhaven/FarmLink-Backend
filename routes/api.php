@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ExpertQuestionController as ExpertQuestionControlle
 use App\Http\Controllers\Api\CommentController as CommentController;
 use App\Http\Controllers\havenUtil;
 use App\Http\Controllers\Api\SubTopicController;
+use App\Http\Controllers\BuyerSupplierController;
 use App\Http\Controllers\FinancialInstitutionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -51,8 +52,6 @@ Route::prefix('financial-institutions')
 
 Route::get('/market-prices', [ProduceController::class, 'index']);
 
-Route::get('/buyers', [BuyerController::class, 'index']);
-
 Route::get('/farming-activities', [FarmingActivityController::class, 'index']);
 
 Route::get('/expert-questions', [ExpertQuestionController::class, 'index']);
@@ -62,6 +61,16 @@ Route::post('/submit-expert-question', [ExpertQuestionController::class, 'store'
 Route::prefix('questions/{expertQuestionId}')->group(function () {
     Route::get('comments', [CommentController::class, 'index']);
     Route::post('comments', [CommentController::class, 'store']);
+});
+
+Route::prefix('buyer-suppliers')->group(function () {
+
+    Route::get('/', [BuyerSupplierController::class, 'index'])
+        ->name('buyer-suppliers.index');
+
+    Route::get('/{buyer-suppliers}', [BuyerSupplierController::class, 'show'])
+        ->name('buyer-suppliers.show');
+
 });
 
 Route::put('comments/{comment}', [CommentController::class, 'update']);
