@@ -369,7 +369,7 @@ const createSubtopic = async () => {
     createError.value = null;
 
     try {
-        const response = await axios.post('/api/subtopics', {
+        const response = await axios.post('/subtopics', {
             ...creatingSubtopic.value,
             topic_id: creatingSubtopic.value.topic_id!,
         });
@@ -403,7 +403,11 @@ const createSubtopic = async () => {
 
 //delete subTopic
 const deleteSubtopic = async (subtopicId: number, topicId: number) => {
-    if (confirm('Are you sure you want to delete this subtopic?')) {
+    if (
+        confirm(
+            `Are you sure you want to delete subtopic '${topics.value.filter((t) => t.id === topicId)[0].subtopics?.find((s: any) => s.id === subtopicId)?.title}' of ${topics.value.filter((t) => t.id === topicId)[0].title}?`,
+        )
+    ) {
         try {
             await axios.delete(`/api/subtopics/${subtopicId}`);
             // Update the specific topic's subtopics
@@ -581,7 +585,7 @@ const saveSubtopicChanges = async () => {
 
         // API call to update subtopic
         const response = await axios.put(
-            `/api/subtopics/${selectedSubtopic.value!.id}`,
+            `/subtopics/${selectedSubtopic.value!.id}`,
             updateData,
         );
 
@@ -1918,7 +1922,13 @@ onMounted(() => {
                             <span
                                 class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
                             >
-                                Topic ID: {{ selectedSubtopic.topic_id }}
+                                Topic :
+                                {{
+                                    topics.filter(
+                                        (t: any) =>
+                                            t.id === selectedSubtopic.topic_id,
+                                    )[0]?.title
+                                }}
                             </span>
                         </div>
 

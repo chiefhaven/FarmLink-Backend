@@ -28,12 +28,12 @@ Route::prefix('topics')->controller(TopicController::class)->group(function () {
    
 });
 
-Route::get('/subtopics',[SubTopicController::class,'index']);
-Route::get('/subtopics/{subTopic}',[SubTopicController::class,'show']);
-Route::put('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for now
-Route::patch('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for now
-Route::delete('/subtopics/{subTopic}',[SubTopicController::class,'destroy']);
-Route::post('/subtopics',[SubTopicController::class,'store']);//for now
+Route::prefix('subtopics')->controller(SubTopicController::class)->group(function () {
+    Route::get('/','index');
+    Route::get('/{subTopic}','show');
+    Route::delete('/{subTopic}','destroy');
+});
+
 
 Route::prefix('financial-institutions')
     ->controller(FinancialInstitutionController::class)

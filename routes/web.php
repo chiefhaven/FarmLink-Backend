@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Artisan;
 use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\ProduceController;
 use App\Http\Controllers\Api\ProducePriceController;
+use App\Http\Controllers\Api\SubTopicController;
 
 //web Controllers
 use App\Http\Controllers\CategoryController;
@@ -33,7 +34,12 @@ Route::prefix('/topics')
         Route::put('/{topic}','update')->name('topics.update');
     })->middleware(['auth', 'verified']);
 
-Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');
+Route::prefix('/subtopics')->controller(SubTopicController::class)->group(function(){
+      Route::post('/','store');
+      Route::put('/{subTopic}','update');
+    
+});
+Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');//this populates the topics page for now
 
 Route::get('crops', [ProduceController::class,'produceDash'])->middleware(['auth', 'verified'])->name('crops');
 
