@@ -295,11 +295,13 @@ const saveTopicChanges = async () => {
     }
 };
 
+//form assistance
+// const deleteForm = useForm({});
 // Handle topic deletion from modal
 const handleDeleteTopic = async (topic: Topic) => {
     if (confirm(`Are you sure you want to delete topic "${topic.title}"?`)) {
         try {
-            await axios.delete(`topics/${topic.id}`);
+            await axios.delete(`/topics/${topic.id}`);
 
             // Remove from topics list
             topics.value = topics.value.filter((t: Topic) => t.id !== topic.id);

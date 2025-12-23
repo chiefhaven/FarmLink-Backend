@@ -13,6 +13,7 @@ use App\Http\Controllers\BuyerSupplierController;
 use App\Http\Controllers\FinancialInstitutionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -21,8 +22,10 @@ Route::get('/user', function (Request $request) {
 Route::post('login', [AuthController::class, 'login'])->name('login.api'); // Login
 
 Route::prefix('topics')->controller(TopicController::class)->group(function () {
-    Route::get('/', [TopicController::class, 'index']);
-    Route::get('/{topic}', [TopicController::class, 'show']);
+    Route::get('/','index');
+    Route::get('/{topic}','show');
+    Route::delete('{topic}',  'destroy');//for now
+   
 });
 
 Route::get('/subtopics',[SubTopicController::class,'index']);
