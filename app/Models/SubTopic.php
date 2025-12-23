@@ -10,6 +10,8 @@ class SubTopic extends Model
     /** @use HasFactory<\Database\Factories\LessonsFactory> */
     use HasFactory;
 
+    protected $keyType = 'string';
+    public $incrementing = false;
     protected $table = 'sub_topics';
 
     // 🔹 Mass assignable fields
