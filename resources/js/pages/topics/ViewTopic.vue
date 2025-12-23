@@ -101,12 +101,12 @@ const creatingTopic = ref<{
     title: string;
     body: string;
     image_url: string;
-    produce: string[];
+    produce_id: number | null;
 }>({
     title: '',
     body: '',
     image_url: '',
-    produce: ['active', 'inactive'],
+    produce_id: null,
 });
 
 const topicCreateError = ref<string | null>(null);
@@ -128,9 +128,7 @@ const hasTopicChanges = computed(() => {
 
 // Validate create topic form
 const isCreateTopicFormValid = computed(() => {
-    return (
-        creatingTopic.value.title.trim() !== '' && creatingTopic.value.order > 0
-    );
+    return creatingTopic.value.title.trim() !== '';
 });
 
 // ==================== TOPIC MODAL FUNCTIONS ====================
@@ -165,7 +163,7 @@ const openCreateTopicModal = () => {
         title: '',
         body: '',
         image_url: '',
-        produce: [],
+        produce_id: null,
     };
     topicCreateError.value = null;
 };
@@ -177,7 +175,7 @@ const closeCreateTopicModal = () => {
         title: '',
         body: '',
         image_url: '',
-        produce: 'active',
+        produce_id: [],
     };
     topicCreateError.value = null;
     isCreatingTopic.value = false;
@@ -215,8 +213,9 @@ const createTopic = async () => {
     topicCreateError.value = null;
 
     try {
+        console.log('Creating topic with data:', creatingTopic.value);
         const response = await axios.post('/api/topics', creatingTopic.value);
-        const newTopic = response.data.data;
+        const newTopic = response.data;
 
         // Add the new topic to the topics list
         topics.value.push(newTopic);
@@ -1705,7 +1704,7 @@ console.log('Produces:', produces.value);
                             ></textarea>
                         </div>
 
-                        <!-- Status -->
+                        <!-- Produce -->
                         <div>
                             <label
                                 for="topic_status"
@@ -1715,12 +1714,15 @@ console.log('Produces:', produces.value);
                             </label>
                             <select
                                 id="topic_status"
-                                v-model="creatingTopic.produce"
+                                v-model="creatingTopic.produce_id"
                                 class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
                                 :disabled="isCreatingTopic"
-                                v-for="produce in produces"
                             >
-                                <option :key="produce.id" :value="produce.id">
+                                <option
+                                    v-for="produce in produces"
+                                    :key="produce.id"
+                                    :value="produce.id"
+                                >
                                     {{ produce.name }}
                                 </option>
                             </select>
