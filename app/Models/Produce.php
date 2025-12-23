@@ -22,4 +22,9 @@ class Produce extends Model
     public function topics(){
         return $this->hasMany(Topic::class, 'produce_id');
     }
+
+    //relation to the categories
+    public function categories(){
+        return $this->belongsTo(Category::class, 'category_id');
+    }
 }

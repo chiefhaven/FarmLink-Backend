@@ -15,6 +15,7 @@ class ProducePriceController extends Controller
     public function index()
     {
         //
+        return ProducePrice::with('distributor')->get();
     }
 
     /**
@@ -60,8 +61,16 @@ class ProducePriceController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(ProducePrice $producePrice)
-    {
-        //
+    public function destroy(ProducePrice $producePrice){
+          
+        
+        if($producePrice->delete()){
+            $producePrices=ProducePrice::all();
+            return redirect()->route('market-prices',[
+                "prices"=>$producePrices,
+            ]);
+        }else{
+            return redirect()->route('market-prices');
+        }
     }
 }

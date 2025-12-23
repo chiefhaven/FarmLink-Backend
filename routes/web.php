@@ -5,6 +5,14 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Artisan;
 use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\ProduceController;
+use App\Http\Controllers\Api\ProducePriceController;
+
+//web Controllers
+use App\Http\Controllers\CategoryController;
+
+//prop classes
+use App\Models\Produce;
+use App\Models\Category;
 
 Route::get('/', function () {
     return Inertia::render('Welcome');
@@ -23,12 +31,23 @@ Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['au
 Route::get('crops', [ProduceController::class,'produceDash'])->middleware(['auth', 'verified'])->name('crops');
 
 Route::get('market-prices', function () {
-    return Inertia::render('market-prices/marketPrices');
+    $market_prices=Produce::with(['prices'=>function($query){
+        $query->with('distributor:name,id');
+    }])->get();
+    return Inertia::render('market-prices/marketPrices',[
+        //passing the price prop
+        'prices'=>$market_prices,
+    ]);
 })->middleware(['auth', 'verified'])->name('market-prices');
+Route::delete('market-prices/{producePrice}', [ProducePriceController::class,'destroy'])->middleware(['auth', 'verified'])->name('prices.destroy');
 
 Route::get('categories', function () {
-    return Inertia::render('categories/Categories');
+    $categories=Category::with('produces')->get();
+    return Inertia::render('categories/Categories',[
+        "categories"=>$categories,
+    ]);
 })->middleware(['auth', 'verified'])->name('categories');
+Route::get('categories/{category}', [CategoryController::class,'show'])->middleware(['auth', 'verified'])->name('categories.show');
 
 Route::get('farmers', function () {
     return Inertia::render('users/farmers/Farmers');
