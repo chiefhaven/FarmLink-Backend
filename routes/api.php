@@ -46,7 +46,7 @@ Route::prefix('financial-institutions')
 
 
 //produces
-// Route::resource('/produces',ProduceController::class);
+Route::get('/produces',[ProduceController::class,'index']);
 // Route::resource('/',[ProduceController::class],'produceDash');
 
 

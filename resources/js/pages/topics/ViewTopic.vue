@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
-import { type BreadcrumbItem, type Subtopic, type Topic } from '@/types';
+import {
+    Produce,
+    type BreadcrumbItem,
+    type Subtopic,
+    type Topic,
+} from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 //Props
 const page = usePage();
@@ -159,7 +164,7 @@ const openCreateTopicModal = () => {
     creatingTopic.value = {
         title: '',
         body: '',
-        image_url: '📚',
+        image_url: '',
         produce: [],
     };
     topicCreateError.value = null;
@@ -612,6 +617,24 @@ const toggleTopic = (topicId: number) => {
         expandedTopics.value.push(topicId);
     }
 };
+const produces = ref<Produce[]>([]);
+const fetchProduces = async () => {
+    try {
+        const response = await axios.get('/api/produces');
+        produces.value = response.data;
+        console.log('Fetched produces:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Failed to fetch produces:', error);
+        return [];
+    }
+};
+
+onMounted(() => {
+    fetchProduces();
+});
+
+console.log('Produces:', produces.value);
 </script>
 
 <template>
@@ -1612,79 +1635,23 @@ const toggleTopic = (topicId: number) => {
 
                     <!-- Form -->
                     <div class="space-y-6">
-                        <!-- Icon & Color -->
+                        <!-- Image -->
                         <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                             <div>
                                 <label
                                     for="icon"
                                     class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
                                 >
-                                    Icon
+                                    Image
                                 </label>
                                 <input
                                     id="icon"
                                     v-model="creatingTopic.image_url"
                                     type="text"
-                                    placeholder="📚"
-                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-center text-3xl transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    placeholder="https://example.com/image.png"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-center transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
                                     :disabled="isCreatingTopic"
                                 />
-                            </div>
-                            <div>
-                                <label
-                                    for="color"
-                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                >
-                                    Color
-                                </label>
-                                <div class="flex gap-2">
-                                    <input
-                                        id="color"
-                                        v-model="creatingTopic.color"
-                                        type="color"
-                                        class="h-12 w-12 cursor-pointer rounded-lg border border-gray-300 dark:border-gray-600"
-                                        :disabled="isCreatingTopic"
-                                    />
-                                    <input
-                                        v-model="creatingTopic.color"
-                                        type="text"
-                                        placeholder="#3B82F6"
-                                        class="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
-                                        :disabled="isCreatingTopic"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Order -->
-                        <div>
-                            <label
-                                for="topic_order"
-                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                            >
-                                Order
-                                <span class="text-red-500">*</span>
-                            </label>
-                            <div class="relative">
-                                <input
-                                    id="topic_order"
-                                    v-model="creatingTopic.order"
-                                    type="number"
-                                    min="1"
-                                    :class="[
-                                        'w-full rounded-lg border bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                        creatingTopic.order <= 0
-                                            ? 'border-red-300 dark:border-red-500'
-                                            : 'border-gray-300 dark:border-gray-600',
-                                    ]"
-                                    :disabled="isCreatingTopic"
-                                />
-                                <div
-                                    v-if="creatingTopic.order <= 0"
-                                    class="mt-1 text-sm text-red-600 dark:text-red-400"
-                                >
-                                    Order must be greater than 0
-                                </div>
                             </div>
                         </div>
 
@@ -1726,7 +1693,7 @@ const toggleTopic = (topicId: number) => {
                                 for="topic_description"
                                 class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
                             >
-                                Description
+                                Body
                             </label>
                             <textarea
                                 id="topic_description"
@@ -1744,16 +1711,18 @@ const toggleTopic = (topicId: number) => {
                                 for="topic_status"
                                 class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
                             >
-                                Status
+                                Produce
                             </label>
                             <select
                                 id="topic_status"
                                 v-model="creatingTopic.produce"
                                 class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
                                 :disabled="isCreatingTopic"
+                                v-for="produce in produces"
                             >
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
+                                <option :key="produce.id" :value="produce.id">
+                                    {{ produce.name }}
+                                </option>
                             </select>
                         </div>
                     </div>
