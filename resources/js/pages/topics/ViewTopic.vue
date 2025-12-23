@@ -10,7 +10,6 @@ import {
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, onMounted, ref } from 'vue';
-
 //Props
 const page = usePage();
 const topics = ref(page.props.topics as Topic);
@@ -118,11 +117,8 @@ const hasTopicChanges = computed(() => {
     if (!selectedTopic.value || !editingTopic.value) return false;
     return (
         editingTopic.value.title !== selectedTopic.value.title ||
-        editingTopic.value.description !== selectedTopic.value.description ||
-        editingTopic.value.order !== selectedTopic.value.order ||
-        editingTopic.value.icon !== selectedTopic.value.icon ||
-        editingTopic.value.color !== selectedTopic.value.color ||
-        editingTopic.value.status !== selectedTopic.value.status
+        editingTopic.value.body !== selectedTopic.value.body ||
+        editingTopic.value.image_url !== selectedTopic.value.image_url
     );
 });
 
@@ -266,7 +262,7 @@ const saveTopicChanges = async () => {
 
         // API call to update topic
         const response = await axios.put(
-            `/api/topics/${selectedTopic.value!.id}`,
+            `/topics/${selectedTopic.value!.id}`,
             updateData,
         );
 
@@ -303,7 +299,7 @@ const saveTopicChanges = async () => {
 const handleDeleteTopic = async (topic: Topic) => {
     if (confirm(`Are you sure you want to delete topic "${topic.title}"?`)) {
         try {
-            await axios.delete(`/api/topics/${topic.id}`);
+            await axios.delete(`topics/${topic.id}`);
 
             // Remove from topics list
             topics.value = topics.value.filter((t: Topic) => t.id !== topic.id);
@@ -1312,9 +1308,22 @@ onMounted(() => {
                                 Subtopics:
                                 {{ selectedTopic.subtopics?.length || 0 }}
                             </span>
+                            <span
+                                class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
+                            >
+                                {{
+                                    selectedTopic.produce_id
+                                        ? produces.find(
+                                              (p: any) =>
+                                                  p.id ===
+                                                  selectedTopic.produce_id,
+                                          )?.name
+                                        : 'unknown produce'
+                                }}
+                            </span>
                         </div>
 
-                        <!-- Icon & Color -->
+                        <!-- Image -->
                         <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                             <div>
                                 <label
@@ -1369,7 +1378,7 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <!-- Description -->
+                        <!-- Body -->
                         <div>
                             <label
                                 class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
