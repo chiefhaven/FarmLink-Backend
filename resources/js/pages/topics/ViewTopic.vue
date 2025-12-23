@@ -94,18 +94,14 @@ const showTopicViewModal = ref(false);
 // Create Topic Modal state
 const creatingTopic = ref<{
     title: string;
-    description: string;
-    order: number;
-    icon: string;
-    color: string;
-    status: string;
+    body: string;
+    image_url: string;
+    produce: string[];
 }>({
     title: '',
-    description: '',
-    order: topics.value.length + 1,
-    icon: '📚',
-    color: '#3B82F6',
-    status: 'active',
+    body: '',
+    image_url: '',
+    produce: ['active', 'inactive'],
 });
 
 const topicCreateError = ref<string | null>(null);
@@ -138,9 +134,11 @@ const isCreateTopicFormValid = computed(() => {
 const fetchTopic = async (id: number) => {
     isFetchingTopic.value = true;
     try {
-        const response = await axios.get(`/api/topics/${id}`);
-        selectedTopic.value = response.data.data;
-        editingTopic.value = { ...response.data.data };
+        //for now get the details from the fetched data
+        const topic = topics.value.find((t: Topic) => t.id === id);
+        // const response = await axios.get(`/api/topics/${id}`);
+        selectedTopic.value = topic;
+        editingTopic.value = { ...topic };
     } catch (error: any) {
         topicSaveError.value = error.message || 'Failed to fetch topic details';
     } finally {
@@ -160,11 +158,9 @@ const openCreateTopicModal = () => {
     showCreateTopicModal.value = true;
     creatingTopic.value = {
         title: '',
-        description: '',
-        order: topics.value.length + 1,
-        icon: '📚',
-        color: '#3B82F6',
-        status: 'active',
+        body: '',
+        image_url: '📚',
+        produce: [],
     };
     topicCreateError.value = null;
 };
@@ -174,11 +170,9 @@ const closeCreateTopicModal = () => {
     showCreateTopicModal.value = false;
     creatingTopic.value = {
         title: '',
-        description: '',
-        order: topics.value.length + 1,
-        icon: '📚',
-        color: '#3B82F6',
-        status: 'active',
+        body: '',
+        image_url: '',
+        produce: 'active',
     };
     topicCreateError.value = null;
     isCreatingTopic.value = false;
@@ -1295,85 +1289,27 @@ const toggleTopic = (topicId: number) => {
                             <div>
                                 <label
                                     class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                    >Icon</label
+                                    >Image</label
                                 >
                                 <div
                                     v-if="!topicEditMode"
                                     class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
                                 >
-                                    <p class="text-3xl">
-                                        {{ selectedTopic.icon || '📚' }}
+                                    <p class="">
+                                        {{
+                                            selectedTopic.image_url ||
+                                            'https://default-image.png'
+                                        }}
                                     </p>
                                 </div>
                                 <div v-else>
                                     <input
-                                        v-model="editingTopic!.icon"
+                                        v-model="editingTopic!.image_url"
                                         type="text"
                                         class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-center text-3xl transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
                                         :disabled="isSavingTopic"
                                     />
                                 </div>
-                            </div>
-                            <div>
-                                <label
-                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                    >Color</label
-                                >
-                                <div
-                                    v-if="!topicEditMode"
-                                    class="rounded-lg p-4"
-                                    :style="{
-                                        backgroundColor:
-                                            selectedTopic.color || '#3B82F6',
-                                    }"
-                                >
-                                    <p
-                                        class="text-center font-medium text-white"
-                                    >
-                                        {{ selectedTopic.color || '#3B82F6' }}
-                                    </p>
-                                </div>
-                                <div v-else class="flex gap-2">
-                                    <input
-                                        v-model="editingTopic!.color"
-                                        type="color"
-                                        class="h-12 w-12 cursor-pointer rounded-lg border border-gray-300 dark:border-gray-600"
-                                        :disabled="isSavingTopic"
-                                    />
-                                    <input
-                                        v-model="editingTopic!.color"
-                                        type="text"
-                                        class="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
-                                        :disabled="isSavingTopic"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Order -->
-                        <div>
-                            <label
-                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                >Order</label
-                            >
-                            <div
-                                v-if="!topicEditMode"
-                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
-                            >
-                                <p
-                                    class="text-lg font-semibold text-gray-900 dark:text-white"
-                                >
-                                    {{ selectedTopic.order || 'Not set' }}
-                                </p>
-                            </div>
-                            <div v-else>
-                                <input
-                                    v-model="editingTopic!.order"
-                                    type="number"
-                                    min="1"
-                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
-                                    :disabled="isSavingTopic"
-                                />
                             </div>
                         </div>
 
@@ -1407,7 +1343,7 @@ const toggleTopic = (topicId: number) => {
                         <div>
                             <label
                                 class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                >Description</label
+                                >Body</label
                             >
                             <div
                                 v-if="!topicEditMode"
@@ -1417,51 +1353,17 @@ const toggleTopic = (topicId: number) => {
                                     class="whitespace-pre-line text-gray-700 dark:text-gray-300"
                                 >
                                     {{
-                                        selectedTopic.description ||
-                                        'No description provided'
+                                        selectedTopic.body || 'No body provided'
                                     }}
                                 </p>
                             </div>
                             <div v-else>
                                 <textarea
-                                    v-model="editingTopic!.description"
+                                    v-model="editingTopic!.body"
                                     rows="4"
                                     class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
                                     :disabled="isSavingTopic"
                                 ></textarea>
-                            </div>
-                        </div>
-
-                        <!-- Status -->
-                        <div>
-                            <label
-                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                >Status</label
-                            >
-                            <div
-                                v-if="!topicEditMode"
-                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
-                            >
-                                <span
-                                    :class="[
-                                        'inline-flex items-center rounded-full px-3 py-1 text-sm font-medium',
-                                        selectedTopic.status === 'active'
-                                            ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-                                            : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
-                                    ]"
-                                >
-                                    {{ selectedTopic.status }}
-                                </span>
-                            </div>
-                            <div v-else>
-                                <select
-                                    v-model="editingTopic!.status"
-                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
-                                    :disabled="isSavingTopic"
-                                >
-                                    <option value="active">Active</option>
-                                    <option value="inactive">Inactive</option>
-                                </select>
                             </div>
                         </div>
 
@@ -1721,7 +1623,7 @@ const toggleTopic = (topicId: number) => {
                                 </label>
                                 <input
                                     id="icon"
-                                    v-model="creatingTopic.icon"
+                                    v-model="creatingTopic.image_url"
                                     type="text"
                                     placeholder="📚"
                                     class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-center text-3xl transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
@@ -1828,7 +1730,7 @@ const toggleTopic = (topicId: number) => {
                             </label>
                             <textarea
                                 id="topic_description"
-                                v-model="creatingTopic.description"
+                                v-model="creatingTopic.body"
                                 rows="4"
                                 placeholder="Enter topic description (optional)"
                                 class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
@@ -1846,7 +1748,7 @@ const toggleTopic = (topicId: number) => {
                             </label>
                             <select
                                 id="topic_status"
-                                v-model="creatingTopic.status"
+                                v-model="creatingTopic.produce"
                                 class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
                                 :disabled="isCreatingTopic"
                             >
