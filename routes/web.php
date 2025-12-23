@@ -26,6 +26,8 @@ Route::get('topics', function () {
     return Inertia::render('topics/Topics');
 })->middleware(['auth', 'verified'])->name('topics');
 
+Route::post('topics',[TopicController::class,'store'])->middleware(['auth', 'verified'])->name('topics.store');
+
 Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');
 
 Route::get('crops', [ProduceController::class,'produceDash'])->middleware(['auth', 'verified'])->name('crops');

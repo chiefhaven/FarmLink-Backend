@@ -213,9 +213,8 @@ const createTopic = async () => {
     topicCreateError.value = null;
 
     try {
-        console.log('Creating topic with data:', creatingTopic.value);
-        const response = await axios.post('/api/topics', creatingTopic.value);
-        const newTopic = response.data;
+        const response = await axios.post('topics', creatingTopic.value);
+        const newTopic = response.data.data;
 
         // Add the new topic to the topics list
         topics.value.push(newTopic);
@@ -223,10 +222,23 @@ const createTopic = async () => {
         // Close modal and reset form
         closeCreateTopicModal();
     } catch (error: any) {
-        topicCreateError.value =
-            error.response?.data?.message ||
-            error.message ||
-            'Failed to create topic';
+        const status = error.response?.status;
+
+        if (status === 401) {
+            topicCreateError.value = 'You must be logged in to create a topic.';
+        } else if (status === 403) {
+            topicCreateError.value = 'You are not authorized to create topics.';
+        } else if (status === 422) {
+            // Validation errors
+            topicCreateError.value =
+                error.response.data.errors?.title?.[0] ??
+                'Invalid input provided.';
+        } else {
+            topicCreateError.value =
+                error.response?.data?.message ||
+                error.message ||
+                'Failed to create topic';
+        }
     } finally {
         isCreatingTopic.value = false;
     }
@@ -621,10 +633,8 @@ const fetchProduces = async () => {
     try {
         const response = await axios.get('/api/produces');
         produces.value = response.data;
-        console.log('Fetched produces:', response.data);
         return response.data;
     } catch (error) {
-        console.error('Failed to fetch produces:', error);
         return [];
     }
 };
@@ -632,8 +642,6 @@ const fetchProduces = async () => {
 onMounted(() => {
     fetchProduces();
 });
-
-console.log('Produces:', produces.value);
 </script>
 
 <template>

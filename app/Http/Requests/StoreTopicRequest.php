@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Requests;
+use Illuminate\Support\Facades\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -12,7 +13,10 @@ class StoreTopicRequest extends FormRequest
     public function authorize(): bool
     {
         //for now
-        return true;
+        if( $this->user() !==null){
+            return true;
+        }
+        return false;
     }
 
     /**

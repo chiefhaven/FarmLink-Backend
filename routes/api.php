@@ -25,7 +25,7 @@ Route::patch('/topics/{topic}', [TopicController::class, 'update']);//for now
 Route::put('/topics/{topic}', [TopicController::class, 'update']);//for now
 Route::get('/topics/{topic}', [TopicController::class, 'show']);
 Route::delete('/topics/{topic}', [TopicController::class, 'destroy']);//for now
-Route::post('/topics', [TopicController::class, 'store']);//for now
+// Route::post('/topics', [TopicController::class, 'store']);//for now , now in web.php
 
 Route::get('/subtopics',[SubTopicController::class,'index']);
 Route::get('/subtopics/{subTopic}',[SubTopicController::class,'show']);
