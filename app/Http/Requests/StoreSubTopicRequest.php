@@ -23,7 +23,7 @@ class StoreSubTopicRequest extends FormRequest
     {
         return [
             //
-            'topic_id'=>'required|numeric|min:1',
+            'topic_id'=>'required|string',
             'title'=>'required|string|max:255',
             'video_url'=>'nullable|string|max:255',
             'order'=>'required|numeric|min:1',

@@ -40,34 +40,38 @@ export interface User {
 export type BreadcrumbItemType = BreadcrumbItem;
 
 //Crops and related types
-export interface Price {
-    id: number;
-    market: string;
-    price: number;
-    date: string;
-    region: string;
+export interface Price extends Array<any> {
+    id?: number;
+    market?: string;
+    price?: number;
+    date?: string;
+    region?: string;
+    updated_at?: string;
+    distributor?: Array;
 }
 
-export interface Crop {
+export interface Crop extends Array<any> {
     id: number;
     name: string;
     unit: string;
     category: string;
+    categories: Category;
     description: string;
     season: string;
     prices: Price[];
 }
 
-export interface Produce {
+export interface Produce extends Array<any> {
     id: number;
     category_id: number;
     name: string;
     unit: string;
+    produces: Produce[];
     created_at: string;
     updated_at: string;
 }
 
-export interface Category {
+export interface Category extends Array<any> {
     id: number;
     name: string;
     description: string;
@@ -79,4 +83,26 @@ export interface Category {
 export interface CategoryMetrics {
     totalProduces?: number;
     lastUpdated?: string;
+}
+
+export interface Subtopic {
+    id: number;
+    title: string;
+    content?: string;
+    order?: number;
+    video_url?: string;
+    topic_id: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface Topic extends Array<any> {
+    id?: number;
+    title?: string;
+    subtopics?: Subtopic[];
+    metrics?: {
+        views?: number;
+        questions?: number;
+        lastUpdated?: string;
+    };
 }

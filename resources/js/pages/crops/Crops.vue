@@ -6,14 +6,9 @@ import { Crop, Price, type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
+//props
 const page = usePage();
 const crops = ref<Crop[]>(page.props.crops as Crop[]);
-const selectedCrop = ref<Crop | null>(null);
-const searchQuery = ref('');
-const selectedCategory = ref('all');
-
-const showDetailsModal = ref(false);
-const showPriceModal = ref(false);
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -26,14 +21,18 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
+const searchQuery = ref('');
+const selectedCategory = ref('all');
+const selectedCrop = ref<Crop | null>(null);
+const showDetailsModal = ref(false);
+const showPriceModal = ref(false);
+
+//ASIGNABLE TO FUNCTIONS
 const fetched_categories = ref(
     page.props.categories as Array<{ id: number; name: string }>,
 );
-
 //get categories from the props and add an all option through the spread
 const categories = ['all', ...fetched_categories.value.map((cat) => cat.name)];
-
-console.log(fetched_categories);
 
 const filteredCrops = computed(() => {
     let filtered = [...crops.value];
@@ -52,23 +51,20 @@ const filteredCrops = computed(() => {
 
     if (selectedCategory.value !== 'all') {
         filtered = filtered.filter(
-            (crop) => crop.categories.name === selectedCategory.value,
+            (crop: Crop) => crop.categories.name === selectedCategory.value,
         );
     }
 
     return filtered;
 });
+//END OF ASSIGNABLE TO FUNCTIONS
 
-const openCropDetails = (crop: Crop) => {
-    selectedCrop.value = crop;
-    showDetailsModal.value = true;
+//add new crop
+const addNewCrop = () => {
+    alert('Navigate to create crop page');
 };
 
-const openPriceModal = (crop: Crop) => {
-    selectedCrop.value = crop;
-    showPriceModal.value = true;
-};
-
+//getting the latest price
 const getLatestPrice = (prices: Price[]) => {
     if (!prices.length) return null;
     return prices.reduce((latest, price) =>
@@ -76,8 +72,16 @@ const getLatestPrice = (prices: Price[]) => {
     );
 };
 
-const addNewCrop = () => {
-    alert('Navigate to create crop page');
+//open cropModal with Details
+const openCropDetails = (crop: Crop) => {
+    selectedCrop.value = crop;
+    showDetailsModal.value = true;
+};
+
+//openPriceModal
+const openPriceModal = (crop: Crop) => {
+    selectedCrop.value = crop;
+    showPriceModal.value = true;
 };
 </script>
 
@@ -685,7 +689,7 @@ const addNewCrop = () => {
                     <div class="flex justify-end gap-3">
                         <!-- View Price History Button -->
                         <button
-                            v-if="selectedCrop?.prices.length > 0"
+                            v-if="selectedCrop!.prices.length > 0"
                             @click="openPriceModal(selectedCrop!)"
                             class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-400 transition-colors hover:bg-gray-50"
                         >

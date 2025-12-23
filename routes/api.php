@@ -9,8 +9,11 @@ use App\Http\Controllers\Api\ExpertQuestionController as ExpertQuestionControlle
 use App\Http\Controllers\Api\CommentController as CommentController;
 use App\Http\Controllers\havenUtil;
 use App\Http\Controllers\Api\SubTopicController;
+use App\Http\Controllers\BuyerSupplierController;
+use App\Http\Controllers\FinancialInstitutionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -18,28 +21,37 @@ Route::get('/user', function (Request $request) {
 
 Route::post('login', [AuthController::class, 'login'])->name('login.api'); // Login
 
-Route::get('/topics', [TopicController::class, 'index']);
-Route::patch('/topics/{topic}', [TopicController::class, 'update']);//for now
-Route::put('/topics/{topic}', [TopicController::class, 'update']);//for now
-Route::get('/topics/{topic}', [TopicController::class, 'show']);
-Route::delete('/topics/{topic}', [TopicController::class, 'destroy']);//for now
-Route::post('/topics', [TopicController::class, 'store']);//for now
+Route::prefix('topics')->controller(TopicController::class)->group(function () {
+    Route::get('/','index');
+    Route::get('/{topic}','show');
+    Route::delete('{topic}',  'destroy');//for now
+   
+});
 
-Route::get('/subtopics',[SubTopicController::class,'index']);
-Route::get('/subtopics/{subTopic}',[SubTopicController::class,'show']);
-Route::put('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for now
-Route::patch('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for now
-Route::delete('/subtopics/{subTopic}',[SubTopicController::class,'destroy']);
-Route::post('/subtopics',[SubTopicController::class,'store']);//for now
+Route::prefix('subtopics')->controller(SubTopicController::class)->group(function () {
+    Route::get('/','index');
+    Route::get('/{subTopic}','show');
+    Route::delete('/{subTopic}','destroy');
+});
+
+
+Route::prefix('financial-institutions')
+    ->controller(FinancialInstitutionController::class)
+    ->group(function () {
+        Route::get('/', 'index');
+        Route::get('/{id}', 'show');
+        Route::post('/', 'store');
+        Route::put('/{id}', 'update');
+        Route::delete('/{id}', 'destroy');
+});
+
 
 //produces
-// Route::resource('/produces',ProduceController::class);
+Route::get('/produces',[ProduceController::class,'index']);
 // Route::resource('/',[ProduceController::class],'produceDash');
 
 
 Route::get('/market-prices', [ProduceController::class, 'index']);
-
-Route::get('/buyers', [BuyerController::class, 'index']);
 
 Route::get('/farming-activities', [FarmingActivityController::class, 'index']);
 
@@ -50,6 +62,16 @@ Route::post('/submit-expert-question', [ExpertQuestionController::class, 'store'
 Route::prefix('questions/{expertQuestionId}')->group(function () {
     Route::get('comments', [CommentController::class, 'index']);
     Route::post('comments', [CommentController::class, 'store']);
+});
+
+Route::prefix('buyer-suppliers')->group(function () {
+
+    Route::get('/', [BuyerSupplierController::class, 'index'])
+        ->name('buyer-suppliers.index');
+
+    Route::get('/{buyer-suppliers}', [BuyerSupplierController::class, 'show'])
+        ->name('buyer-suppliers.show');
+
 });
 
 Route::put('comments/{comment}', [CommentController::class, 'update']);

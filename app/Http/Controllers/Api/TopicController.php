@@ -94,7 +94,7 @@ class TopicController extends Controller
         //
         $topic->update($request->validated());
         return new TopicResource($topic);
-        
+
     }
 
     /**

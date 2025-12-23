@@ -16,12 +16,15 @@ class ProduceController extends Controller
      */
     public function index()
     {
-        // Get all produce with all their price entries
-        $allProduce = Produce::with(['prices'=>function ($query){
-            $query->with('distributor');
-        },'categories'])->get();
+        // Get all produce with all their price entries, consider plucking the name and id only:: curently used as a dropdown when creting a new topic
+        // $allProduce = Produce::pluck('id','name');
+        $allProduce = Produce::pluck('id','name')->map(function($key,$item){
+            return ['id'=>$key,'name'=>$item];
+        })->values();
 
-        return response()->json($allProduce);
+        return response()->json(
+            $allProduce
+        );
 
     }
 

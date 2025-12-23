@@ -7,16 +7,10 @@ import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, ref } from 'vue';
 
+//props
 const page = usePage();
-
-defineProps({
-    categories: Object,
-});
-
-// Get categories from props or fetch them
-const loading = ref(false);
-const error = ref<string | null>(null);
-
+const categories = ref<Category>(page.props.categories as Category);
+console.log(categories);
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
@@ -24,26 +18,30 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
     {
         title: 'Categories',
-        href: '',
+        href: '#',
     },
 ];
 
-const expandedCategories = ref<number[]>([]);
+// Constants
+const createError = ref<string | null>(null);
 const editingCategoryId = ref<number | null>(null);
-const editingProduceId = ref<number | null>(null);
-
-// View/Edit Modal state
-const showViewModal = ref(false);
-const selectedProduce = ref<Produce | null>(null);
 const editingProduce = ref<Produce | null>(null);
+const editingProduceId = ref<number | null>(null);
 const editMode = ref(false);
+const error = ref<string | null>(null);
+const expandedCategories = ref<number[]>([]);
+const isCreating = ref(false);
 const isFetchingProduce = ref(false);
 const isSaving = ref(false);
+const loading = ref(false);
 const produceError = ref<string | null>(null);
 const saveError = ref<string | null>(null);
-
-// Create Modal state
+const selectedProduce = ref<Produce | null>(null);
 const showCreateModal = ref(false);
+const showViewModal = ref(false);
+
+//ASSIGNABLE TO FUNCTIONS
+// Create Modal state
 const creatingProduce = ref<{
     category_id: number | null;
     name: string;
@@ -53,8 +51,166 @@ const creatingProduce = ref<{
     name: '',
     unit: '',
 });
-const isCreating = ref(false);
-const createError = ref<string | null>(null);
+
+// Check if there are changes in edit mode
+const hasChanges = computed(() => {
+    if (!selectedProduce.value || !editingProduce.value) return false;
+    return (
+        editingProduce.value.name !== selectedProduce.value.name ||
+        editingProduce.value.unit !== selectedProduce.value.unit
+    );
+});
+
+// Validate create form
+const isCreateFormValid = computed(() => {
+    return (
+        creatingProduce.value.category_id !== null &&
+        creatingProduce.value.name.trim() !== '' &&
+        creatingProduce.value.unit.trim() !== ''
+    );
+});
+//END OF ASSIGNABLE TO FUNCTIONS
+
+const addNewCategory = () => {
+    // Navigate to create category page
+    // router.visit('/categories/create');
+    alert('Navigate to create category page');
+};
+
+// Old method kept for compatibility
+const addNewProduce = (categoryId: number) => {
+    openCreateModal(categoryId);
+};
+
+const cancelEditMode = () => {
+    editMode.value = false;
+    if (selectedProduce.value) {
+        editingProduce.value = { ...selectedProduce.value };
+    }
+    saveError.value = null;
+};
+
+// Close create modal
+const closeCreateModal = () => {
+    showCreateModal.value = false;
+    creatingProduce.value = {
+        category_id: null,
+        name: '',
+        unit: '',
+    };
+    createError.value = null;
+    isCreating.value = false;
+};
+
+const closeViewModal = () => {
+    showViewModal.value = false;
+    selectedProduce.value = null;
+    editingProduce.value = null;
+    editMode.value = false;
+    produceError.value = null;
+    saveError.value = null;
+};
+
+// Create new produce
+const createProduce = async () => {
+    if (!isCreateFormValid.value || isCreating.value) return;
+
+    isCreating.value = true;
+    createError.value = null;
+
+    try {
+        const response = await axios.post('/api/produces', {
+            ...creatingProduce.value,
+            category_id: creatingProduce.value.category_id!,
+        });
+
+        const newProduce = response.data.data;
+
+        // Update the categories list
+        if (categories.value) {
+            const categoryIndex = categories.value.findIndex(
+                (c: Category) => c.id === creatingProduce.value.category_id,
+            );
+            if (categoryIndex !== -1) {
+                if (!categories.value[categoryIndex].produces) {
+                    categories.value[categoryIndex].produces = [];
+                }
+                categories.value[categoryIndex].produces!.push(newProduce);
+            }
+        }
+
+        // Close modal and reset form
+        closeCreateModal();
+    } catch (error: any) {
+        createError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to create produce';
+    } finally {
+        isCreating.value = false;
+    }
+};
+
+const deleteCategory = async (categoryId: number) => {
+    const category = await axios.get(`api/categories/${categoryId}`);
+    if (
+        confirm(
+            `Are you sure you want to delete category "${category.data.data.name}"?`,
+        )
+    ) {
+        try {
+            await axios.delete(`/api/categories/${categoryId}`);
+            categories.value = categories.value.filter(
+                (category: Category) => category.id !== categoryId,
+            ) as Category;
+        } catch (err) {
+            alert('Failed to delete category');
+        }
+    }
+};
+
+const deleteProduce = async (produceId: number, categoryId: number) => {
+    if (confirm('Are you sure you want to delete this produce?')) {
+        try {
+            await axios.delete(`/api/produces/${produceId}`);
+            // Update the specific category's produces
+            const categoryIndex = categories.value.findIndex(
+                (c: Category) => c.id === categoryId,
+            );
+            if (
+                categoryIndex !== -1 &&
+                categories.value[categoryIndex].produces
+            ) {
+                categories.value[categoryIndex].produces = categories.value[
+                    categoryIndex
+                ].produces!.filter(
+                    (produce: Produce) => produce.id !== produceId,
+                );
+            }
+        } catch (err) {
+            alert('Failed to delete produce');
+        }
+    }
+};
+
+const editCategory = (categoryId: number) => {
+    editingCategoryId.value = categoryId;
+    // router.visit(`/categories/${categoryId}/edit`);
+};
+
+// Edit produce (old method - now opens modal)
+const editProduce = async (produceId: number) => {
+    editingProduceId.value = produceId;
+    const data = await fetchProduceDetails(produceId);
+    if (data) {
+        openViewModal(data);
+    }
+};
+
+const enableEditMode = () => {
+    editMode.value = true;
+    saveError.value = null;
+};
 
 // Fetch categories if not provided via props
 const fetchCategories = async () => {
@@ -74,32 +230,6 @@ const fetchCategories = async () => {
     }
 };
 
-const toggleCategory = (categoryId: number) => {
-    const index = expandedCategories.value.indexOf(categoryId);
-    if (index > -1) {
-        expandedCategories.value.splice(index, 1);
-    } else {
-        expandedCategories.value.push(categoryId);
-    }
-};
-
-const editCategory = (categoryId: number) => {
-    editingCategoryId.value = categoryId;
-    // router.visit(`/categories/${categoryId}/edit`);
-};
-
-// fetch produce details
-const fetchProduceDetails = async (produceId: number) => {
-    return (await axios.get(`api/produces/${produceId}`)).data.data;
-};
-
-// Open modal for viewing/editing produce
-const openViewModal = async (produce: Produce) => {
-    showViewModal.value = true;
-    editMode.value = false;
-    await fetchProduce(produce.id);
-};
-
 // Fetch produce for modal
 const fetchProduce = async (id: number) => {
     isFetchingProduce.value = true;
@@ -109,43 +239,66 @@ const fetchProduce = async (id: number) => {
         const response = await axios.get(`categories/${id}`);
         selectedProduce.value = response.data.data;
         editingProduce.value = { ...response.data.data };
-    } catch (error) {
+    } catch (error: any) {
         produceError.value = error.message || 'Failed to fetch produce details';
     } finally {
         isFetchingProduce.value = false;
     }
 };
 
-const enableEditMode = () => {
-    editMode.value = true;
-    saveError.value = null;
+// fetch produce details
+const fetchProduceDetails = async (produceId: number) => {
+    return (await axios.get(`api/produces/${produceId}`)).data.data;
 };
 
-const cancelEditMode = () => {
-    editMode.value = false;
-    if (selectedProduce.value) {
-        editingProduce.value = { ...selectedProduce.value };
+// Handle produce deletion from modal
+const handleDeleteProduce = async (produce: Produce) => {
+    if (confirm('Are you sure you want to delete this produce?')) {
+        try {
+            await axios.delete(`/api/produces/${produce.id}`);
+
+            // Update the categories list
+            if (categories.value) {
+                const categoryIndex = categories.value.findIndex(
+                    (c: Category) => c.id === produce.category_id,
+                );
+                if (
+                    categoryIndex !== -1 &&
+                    categories.value[categoryIndex].produces
+                ) {
+                    categories.value[categoryIndex].produces = categories.value[
+                        categoryIndex
+                    ].produces!.filter((p: Produce) => p.id !== produce.id);
+                }
+            }
+
+            closeViewModal();
+        } catch (error: any) {
+            alert(
+                'Failed to delete produce: ' +
+                    (error.response?.data?.message || error.message),
+            );
+        }
     }
-    saveError.value = null;
 };
 
-const closeViewModal = () => {
-    showViewModal.value = false;
-    selectedProduce.value = null;
-    editingProduce.value = null;
+// Open create produce modal
+const openCreateModal = (categoryId: number) => {
+    showCreateModal.value = true;
+    creatingProduce.value = {
+        category_id: categoryId,
+        name: '',
+        unit: '',
+    };
+    createError.value = null;
+};
+
+// Open modal for viewing/editing produce
+const openViewModal = async (produce: Produce) => {
+    showViewModal.value = true;
     editMode.value = false;
-    produceError.value = null;
-    saveError.value = null;
+    await fetchProduce(produce.id);
 };
-
-// Check if there are changes in edit mode
-const hasChanges = computed(() => {
-    if (!selectedProduce.value || !editingProduce.value) return false;
-    return (
-        editingProduce.value.name !== selectedProduce.value.name ||
-        editingProduce.value.unit !== selectedProduce.value.unit
-    );
-});
 
 // Save produce changes
 const saveProduceChanges = async () => {
@@ -198,7 +351,7 @@ const saveProduceChanges = async () => {
                 }
             }
         }
-    } catch (error) {
+    } catch (error: any) {
         saveError.value =
             error.response?.data?.message ||
             error.message ||
@@ -208,169 +361,13 @@ const saveProduceChanges = async () => {
     }
 };
 
-// Handle produce deletion from modal
-const handleDeleteProduce = async (produce: Produce) => {
-    if (confirm('Are you sure you want to delete this produce?')) {
-        try {
-            await axios.delete(`/api/produces/${produce.id}`);
-
-            // Update the categories list
-            if (categories.value) {
-                const categoryIndex = categories.value.findIndex(
-                    (c: Category) => c.id === produce.category_id,
-                );
-                if (
-                    categoryIndex !== -1 &&
-                    categories.value[categoryIndex].produces
-                ) {
-                    categories.value[categoryIndex].produces = categories.value[
-                        categoryIndex
-                    ].produces!.filter((p: Produce) => p.id !== produce.id);
-                }
-            }
-
-            closeViewModal();
-        } catch (error) {
-            alert(
-                'Failed to delete produce: ' +
-                    (error.response?.data?.message || error.message),
-            );
-        }
+const toggleCategory = (categoryId: number) => {
+    const index = expandedCategories.value.indexOf(categoryId);
+    if (index > -1) {
+        expandedCategories.value.splice(index, 1);
+    } else {
+        expandedCategories.value.push(categoryId);
     }
-};
-
-// Edit produce (old method - now opens modal)
-const editProduce = async (produceId: number) => {
-    editingProduceId.value = produceId;
-    const data = await fetchProduceDetails(produceId);
-    if (data) {
-        openViewModal(data);
-    }
-};
-
-const deleteCategory = async (categoryId: number) => {
-    const category = await axios.get(`api/categories/${categoryId}`);
-    if (
-        confirm(
-            `Are you sure you want to delete category "${category.data.data.name}"?`,
-        )
-    ) {
-        try {
-            await axios.delete(`/api/categories/${categoryId}`);
-            categories.value = categories.value.filter(
-                (category: Category) => category.id !== categoryId,
-            );
-        } catch (err) {
-            alert('Failed to delete category');
-        }
-    }
-};
-
-const deleteProduce = async (produceId: number, categoryId: number) => {
-    if (confirm('Are you sure you want to delete this produce?')) {
-        try {
-            await axios.delete(`/api/produces/${produceId}`);
-            // Update the specific category's produces
-            const categoryIndex = categories.value.findIndex(
-                (c: Category) => c.id === categoryId,
-            );
-            if (
-                categoryIndex !== -1 &&
-                categories.value[categoryIndex].produces
-            ) {
-                categories.value[categoryIndex].produces = categories.value[
-                    categoryIndex
-                ].produces!.filter(
-                    (produce: Produce) => produce.id !== produceId,
-                );
-            }
-        } catch (err) {
-            alert('Failed to delete produce');
-        }
-    }
-};
-
-const addNewCategory = () => {
-    // Navigate to create category page
-    // router.visit('/categories/create');
-    alert('Navigate to create category page');
-};
-
-// Open create produce modal
-const openCreateModal = (categoryId: number) => {
-    showCreateModal.value = true;
-    creatingProduce.value = {
-        category_id: categoryId,
-        name: '',
-        unit: '',
-    };
-    createError.value = null;
-};
-
-// Close create modal
-const closeCreateModal = () => {
-    showCreateModal.value = false;
-    creatingProduce.value = {
-        category_id: null,
-        name: '',
-        unit: '',
-    };
-    createError.value = null;
-    isCreating.value = false;
-};
-
-// Validate create form
-const isCreateFormValid = computed(() => {
-    return (
-        creatingProduce.value.category_id !== null &&
-        creatingProduce.value.name.trim() !== '' &&
-        creatingProduce.value.unit.trim() !== ''
-    );
-});
-
-// Create new produce
-const createProduce = async () => {
-    if (!isCreateFormValid.value || isCreating.value) return;
-
-    isCreating.value = true;
-    createError.value = null;
-
-    try {
-        const response = await axios.post('/api/produces', {
-            ...creatingProduce.value,
-            category_id: creatingProduce.value.category_id!,
-        });
-
-        const newProduce = response.data.data;
-
-        // Update the categories list
-        if (categories.value) {
-            const categoryIndex = categories.value.findIndex(
-                (c: Category) => c.id === creatingProduce.value.category_id,
-            );
-            if (categoryIndex !== -1) {
-                if (!categories.value[categoryIndex].produces) {
-                    categories.value[categoryIndex].produces = [];
-                }
-                categories.value[categoryIndex].produces!.push(newProduce);
-            }
-        }
-
-        // Close modal and reset form
-        closeCreateModal();
-    } catch (error) {
-        createError.value =
-            error.response?.data?.message ||
-            error.message ||
-            'Failed to create produce';
-    } finally {
-        isCreating.value = false;
-    }
-};
-
-// Old method kept for compatibility
-const addNewProduce = (categoryId: number) => {
-    openCreateModal(categoryId);
 };
 </script>
 

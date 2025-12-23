@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class BuyerSupplier extends Model
+{
+    /** @use HasFactory<\Database\Factories\BuyerSupplierFactory> */
+    use HasFactory;
+
+    protected $table = 'buyers_suppliers';
+
+    protected $fillable = [
+        'name',
+        'contact',
+        'address',
+        'type',
+        'preferred_crops',
+        'latitude',
+        'longitude',
+    ];
+
+    public function purchases_supplies()
+    {
+        return $this->hasMany(PurchaseSupplies::class, 'buyer_supplier_id');
+    }
+
+    /**
+     * Helper to get Haversine distance query
+     */
+    public static function nearest(float $lat, float $lng, int $radiusKm = 10, string $type)
+    {
+        return self::selectRaw(
+            "*, (
+                6371 * acos(
+                    cos(radians(?))
+                    * cos(radians(latitude))
+                    * cos(radians(longitude) - radians(?))
+                    + sin(radians(?))
+                    * sin(radians(latitude))
+                )
+            ) AS distance",
+            [$lat, $lng, $lat]
+        )
+        ->where('type', $type)
+        ->havingRaw('distance <= ?', [$radiusKm])
+        ->orderBy('distance', 'asc');
+    }
+
+}
