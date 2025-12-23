@@ -17,6 +17,8 @@ class Topic extends Model
     protected $fillable = [
         'title',
         'body',
+        'produce_id',
+        'image_url',
     ];
 
     public function subTopics()
