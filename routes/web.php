@@ -26,9 +26,14 @@ Route::get('topics', function () {
     return Inertia::render('topics/Topics');
 })->middleware(['auth', 'verified'])->name('topics');
 
-Route::post('topics',[TopicController::class,'store'])->middleware(['auth', 'verified'])->name('topics.store');
-Route::put('topics/{topic}',[TopicController::class,'update'])->middleware(['auth', 'verified'])->name('topics.update');
-Route::delete('topics/{topic}',[TopicController::class,'destroy'])->middleware(['auth', 'verified'])->name('topics.destroy');
+Route::prefix('topics')
+    ->controller(TopicController::class)
+    ->group(function () {
+        Route::post('/',[TopicController::class,'store'])->name('topics.store');
+        Route::put('/{topic}',[TopicController::class,'update'])->name('topics.update');
+        Route::delete('/{topic}',[TopicController::class,'destroy'])->name('topics.destroy');
+
+})->middleware(['auth', 'verified']);
 
 Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');
 

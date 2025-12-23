@@ -20,12 +20,10 @@ Route::get('/user', function (Request $request) {
 
 Route::post('login', [AuthController::class, 'login'])->name('login.api'); // Login
 
-Route::get('/topics', [TopicController::class, 'index']);
-Route::patch('/topics/{topic}', [TopicController::class, 'update']);//for now
-// Route::put('/topics/{topic}', [TopicController::class, 'update']);//for now, now in web.php
-Route::get('/topics/{topic}', [TopicController::class, 'show']);
-Route::delete('/topics/{topic}', [TopicController::class, 'destroy']);//for now
-// Route::post('/topics', [TopicController::class, 'store']);//for now , now in web.php
+Route::prefix('topics')->controller(TopicController::class)->group(function () {
+    Route::get('/', [TopicController::class, 'index']);
+    Route::get('/{topic}', [TopicController::class, 'show']);
+});
 
 Route::get('/subtopics',[SubTopicController::class,'index']);
 Route::get('/subtopics/{subTopic}',[SubTopicController::class,'show']);
