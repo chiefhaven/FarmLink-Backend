@@ -60,7 +60,7 @@ const filteredCrops = computed(() => {
 
 //add new crop
 const addNewCrop = () => {
-    alert('Navigate to create crop page');
+    showAddCropModal.value = true;
 };
 
 //getting the latest price
@@ -82,6 +82,9 @@ const openPriceModal = (crop: Crop) => {
     selectedCrop.value = crop;
     showPriceModal.value = true;
 };
+
+//open showAddCropModal
+const showAddCropModal = ref(false);
 </script>
 
 <template>
@@ -936,6 +939,68 @@ const openPriceModal = (crop: Crop) => {
                         >
                             Close
                         </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Crop Modal -->
+    <div class="fixed inset-0 z-50 overflow-y-auto" v-if="showAddCropModal">
+        <div
+            class="fixed inset-0 backdrop-blur-lg transition-opacity dark:bg-gray-900/20"
+            @click="showAddCropModal = false"
+        >
+            <!-- Modal Container -->
+            <div class="flex min-h-full items-center justify-center p-4">
+                <!-- Modal Content -->
+                <div
+                    class="relative max-h-[90vh] w-full max-w-4xl transform overflow-hidden rounded-2xl shadow-2xl dark:bg-gray-700/90"
+                >
+                    <!-- Modal Header -->
+                    <div class="border-b border-gray-200 px-6 py-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-xl font-semibold text-gray-200">
+                                    Add a new Crop
+                                </h3>
+                            </div>
+                            <button
+                                @click="showAddCropModal = false"
+                                class="rounded-lg p-1.5 text-gray-400 hover:cursor-pointer hover:bg-red-100 hover:text-gray-900"
+                            >
+                                <svg
+                                    class="h-5 w-5"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12"
+                                    />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Modal Body -->
+                    <div
+                        class="max-h-[calc(90vh-155px)] overflow-y-auto px-6 py-4"
+                    ></div>
+
+                    <!-- Modal Footer -->
+                    <div class="border-t border-gray-200 px-6 py-4">
+                        <div class="flex justify-end">
+                            <button
+                                @click="showAddCropModal = false"
+                                class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-300 hover:bg-red-300 hover:text-white/80"
+                            >
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

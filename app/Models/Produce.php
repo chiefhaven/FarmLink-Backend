@@ -11,7 +11,7 @@ class Produce extends Model
     use HasFactory;
     protected $table = 'produce';
 
-    protected $fillable = ['name', 'unit'];
+    protected $fillable = ['name', 'unit','category_id'];
 
     public function prices()
     {
