@@ -471,18 +471,31 @@ const enableEditMode = () => {
 
 // Fetch subtopic for modal
 const fetchSubtopic = async (id: number) => {
+    //fetch subtopic from topic before making api call
     isFetchingSubtopic.value = true;
-    subtopicError.value = null;
-    try {
-        const response = await axios.get(`/api/subtopics/${id}`);
-        selectedSubtopic.value = response.data.data;
-        editingSubtopic.value = { ...response.data.data };
-    } catch (error: any) {
-        subtopicError.value =
-            error.message || 'Failed to fetch subtopic details';
-    } finally {
+
+    const topic = topics.value.find((t: Topic) =>
+        t.subtopics?.some((s: Subtopic) => s.id === id),
+    );
+    if (topic) {
+        const subtopic = topic.subtopics!.find((s: Subtopic) => s.id === id);
+        selectedSubtopic.value = subtopic;
+        editingSubtopic.value = { ...subtopic };
+
         isFetchingSubtopic.value = false;
+    } else {
+        try {
+            const response = await axios.get(`/api/subtopics/${id}`);
+            selectedSubtopic.value = response.data.data;
+            editingSubtopic.value = { ...response.data.data };
+        } catch (error: any) {
+            subtopicError.value =
+                error.message || 'Failed to fetch subtopic details';
+        } finally {
+            isFetchingSubtopic.value = false;
+        }
     }
+    subtopicError.value = null;
 };
 
 // fetch subtopic details
