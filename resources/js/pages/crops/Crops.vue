@@ -36,16 +36,15 @@ const categories = ['all', ...fetched_categories.value.map((cat) => cat.name)];
 
 const filteredCrops = computed(() => {
     let filtered = [...crops.value];
-
     if (searchQuery.value) {
         filtered = filtered.filter(
             (crop) =>
                 crop.name
-                    .toLowerCase()
-                    .includes(searchQuery.value.toLowerCase()) ||
+                    ?.toLowerCase()
+                    .includes(searchQuery.value?.toLowerCase()) ||
                 crop.description
-                    .toLowerCase()
-                    .includes(searchQuery.value.toLowerCase()),
+                    ?.toLowerCase()
+                    .includes(searchQuery.value?.toLowerCase()),
         );
     }
 
