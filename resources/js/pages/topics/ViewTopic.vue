@@ -435,7 +435,7 @@ const deleteTopic = async (topicId: number) => {
             confirm(`Are you sure you want to delete topic "${topic.title}"?`)
         ) {
             try {
-                await axios.delete(`/api/topics/${topicId}`);
+                await axios.delete(`/topics/${topicId}`);
                 topics.value = topics.value.filter(
                     (t: Topic) => t.id !== topicId,
                 );

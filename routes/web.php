@@ -32,6 +32,7 @@ Route::prefix('/topics')
     ->group(function () {
         Route::post('/','store')->name('topics.store');
         Route::put('/{topic}','update')->name('topics.update');
+        Route::delete('{topic}',  'destroy');//for now
     })->middleware(['auth', 'verified']);
 
 Route::prefix('/subtopics')->controller(SubTopicController::class)->group(function(){

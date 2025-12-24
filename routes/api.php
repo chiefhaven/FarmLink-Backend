@@ -24,7 +24,7 @@ Route::post('login', [AuthController::class, 'login'])->name('login.api'); // Lo
 Route::prefix('topics')->controller(TopicController::class)->group(function () {
     Route::get('/','index');
     Route::get('/{topic}','show');
-    Route::delete('{topic}',  'destroy');//for now
+    // Route::delete('{topic}',  'destroy');//for now
    
 });
 
