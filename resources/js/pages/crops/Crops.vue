@@ -61,11 +61,20 @@ const filteredCrops = computed(() => {
 //END OF ASSIGNABLE TO FUNCTIONS
 
 //add new crop
+const creatingProduce = ref<{
+    name: string;
+    unit: string;
+    category_id: string;
+}>({
+    name: '',
+    unit: '',
+    category_id: '',
+});
 const addNewCrop = () => {
     showAddCropModal.value = true;
 };
 const handleAddProduce = () => {
-    if (confirm('Add this crop?')) {
+    if (confirm(`Add this crop? ${creatingProduce.value.name}`)) {
         //code to add crop
         showAddCropModal.value = false;
     }
@@ -984,16 +993,13 @@ const openPriceModal = (crop: Crop) => {
                             name="category_id"
                             id="categories"
                             class="w-1/3 rounded-sm border border-amber-50 p-3 text-lg"
+                            v-model="creatingProduce.category_id"
                         >
                             <!-- consider removing the placeholder as an option -->
                             <option
-                                v-for="category in [
-                                    { id: 0, name: 'Select Category' },
-                                    ...fetched_categories,
-                                ]"
+                                v-for="category in fetched_categories"
                                 :value="category.id"
                                 class="bg-transparent text-black/40 open:bg-blue-500"
-                                :placeholder="'Select Category'"
                             >
                                 {{ category.name }}
                             </option>
@@ -1008,6 +1014,7 @@ const openPriceModal = (crop: Crop) => {
                             type="text"
                             name="name"
                             id="name"
+                            v-model="creatingProduce.name"
                         />
                     </div>
                     <!-- Unit -->
@@ -1019,6 +1026,7 @@ const openPriceModal = (crop: Crop) => {
                             type="text"
                             name="unit"
                             id="unit"
+                            v-model="creatingProduce.unit"
                         />
                     </div>
                     <div class="flex justify-end pt-4 align-baseline">
