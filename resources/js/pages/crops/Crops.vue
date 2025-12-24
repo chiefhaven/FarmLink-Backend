@@ -64,6 +64,12 @@ const filteredCrops = computed(() => {
 const addNewCrop = () => {
     showAddCropModal.value = true;
 };
+const handleAddProduce = () => {
+    if (confirm('Add this crop?')) {
+        //code to add crop
+        showAddCropModal.value = false;
+    }
+};
 
 //getting the latest price
 const getLatestPrice = (prices: Price[]) => {
@@ -952,7 +958,7 @@ const openPriceModal = (crop: Crop) => {
         >
             <!-- Modal content-->
             <div
-                class="mx-auto mt-20 w-2/3 rounded-lg bg-transparent p-6 shadow-lg"
+                class="mx-auto mt-20 w-2/3 rounded-lg bg-blue-900/20 p-6 shadow-lg"
                 @click.stop
             >
                 <!-- modal header -->
@@ -977,7 +983,7 @@ const openPriceModal = (crop: Crop) => {
                         <select
                             name="category_id"
                             id="categories"
-                            class="w-1/3 p-3 text-lg"
+                            class="w-1/3 rounded-sm border border-amber-50 p-3 text-lg"
                         >
                             <!-- consider removing the placeholder as an option -->
                             <option
@@ -986,7 +992,7 @@ const openPriceModal = (crop: Crop) => {
                                     ...fetched_categories,
                                 ]"
                                 :value="category.id"
-                                class="bg-transparent text-black/40"
+                                class="bg-transparent text-black/40 open:bg-blue-500"
                                 :placeholder="'Select Category'"
                             >
                                 {{ category.name }}
@@ -997,7 +1003,7 @@ const openPriceModal = (crop: Crop) => {
                     <div class="flex flex-col">
                         <label for="name" class="text-xl">Name : </label>
                         <input
-                            class="rounded-sm border p-3 text-lg"
+                            class="rounded-sm border border-amber-50 p-3 text-lg"
                             placeholder="Enter crop name"
                             type="text"
                             name="name"
@@ -1008,7 +1014,7 @@ const openPriceModal = (crop: Crop) => {
                     <div class="flex flex-col">
                         <label for="unit" class="text-xl">Unit : </label>
                         <input
-                            class="rounded-sm border p-3 text-lg"
+                            class="rounded-sm border border-amber-50 p-3 text-lg"
                             placeholder="Enter unit (e.g., kg, bags)"
                             type="text"
                             name="unit"
@@ -1017,8 +1023,9 @@ const openPriceModal = (crop: Crop) => {
                     </div>
                     <div class="flex justify-end pt-4 align-baseline">
                         <button
-                            class="rounded-full border bg-blue-600 p-3 px-2 text-white hover:cursor-pointer hover:bg-blue-700"
+                            class="rounded-full border border-amber-50 p-3 px-2 text-white hover:cursor-pointer hover:border-blue-300 hover:text-blue-300"
                             type="submit"
+                            @click="handleAddProduce"
                         >
                             Add Crop
                         </button>
