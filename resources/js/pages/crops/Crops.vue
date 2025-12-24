@@ -26,6 +26,8 @@ const selectedCategory = ref('all');
 const selectedCrop = ref<Crop | null>(null);
 const showDetailsModal = ref(false);
 const showPriceModal = ref(false);
+//open showAddCropModal
+const showAddCropModal = ref(false);
 
 //ASIGNABLE TO FUNCTIONS
 const fetched_categories = ref(
@@ -82,9 +84,6 @@ const openPriceModal = (crop: Crop) => {
     selectedCrop.value = crop;
     showPriceModal.value = true;
 };
-
-//open showAddCropModal
-const showAddCropModal = ref(false);
 </script>
 
 <template>
@@ -951,56 +950,78 @@ const showAddCropModal = ref(false);
             class="fixed inset-0 backdrop-blur-lg transition-opacity dark:bg-gray-900/20"
             @click="showAddCropModal = false"
         >
-            <!-- Modal Container -->
-            <div class="flex min-h-full items-center justify-center p-4">
-                <!-- Modal Content -->
+            <!-- Modal content-->
+            <div
+                class="mx-auto mt-20 w-2/3 rounded-lg bg-transparent p-6 shadow-lg"
+                @click.stop
+            >
+                <!-- modal header -->
                 <div
-                    class="relative max-h-[90vh] w-full max-w-4xl transform overflow-hidden rounded-2xl shadow-2xl dark:bg-gray-700/90"
+                    class="flex items-center justify-between border-b border-amber-50 pb-4"
                 >
-                    <!-- Modal Header -->
-                    <div class="border-b border-gray-200 px-6 py-4">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h3 class="text-xl font-semibold text-gray-200">
-                                    Add a new Crop
-                                </h3>
-                            </div>
-                            <button
-                                @click="showAddCropModal = false"
-                                class="rounded-lg p-1.5 text-gray-400 hover:cursor-pointer hover:bg-red-100 hover:text-gray-900"
-                            >
-                                <svg
-                                    class="h-5 w-5"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M6 18L18 6M6 6l12 12"
-                                    />
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Modal Body -->
+                    <h3 class="text-3xl">Add New Crop</h3>
                     <div
-                        class="max-h-[calc(90vh-155px)] overflow-y-auto px-6 py-4"
-                    ></div>
-
-                    <!-- Modal Footer -->
-                    <div class="border-t border-gray-200 px-6 py-4">
-                        <div class="flex justify-end">
-                            <button
-                                @click="showAddCropModal = false"
-                                class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-300 hover:bg-red-300 hover:text-white/80"
+                        class="rounded-full px-3 py-1.5 hover:cursor-pointer hover:bg-red-100 hover:text-gray-900/30"
+                        @click="showAddCropModal = false"
+                    >
+                        <button @click="showAddCropModal = false">X</button>
+                    </div>
+                </div>
+                <!-- modal body -->
+                <div class="flex flex-col gap-6 pt-6">
+                    <!-- Category -->
+                    <div class="flex flex-col">
+                        <label for="category_id" class="py-0.5 text-xl"
+                            >Category</label
+                        >
+                        <select
+                            name="category_id"
+                            id="categories"
+                            class="w-1/3 p-3 text-lg"
+                        >
+                            <!-- consider removing the placeholder as an option -->
+                            <option
+                                v-for="category in [
+                                    { id: 0, name: 'Select Category' },
+                                    ...fetched_categories,
+                                ]"
+                                :value="category.id"
+                                class="bg-transparent text-black/40"
+                                :placeholder="'Select Category'"
                             >
-                                Close
-                            </button>
-                        </div>
+                                {{ category.name }}
+                            </option>
+                        </select>
+                    </div>
+                    <!-- Name -->
+                    <div class="flex flex-col">
+                        <label for="name" class="text-xl">Name : </label>
+                        <input
+                            class="rounded-sm border p-3 text-lg"
+                            placeholder="Enter crop name"
+                            type="text"
+                            name="name"
+                            id="name"
+                        />
+                    </div>
+                    <!-- Unit -->
+                    <div class="flex flex-col">
+                        <label for="unit" class="text-xl">Unit : </label>
+                        <input
+                            class="rounded-sm border p-3 text-lg"
+                            placeholder="Enter unit (e.g., kg, bags)"
+                            type="text"
+                            name="unit"
+                            id="unit"
+                        />
+                    </div>
+                    <div class="flex justify-end pt-4 align-baseline">
+                        <button
+                            class="rounded-full border bg-blue-600 p-3 px-2 text-white hover:cursor-pointer hover:bg-blue-700"
+                            type="submit"
+                        >
+                            Add Crop
+                        </button>
                     </div>
                 </div>
             </div>
