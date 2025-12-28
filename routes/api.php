@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\BuyerController as BuyerController;
 use App\Http\Controllers\Api\TopicController as TopicController;
 use App\Http\Controllers\Api\ProduceController as ProduceController;
 use App\Http\Controllers\Api\FarmingActivityController as FarmingActivityController;
