@@ -18,6 +18,7 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 Route::post('login', [AuthController::class, 'login'])->name('login.api'); // Login
+Route::post('register', [AuthController::class, 'register'])->name('register.api'); // register
 
 Route::get('/topics', [TopicController::class, 'index']);
 Route::patch('/topics/{topic}', [TopicController::class, 'update']);//for now
