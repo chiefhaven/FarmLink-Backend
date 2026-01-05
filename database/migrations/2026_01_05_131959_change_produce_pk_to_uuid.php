@@ -11,7 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::rename('buyers_suppliers', 'buyer_suppliers');
+        Schema::table('produce', function (Blueprint $table) {
+            //change the auto incremented id to a uuid
+            $table->uuid('id')->change();
+        });
     }
 
     /**
@@ -19,6 +22,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::rename('buyer_suppliers', 'buyers_suppliers');
+        Schema::table('produce', function (Blueprint $table) {
+            //
+            $table->bigIncrements('id')->change();
+        });
     }
 };

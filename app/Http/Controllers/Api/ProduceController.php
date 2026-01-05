@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Http\Requests\StoreProduceRequest;
 use App\Http\Requests\UpdateProduceRequest;
 use Inertia\Inertia;
+use App\Http\Resources\ProduceResource;
 
 class ProduceController extends Controller
 {
