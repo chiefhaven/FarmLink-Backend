@@ -27,7 +27,7 @@ class StoreProduceRequest extends FormRequest
     {
         return [
             //
-            'category_id'=>'required|number',
+            'category_id'=>'required|string|max:255',
             'name'=>'required|string|max:255',
             'unit'=>'required|string|max:255',
             'created_at'=>'required|string',

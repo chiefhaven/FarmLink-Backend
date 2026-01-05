@@ -10,7 +10,6 @@ import { computed, ref } from 'vue';
 //props
 const page = usePage();
 const categories = ref<Category>(page.props.categories as Category);
-console.log(categories);
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
@@ -46,10 +45,14 @@ const creatingProduce = ref<{
     category_id: number | null;
     name: string;
     unit: string;
+    created_at: string;
+    updated_at: string;
 }>({
     category_id: null,
     name: '',
     unit: '',
+    created_at: new Date().toLocaleString(),
+    updated_at: new Date().toLocaleString(),
 });
 
 // Check if there are changes in edit mode
@@ -97,6 +100,8 @@ const closeCreateModal = () => {
         category_id: null,
         name: '',
         unit: '',
+        created_at: '',
+        updated_at: '',
     };
     createError.value = null;
     isCreating.value = false;
@@ -117,11 +122,15 @@ const createProduce = async () => {
 
     isCreating.value = true;
     createError.value = null;
-
+    // asign  current time stamps on creation
+    creatingProduce.value.created_at = new Date().toLocaleString();
+    creatingProduce.value.updated_at = new Date().toLocaleString();
     try {
-        const response = await axios.post('/api/produces', {
+        const response = await axios.post('/crops', {
             ...creatingProduce.value,
-            category_id: creatingProduce.value.category_id!,
+            category_id: creatingProduce.value.category_id?.toString()!,
+            created_at: creatingProduce.value.created_at!,
+            updated_at: creatingProduce.value.updated_at!,
         });
 
         const newProduce = response.data.data;
@@ -1384,6 +1393,11 @@ const toggleCategory = (categoryId: number) => {
                                 <span class="text-red-500">*</span>
                             </label>
                             <div class="relative">
+                                <!-- <input
+                                    type="hidden"
+                                    v-model="creatingProduce.created_at"
+                                    :value="new Date().toLocaleString()"
+                                /> -->
                                 <input
                                     id="name"
                                     v-model="creatingProduce.name"
