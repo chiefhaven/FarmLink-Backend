@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Facades\Auth;
 
 class StoreProduceRequest extends FormRequest
 {
@@ -11,6 +12,9 @@ class StoreProduceRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        if( $this->user() !==null){
+            return true;
+        }
         return false;
     }
 
@@ -23,6 +27,11 @@ class StoreProduceRequest extends FormRequest
     {
         return [
             //
+            'category_id'=>'required|number',
+            'name'=>'required|string|max:255',
+            'unit'=>'required|string|max:255',
+            'created_at'=>'required|string',
+            'updated_at'=>'required|string',
         ];
     }
 }

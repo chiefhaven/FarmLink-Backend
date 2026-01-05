@@ -42,6 +42,8 @@ class ProduceController extends Controller
     public function store(StoreProduceRequest $request)
     {
         //
+        $produce=Produce::create($request->validated());
+        return new ProduceResource($produce);
     }
 
     /**

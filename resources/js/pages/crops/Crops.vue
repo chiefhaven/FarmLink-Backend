@@ -4,6 +4,7 @@ import { formatDate, formatPrice, getCategoryColor } from '@/lib/functions';
 import { dashboard } from '@/routes';
 import { Crop, Price, type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
+import axios from 'axios';
 import { computed, ref } from 'vue';
 
 //props
@@ -64,18 +65,41 @@ const filteredCrops = computed(() => {
 const creatingProduce = ref<{
     name: string;
     unit: string;
-    category_id: string;
+    category_id: number | null;
+    created_at: string;
+    updated_at: string;
 }>({
     name: '',
     unit: '',
-    category_id: '',
+    category_id: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
 });
 const addNewCrop = () => {
     showAddCropModal.value = true;
 };
-const handleAddProduce = () => {
+const handleAddProduce = async () => {
     if (confirm(`Add this crop? ${creatingProduce.value.name}`)) {
         //code to add crop
+        try {
+            console.log(creatingProduce.value);
+            await axios.post('/crops', creatingProduce.value);
+
+            //refresh crops list
+            // const response = await axios.get('/crops');
+            crops.value = [
+                ...crops.value,
+                creatingProduce.value as unknown as Crop,
+            ];
+            //reset form
+            creatingProduce.value = {
+                name: '',
+                unit: '',
+                category_id: null,
+                created_at: '',
+                updated_at: '',
+            };
+        } catch (error) {}
         showAddCropModal.value = false;
     }
 };

@@ -461,7 +461,9 @@ watch(
                                     class="text-lg font-semibold text-gray-900 dark:text-white"
                                 >
                                     <!-- need to handle -->
-                                    {{ form.distributor || 'Local Farmers' }}
+                                    {{
+                                        form.distributor.name || 'Local Farmers'
+                                    }}
                                 </p>
                             </div>
                             <div v-else>
