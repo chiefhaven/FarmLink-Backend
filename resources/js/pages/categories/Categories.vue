@@ -38,6 +38,7 @@ const saveError = ref<string | null>(null);
 const selectedProduce = ref<Produce | null>(null);
 const showCreateModal = ref(false);
 const showViewModal = ref(false);
+const cropBluePrint = selectedProduce.value;
 
 //ASSIGNABLE TO FUNCTIONS
 // Create Modal state
@@ -59,8 +60,8 @@ const creatingProduce = ref<{
 const hasChanges = computed(() => {
     if (!selectedProduce.value || !editingProduce.value) return false;
     return (
-        editingProduce.value.name !== selectedProduce.value.name ||
-        editingProduce.value.unit !== selectedProduce.value.unit
+        editingProduce?.value?.name !== editingProduce.value?.name ||
+        editingProduce?.value?.unit !== editingProduce.value?.unit
     );
 });
 
@@ -273,9 +274,6 @@ const fetchProduce = async (id: number) => {
         editingProduce.value = produce;
         selectedProduce.value = produce;
         isFetchingProduce.value = false;
-
-        console.log('Editing : ', editingProduce.value);
-        console.log('Selected : ', selectedProduce.value);
     }
 };
 
@@ -1029,7 +1027,6 @@ const toggleCategory = (categoryId: number) => {
                     </div>
 
                     <!-- Success State -->
-                    <!-- note selectedProduce is selectedCategory will be renamed Later -->
                     <div v-else-if="selectedProduce" class="space-y-6">
                         <!-- Produce ID -->
                         <div class="flex items-center gap-3">
