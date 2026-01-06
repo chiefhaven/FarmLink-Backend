@@ -78,6 +78,8 @@ class ProduceController extends Controller
     public function destroy(Produce $produce)
     {
         //
+        $produce->delete();
+        return response()->noContent();
     }
 
     //WEBS

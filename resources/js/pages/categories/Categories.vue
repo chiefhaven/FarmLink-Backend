@@ -179,9 +179,22 @@ const deleteCategory = async (categoryId: number) => {
 };
 
 const deleteProduce = async (produceId: number, categoryId: number) => {
-    if (confirm('Are you sure you want to delete this produce?')) {
+    if (
+        confirm(
+            `Are you sure you want to delete this produce "${
+                //Calculate the Produce name
+                categories.value
+                    .reduce((acc, currentCategory) => {
+                        return acc.concat(currentCategory.produces);
+                    }, [])
+                    .filter((produce: any) => {
+                        return produce.id == produceId;
+                    })[0].name
+            }" ?`,
+        )
+    ) {
         try {
-            await axios.delete(`/api/produces/${produceId}`);
+            await axios.delete(`/crops/${produceId}`);
             // Update the specific category's produces
             const categoryIndex = categories.value.findIndex(
                 (c: Category) => c.id === categoryId,
@@ -273,9 +286,9 @@ const fetchProduceDetails = async (produceId: number) => {
 
 // Handle produce deletion from modal
 const handleDeleteProduce = async (produce: Produce) => {
-    if (confirm('Are you sure you want to delete this produce?')) {
+    if (confirm(`Are you sure you want to delete this produce?`)) {
         try {
-            await axios.delete(`/api/produces/${produce.id}`);
+            await axios.delete(`/crops/${produce.id}`);
 
             // Update the categories list
             if (categories.value) {
@@ -309,6 +322,8 @@ const openCreateModal = (categoryId: number) => {
         category_id: categoryId,
         name: '',
         unit: '',
+        created_at: '',
+        updated_at: '',
     };
     createError.value = null;
 };

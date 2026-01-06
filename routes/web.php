@@ -42,9 +42,13 @@ Route::prefix('/subtopics')->controller(SubTopicController::class)->group(functi
 });
 Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');//this populates the topics page for now
 
-Route::get('crops', [ProduceController::class,'produceDash'])->middleware(['auth', 'verified'])->name('crops');
-Route::post('crops', [ProduceController::class,'store'])->middleware(['auth', 'verified'])->name('crops.store');
-Route::get('crops/{produce}', [ProduceController::class,'show'])->middleware(['auth', 'verified'])->name('crops.show');
+Route::prefix('/crops')->controller(ProduceController::class)->group(function(){
+
+    Route::get('','produceDash')->name('crops');
+    Route::post('', 'store')->name('crops.store');
+    Route::get('/{produce}','show')->name('crops.show');
+    Route::delete('/{produce}','destroy')->name('crops.destroy');
+})->middleware(['auth','verified']);
 
 Route::get('market-prices', function () {
     $market_prices=Produce::with(['prices'=>function($query){
