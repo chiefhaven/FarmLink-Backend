@@ -52,7 +52,8 @@ class ProduceController extends Controller
      */
     public function show(Produce $produce)
     {
-        //
+        //return a specified resource
+        return new ProduceResource($produce);
     }
 
     /**

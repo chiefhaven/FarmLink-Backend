@@ -161,11 +161,11 @@ const createProduce = async () => {
 };
 
 const deleteCategory = async (categoryId: number) => {
-    const category = await axios.get(`api/categories/${categoryId}`);
+    const category = await categories.value.filter((cat: any) => {
+        return cat.id == categoryId;
+    })[0];
     if (
-        confirm(
-            `Are you sure you want to delete category "${category.data.data.name}"?`,
-        )
+        confirm(`Are you sure you want to delete category "${category.name}"?`)
     ) {
         try {
             await axios.delete(`/api/categories/${categoryId}`);
@@ -204,6 +204,7 @@ const deleteProduce = async (produceId: number, categoryId: number) => {
 
 const editCategory = (categoryId: number) => {
     editingCategoryId.value = categoryId;
+    confirm(`edit category : ${categoryId} ??`);
     // router.visit(`/categories/${categoryId}/edit`);
 };
 
@@ -241,17 +242,27 @@ const fetchCategories = async () => {
 
 // Fetch produce for modal
 const fetchProduce = async (id: number) => {
+    const all_produces = categories.value.reduce(
+        (combinedProduces, currentCategory) => {
+            return combinedProduces.concat(currentCategory.produces);
+        },
+        [],
+    );
+
     isFetchingProduce.value = true;
     produceError.value = null;
-    try {
-        // const response = await axios.get(`/api/produces/${id}`);
-        const response = await axios.get(`categories/${id}`);
-        selectedProduce.value = response.data.data;
-        editingProduce.value = { ...response.data.data };
-    } catch (error: any) {
-        produceError.value = error.message || 'Failed to fetch produce details';
-    } finally {
+    const produce = all_produces.filter((produce: any) => {
+        return produce.id == id;
+    })[0];
+
+    if (produce) {
+        console.log('Produce : ', produce);
+        editingProduce.value = produce;
+        selectedProduce.value = produce;
         isFetchingProduce.value = false;
+
+        console.log('Editing : ', editingProduce.value);
+        console.log('Selected : ', selectedProduce.value);
     }
 };
 
@@ -1011,19 +1022,13 @@ const toggleCategory = (categoryId: number) => {
                                 class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
                             >
                                 Produce ID:
-                                {{
-                                    selectedProduce.produces[0].id +
-                                    ` -> ${selectedProduce.produces[0].name}`
-                                }}
+                                {{ selectedProduce.id }}
                             </span>
                             <span
                                 class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
                             >
                                 Category ID:
-                                {{
-                                    selectedProduce.id +
-                                    ` -> ${selectedProduce.name}`
-                                }}
+                                {{ selectedProduce.category_id }}
                             </span>
                         </div>
 
@@ -1040,7 +1045,7 @@ const toggleCategory = (categoryId: number) => {
                                 <p
                                     class="text-lg font-semibold text-gray-900 dark:text-white"
                                 >
-                                    {{ selectedProduce.produces[0].name }}
+                                    {{ selectedProduce.name }}
                                 </p>
                             </div>
                             <div v-else>
@@ -1066,12 +1071,12 @@ const toggleCategory = (categoryId: number) => {
                                 <p
                                     class="text-lg font-semibold text-gray-900 dark:text-white"
                                 >
-                                    {{ selectedProduce.produces[0].unit }}
+                                    {{ selectedProduce.unit }}
                                 </p>
                             </div>
                             <div v-else>
                                 <input
-                                    v-model="editingProduce!.produces[0].unit"
+                                    v-model="editingProduce!.unit"
                                     type="text"
                                     class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
                                     :disabled="isSaving"
@@ -1092,8 +1097,7 @@ const toggleCategory = (categoryId: number) => {
                                     <p class="text-gray-700 dark:text-gray-300">
                                         {{
                                             formatDate(
-                                                selectedProduce.produces[0]
-                                                    .created_at,
+                                                selectedProduce.created_at,
                                             )
                                         }}
                                     </p>
@@ -1110,8 +1114,7 @@ const toggleCategory = (categoryId: number) => {
                                     <p class="text-gray-700 dark:text-gray-300">
                                         {{
                                             formatDate(
-                                                selectedProduce.produces[0]
-                                                    .updated_at,
+                                                selectedProduce.updated_at,
                                             )
                                         }}
                                     </p>

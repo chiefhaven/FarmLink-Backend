@@ -44,6 +44,7 @@ Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['au
 
 Route::get('crops', [ProduceController::class,'produceDash'])->middleware(['auth', 'verified'])->name('crops');
 Route::post('crops', [ProduceController::class,'store'])->middleware(['auth', 'verified'])->name('crops.store');
+Route::get('crops/{produce}', [ProduceController::class,'show'])->middleware(['auth', 'verified'])->name('crops.show');
 
 Route::get('market-prices', function () {
     $market_prices=Produce::with(['prices'=>function($query){
