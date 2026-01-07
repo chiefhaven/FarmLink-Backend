@@ -174,7 +174,7 @@ const deleteCategory = async (categoryId: number) => {
         confirm(`Are you sure you want to delete category "${category.name}"?`)
     ) {
         try {
-            await axios.delete(`/api/categories/${categoryId}`);
+            await axios.delete(`categories/${categoryId}`);
             categories.value = categories.value.filter(
                 (category: Category) => category.id !== categoryId,
             ) as Category;
@@ -460,6 +460,7 @@ const createCategory = async () => {
         // Call your API here
         console.log('Creating data : ', categoryData);
         await axios.post('categories', categoryData);
+
         // Reset and close
         newCategory.name = '';
         newCategory.description = '';
