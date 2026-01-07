@@ -60,8 +60,8 @@ const creatingProduce = ref<{
 const hasChanges = computed(() => {
     if (!selectedProduce.value || !editingProduce.value) return false;
     return (
-        editingProduce?.value?.name !== editingProduce.value?.name ||
-        editingProduce?.value?.unit !== editingProduce.value?.unit
+        editingProduce?.value?.name !== selectedProduce.value?.name ||
+        editingProduce?.value?.unit !== selectedProduce.value?.unit
     );
 });
 
@@ -271,8 +271,8 @@ const fetchProduce = async (id: number) => {
 
     if (produce) {
         console.log('Produce : ', produce);
-        editingProduce.value = produce;
-        selectedProduce.value = produce;
+        editingProduce.value = { ...produce }; //clone to avoid same reference
+        selectedProduce.value = produce; // to know what we are realy editing
         isFetchingProduce.value = false;
     }
 };
