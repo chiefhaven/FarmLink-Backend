@@ -43,7 +43,9 @@ class CategoryController extends Controller
 
     //for deleting a resource
     public function destroy(Category $category){
-        //
+        //delete a resource
+        $category->delete();
+        return response()->noContent();
     }
 
 }
