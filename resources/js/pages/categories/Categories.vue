@@ -5,7 +5,7 @@ import { dashboard } from '@/routes';
 import { Category, Produce, type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 
 //props
 const page = usePage();
@@ -43,6 +43,15 @@ const selectedProduce = ref<Produce | null>(null);
 const showCreateModal = ref(false);
 const showViewModal = ref(false);
 const cropBluePrint = selectedProduce.value;
+// Modal state
+const showViewCategoryModal = ref(false);
+const isFetchingCategory = ref(false);
+const isSavingCategory = ref(false);
+const editCategoryMode = ref(false);
+const saveCategoryError = ref('');
+// Category data
+const selectedCategory = ref<Category | null>(null);
+const editingCategory = ref<Category | null>(null);
 
 //ASSIGNABLE TO FUNCTIONS
 // Create Modal state
@@ -69,6 +78,15 @@ const hasChanges = computed(() => {
     );
 });
 
+// Computed properties
+const hasCategoryChanges = computed(() => {
+    if (!selectedCategory.value || !editingCategory.value) return false;
+    return (
+        selectedCategory.value.name !== editingCategory.value.name ||
+        selectedCategory.value.description !== editingCategory.value.description
+    );
+});
+
 // Validate create form
 const isCreateFormValid = computed(() => {
     return (
@@ -78,6 +96,93 @@ const isCreateFormValid = computed(() => {
     );
 });
 //END OF ASSIGNABLE TO FUNCTIONS
+
+// Open modal with category data
+const openCategoryViewModal = async (categoryId: number) => {
+    showViewCategoryModal.value = true;
+    editCategoryMode.value = false;
+    categoryError.value = '';
+    saveCategoryError.value = '';
+    selectedCategory.value = null;
+    editingCategory.value = null;
+
+    isFetchingCategory.value = true;
+
+    try {
+        const { data } = await axios.get(`categories/${categoryId}`);
+        selectedCategory.value = data.data;
+        editingCategory.value = { ...data.data }; // Create a copy for editing
+    } catch (error: any) {
+        categoryError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to load category';
+    } finally {
+        isFetchingCategory.value = false;
+    }
+};
+
+// Enable edit mode
+const enableCategoryEditMode = () => {
+    editCategoryMode.value = true;
+};
+
+// Cancel edit mode
+const cancelCategoryEditMode = () => {
+    editCategoryMode.value = false;
+    if (selectedCategory.value) {
+        editingCategory.value = { ...selectedCategory.value }; // Reset to original
+    }
+    saveCategoryError.value = '';
+};
+
+// Save changes
+const saveCategoryChanges = async () => {
+    if (!editingCategory.value || !hasCategoryChanges.value) return;
+
+    isSavingCategory.value = true;
+    saveCategoryError.value = '';
+
+    try {
+        const { data } = await axios.put(
+            `categories/${editingCategory.value.id}`,
+            {
+                name: editingCategory.value.name.trim(),
+                description: editingCategory.value.description.trim(),
+            },
+        );
+
+        // Update selected category
+        selectedCategory.value = data.data;
+
+        // Exit edit mode
+        editCategoryMode.value = false;
+
+        // Optional: Update parent categories list
+        // emit('category-updated', data.data)
+    } catch (error: any) {
+        saveCategoryError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to save changes';
+    } finally {
+        isSavingCategory.value = false;
+    }
+};
+
+// Watch for modal close to reset
+watch(showViewCategoryModal, (newVal) => {
+    if (!newVal) {
+        // Reset everything when modal closes
+        setTimeout(() => {
+            selectedCategory.value = null;
+            editingCategory.value = null;
+            editCategoryMode.value = false;
+            categoryError.value = '';
+            saveCategoryError.value = '';
+        }, 300);
+    }
+});
 
 const addNewCategory = () => {
     // Navigate to create category page
@@ -724,7 +829,9 @@ const createCategory = async () => {
                                         <!-- edit category action button -->
                                         <button
                                             @click.stop="
-                                                editCategory(category.id)
+                                                openCategoryViewModal(
+                                                    category.id,
+                                                )
                                             "
                                             class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-blue-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-blue-400"
                                             title="Edit category"
@@ -1810,6 +1917,434 @@ const createCategory = async () => {
                                 Create Category
                             </template>
                         </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View/Edit Category  Modal-->
+    <div
+        v-if="showViewCategoryModal"
+        class="fixed inset-0 z-50 overflow-y-auto"
+    >
+        <!-- Backdrop -->
+        <div
+            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            @click="closeCategoryViewModal"
+        ></div>
+
+        <!-- Modal Container -->
+        <div class="flex min-h-full items-center justify-center p-4">
+            <!-- Modal Content -->
+            <div
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
+            >
+                <!-- Modal Header -->
+                <div
+                    class="border-b border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex items-center justify-between">
+                        <h3
+                            class="text-xl font-semibold text-gray-900 dark:text-white"
+                        >
+                            Category Details
+                        </h3>
+                        <button
+                            @click="closeCategoryViewModal"
+                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="px-6 py-4">
+                    <!-- Loading State -->
+                    <div
+                        v-if="isFetchingCategory"
+                        class="flex h-64 items-center justify-center"
+                    >
+                        <div class="text-center">
+                            <div
+                                class="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent"
+                            ></div>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                Loading category details...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Error State -->
+                    <div
+                        v-else-if="categoryError"
+                        class="flex h-64 flex-col items-center justify-center p-6"
+                    >
+                        <div
+                            class="mb-4 rounded-full bg-red-100 p-3 dark:bg-red-900/20"
+                        >
+                            <svg
+                                class="h-8 w-8 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                        </div>
+                        <p
+                            class="mb-4 text-center text-red-700 dark:text-red-400"
+                        >
+                            {{ categoryError }}
+                        </p>
+                    </div>
+
+                    <!-- Success State -->
+                    <div v-else-if="selectedCategory" class="space-y-6">
+                        <!-- Category ID -->
+                        <div class="flex items-center gap-3">
+                            <span
+                                class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                            >
+                                Category ID:
+                                {{ selectedCategory.id }}
+                            </span>
+                            <span
+                                v-if="
+                                    selectedCategory.produces &&
+                                    selectedCategory.produces.length > 0
+                                "
+                                class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
+                            >
+                                {{ selectedCategory.produces.length }} Produces
+                            </span>
+                        </div>
+
+                        <!-- Name -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Name</label
+                            >
+                            <div
+                                v-if="!editCategoryMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="text-lg font-semibold text-gray-900 dark:text-white"
+                                >
+                                    {{ selectedCategory.name }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <input
+                                    v-model="editingCategory!.name"
+                                    type="text"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isSavingCategory"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Description</label
+                            >
+                            <div
+                                v-if="!editCategoryMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="whitespace-pre-line text-gray-700 dark:text-gray-300"
+                                >
+                                    {{ selectedCategory.description }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <textarea
+                                    v-model="editingCategory!.description"
+                                    rows="4"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-base transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isSavingCategory"
+                                ></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Produces List (View Mode Only) -->
+                        <div
+                            v-if="
+                                !editCategoryMode &&
+                                selectedCategory.produces &&
+                                selectedCategory.produces.length > 0
+                            "
+                        >
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                            >
+                                Produces in this Category
+                            </label>
+                            <div
+                                class="max-h-60 space-y-2 overflow-y-auto rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                            >
+                                <div
+                                    v-for="produce in selectedCategory.produces"
+                                    :key="produce.id"
+                                    class="flex items-center justify-between rounded-lg bg-gray-50 p-3 hover:bg-gray-100 dark:bg-gray-700/50 dark:hover:bg-gray-700"
+                                >
+                                    <div>
+                                        <p
+                                            class="font-medium text-gray-900 dark:text-white"
+                                        >
+                                            {{ produce.name }}
+                                        </p>
+                                        <p
+                                            class="text-sm text-gray-500 dark:text-gray-400"
+                                        >
+                                            Unit: {{ produce.unit }}
+                                        </p>
+                                    </div>
+                                    <span class="text-xs text-gray-400">
+                                        ID: {{ produce.id }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Info -->
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Created</label
+                                >
+                                <div
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <p class="text-gray-700 dark:text-gray-300">
+                                        {{
+                                            formatDate(
+                                                selectedCategory.created_at,
+                                            )
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Last Updated</label
+                                >
+                                <div
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <p class="text-gray-700 dark:text-gray-300">
+                                        {{
+                                            formatDate(
+                                                selectedCategory.updated_at,
+                                            )
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- No Category Selected -->
+                    <div
+                        v-else
+                        class="flex h-64 flex-col items-center justify-center p-6"
+                    >
+                        <div
+                            class="mb-4 rounded-full bg-gray-100 p-4 dark:bg-gray-700"
+                        >
+                            <svg
+                                class="h-10 w-10 text-gray-400 dark:text-gray-500"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+                                />
+                            </svg>
+                        </div>
+                        <p class="text-gray-600 dark:text-gray-400">
+                            No category selected
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div
+                    class="border-t border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <!-- Save Error Message -->
+                    <div
+                        v-if="editCategoryMode && saveCategoryError"
+                        class="mb-4 rounded-lg bg-red-50 p-3 dark:bg-red-900/20"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg
+                                class="h-4 w-4 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                            <p class="text-sm text-red-700 dark:text-red-400">
+                                {{ saveCategoryError }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between">
+                        <!-- Left side: Delete button (only in view mode) -->
+                        <button
+                            v-if="!editCategoryMode && selectedCategory"
+                            @click="handleDeleteCategory(selectedCategory)"
+                            :disabled="
+                                selectedCategory.produces &&
+                                selectedCategory.produces.length > 0
+                            "
+                            class="rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
+                            :class="
+                                selectedCategory.produces &&
+                                selectedCategory.produces.length > 0
+                                    ? 'cursor-not-allowed bg-gray-300 text-gray-500 dark:bg-gray-700 dark:text-gray-400'
+                                    : 'bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800'
+                            "
+                        >
+                            Delete Category
+                            <span
+                                v-if="
+                                    selectedCategory.produces &&
+                                    selectedCategory.produces.length > 0
+                                "
+                                class="ml-2 text-xs"
+                            >
+                                ({{ selectedCategory.produces.length }} produces
+                                exist)
+                            </span>
+                        </button>
+                        <div v-else></div>
+                        <!-- Empty div for spacing -->
+
+                        <!-- Right side: Action buttons -->
+                        <div class="flex gap-3">
+                            <!-- Edit/Cancel button -->
+                            <button
+                                v-if="!editCategoryMode"
+                                @click="enableCategoryEditMode"
+                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                    />
+                                </svg>
+                                Edit
+                            </button>
+                            <button
+                                v-else
+                                @click="cancelCategoryEditMode"
+                                :disabled="isSavingCategory"
+                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12"
+                                    />
+                                </svg>
+                                Cancel
+                            </button>
+
+                            <!-- Save button (only in edit mode) -->
+                            <button
+                                v-if="editCategoryMode"
+                                @click="saveCategoryChanges"
+                                :disabled="
+                                    !hasCategoryChanges || isSavingCategory
+                                "
+                                class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <template v-if="isSavingCategory">
+                                    <div
+                                        class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-t-transparent"
+                                    ></div>
+                                    Saving...
+                                </template>
+                                <template v-else>
+                                    <svg
+                                        class="h-4 w-4"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M5 13l4 4L19 7"
+                                        />
+                                    </svg>
+                                    Save Changes
+                                </template>
+                            </button>
+
+                            <!-- Close button (only in view mode) -->
+                            <button
+                                v-if="!editCategoryMode"
+                                @click="closeCategoryViewModal"
+                                class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
