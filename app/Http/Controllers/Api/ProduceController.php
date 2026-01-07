@@ -70,6 +70,8 @@ class ProduceController extends Controller
     public function update(UpdateProduceRequest $request, Produce $produce)
     {
         //
+        $produce->update($request->validated());
+        return new ProduceResource($produce);
     }
 
     /**

@@ -354,7 +354,7 @@ const saveProduceChanges = async () => {
 
         // API call to update produce
         const response = await axios.put(
-            `/api/produces/${selectedProduce.value!.id}`,
+            `/crops/${selectedProduce.value!.id}`,
             updateData,
         );
 

@@ -48,6 +48,7 @@ Route::prefix('/crops')->controller(ProduceController::class)->group(function(){
     Route::post('', 'store')->name('crops.store');
     Route::get('/{produce}','show')->name('crops.show');
     Route::delete('/{produce}','destroy')->name('crops.destroy');
+    Route::put('/{produce}','update')->name('crops.update');
 })->middleware(['auth','verified']);
 
 Route::get('market-prices', function () {
