@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Http\Resources\CategoryResource;
+use App\Http\Requests\StoreCategoryRequest;
+use Inertia\Inertia;
 
 use Illuminate\Http\Request;
 
@@ -12,7 +14,10 @@ class CategoryController extends Controller
     //for showing all resources
     public function index(){
         //
-        return Category::all();
+        $categories=Category::with('produces')->get();
+        return Inertia::render('categories/Categories',[
+            "categories"=>$categories,
+        ]);
     }
     //for rendering form
     public function create(){}
@@ -25,8 +30,10 @@ class CategoryController extends Controller
     }
     
     //for storing a resource in memory
-    public function store(Request $request){
+    public function store(StoreCategoryRequest $request){
         //
+        $category=Category::create($request->validated());
+        return new CategoryResource($category);
     }
 
     //for updating a resource

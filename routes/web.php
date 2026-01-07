@@ -13,7 +13,6 @@ use App\Http\Controllers\CategoryController;
 
 //prop classes
 use App\Models\Produce;
-use App\Models\Category;
 
 Route::get('/', function () {
     return Inertia::render('Welcome');
@@ -62,13 +61,13 @@ Route::get('market-prices', function () {
 })->middleware(['auth', 'verified'])->name('market-prices');
 Route::delete('market-prices/{producePrice}', [ProducePriceController::class,'destroy'])->middleware(['auth', 'verified'])->name('prices.destroy');
 
-Route::get('categories', function () {
-    $categories=Category::with('produces')->get();
-    return Inertia::render('categories/Categories',[
-        "categories"=>$categories,
-    ]);
-})->middleware(['auth', 'verified'])->name('categories');
-Route::get('categories/{category}', [CategoryController::class,'show'])->middleware(['auth', 'verified'])->name('categories.show');
+
+Route::prefix('categories')->controller(CategoryController::class)->group(function(){
+    // Route::get('/{category}','show')->name('categories.show');
+    Route::get('','index')->name('categories.index');
+    Route::get('/{category}','show')->name('categories.show');
+    Route::post('','store')->name('categories.store');
+})->middleware(['auth', 'verified']);
 
 Route::get('farmers', function () {
     return Inertia::render('users/farmers/Farmers');

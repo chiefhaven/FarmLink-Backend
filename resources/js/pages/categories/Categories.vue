@@ -5,11 +5,15 @@ import { dashboard } from '@/routes';
 import { Category, Produce, type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 
 //props
 const page = usePage();
-const categories = ref<Category>(page.props.categories as Category);
+const categories = ref<Category[]>(
+    Array.isArray(page.props.categories)
+        ? (page.props.categories as Category[])
+        : [],
+);
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
@@ -78,7 +82,8 @@ const isCreateFormValid = computed(() => {
 const addNewCategory = () => {
     // Navigate to create category page
     // router.visit('/categories/create');
-    alert('Navigate to create category page');
+    // alert('Navigate to create category page');
+    showAddCategoryModal.value = true;
 };
 
 // Old method kept for compatibility
@@ -400,6 +405,69 @@ const toggleCategory = (categoryId: number) => {
         expandedCategories.value.splice(index, 1);
     } else {
         expandedCategories.value.push(categoryId);
+    }
+};
+
+//category
+// Modal state
+const showAddCategoryModal = ref(false);
+const isCreatingCategory = ref(false);
+const categoryError = ref('');
+
+// Category form data
+const newCategory = reactive({
+    name: '',
+    description: '',
+});
+
+// Form validation
+const isCategoryFormValid = computed(() => {
+    return newCategory.name.trim() && newCategory.description.trim();
+});
+
+// Open modal function
+const openCategoryModal = () => {
+    showAddCategoryModal.value = true;
+    // Reset form
+    newCategory.name = '';
+    newCategory.description = '';
+    categoryError.value = '';
+};
+
+// Close modal function
+const closeCategoryModal = () => {
+    if (!isCreatingCategory.value) {
+        showAddCategoryModal.value = false;
+    }
+};
+
+// Create category function
+const createCategory = async () => {
+    if (!isCategoryFormValid.value) return;
+
+    isCreatingCategory.value = true;
+    categoryError.value = '';
+
+    try {
+        // Prepare category data (only name and description as fillables)
+        const categoryData = {
+            name: newCategory.name.trim(),
+            description: newCategory.description.trim(),
+            created_at: new Date().toLocaleString(),
+            updated_at: new Date().toLocaleString(),
+        };
+
+        // Call your API here
+        console.log('Creating data : ', categoryData);
+        await axios.post('categories', categoryData);
+        // Reset and close
+        newCategory.name = '';
+        newCategory.description = '';
+        showAddCategoryModal.value = false;
+    } catch (error: any) {
+        categoryError.value = error.message || 'Failed to create category';
+    } finally {
+        isCreatingCategory.value = false;
     }
 };
 </script>
@@ -1529,6 +1597,216 @@ const toggleCategory = (categoryId: number) => {
                                     />
                                 </svg>
                                 Create Produce
+                            </template>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Category Modal -->
+    <div v-if="showAddCategoryModal" class="fixed inset-0 z-50 overflow-y-auto">
+        <!-- Backdrop -->
+        <div
+            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            @click="closeCategoryModal"
+        ></div>
+
+        <!-- Modal Container -->
+        <div class="flex min-h-full items-center justify-center p-4">
+            <!-- Modal Content -->
+            <div
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
+            >
+                <!-- Modal Header -->
+                <div
+                    class="border-b border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex items-center justify-between">
+                        <h3
+                            class="text-xl font-semibold text-gray-900 dark:text-white"
+                        >
+                            Add New Category
+                        </h3>
+                        <button
+                            @click="closeCategoryModal"
+                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="px-6 py-4">
+                    <!-- Error State -->
+                    <div
+                        v-if="categoryError"
+                        class="mb-6 rounded-lg bg-red-50 p-4 dark:bg-red-900/20"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg
+                                class="h-5 w-5 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                            <p class="text-sm text-red-700 dark:text-red-400">
+                                {{ categoryError }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Form -->
+                    <div class="space-y-6">
+                        <!-- Name -->
+                        <div>
+                            <label
+                                for="categoryName"
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                            >
+                                Category Name
+                                <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <input
+                                    id="categoryName"
+                                    v-model="newCategory.name"
+                                    type="text"
+                                    placeholder="Enter category name"
+                                    :class="[
+                                        'w-full rounded-lg border bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                        !newCategory.name.trim()
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
+                                    ]"
+                                    :disabled="isCreatingCategory"
+                                />
+                                <div
+                                    v-if="!newCategory.name.trim()"
+                                    class="mt-1 text-sm text-red-600 dark:text-red-400"
+                                >
+                                    Category name is required
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <label
+                                for="categoryDescription"
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                            >
+                                Description
+                                <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <textarea
+                                    id="categoryDescription"
+                                    v-model="newCategory.description"
+                                    rows="4"
+                                    placeholder="Enter category description"
+                                    :class="[
+                                        'w-full rounded-lg border bg-white px-4 py-3 text-base transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                        !newCategory.description.trim()
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
+                                    ]"
+                                    :disabled="isCreatingCategory"
+                                ></textarea>
+                                <div
+                                    v-if="!newCategory.description.trim()"
+                                    class="mt-1 text-sm text-red-600 dark:text-red-400"
+                                >
+                                    Description is required
+                                </div>
+                                <p
+                                    class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                                >
+                                    Provide a detailed description of what this
+                                    category contains
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div
+                    class="border-t border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex justify-end gap-3">
+                        <!-- Cancel button -->
+                        <button
+                            @click="closeCategoryModal"
+                            :disabled="isCreatingCategory"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                        >
+                            <svg
+                                class="h-4 w-4"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                            Cancel
+                        </button>
+
+                        <!-- Create button -->
+                        <button
+                            @click="createCategory"
+                            :disabled="
+                                !isCategoryFormValid || isCreatingCategory
+                            "
+                            class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <template v-if="isCreatingCategory">
+                                <div
+                                    class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-t-transparent"
+                                ></div>
+                                Creating...
+                            </template>
+                            <template v-else>
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M12 4v16m8-8H4"
+                                    />
+                                </svg>
+                                Create Category
                             </template>
                         </button>
                     </div>
