@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BuyerController as BuyerController;
 use App\Http\Controllers\Api\TopicController as TopicController;
 use App\Http\Controllers\Api\ProduceController as ProduceController;
+use App\Http\Controllers\Api\ProducePriceController as ProducePriceController;
 use App\Http\Controllers\Api\FarmingActivityController as FarmingActivityController;
 use App\Http\Controllers\Api\ExpertQuestionController as ExpertQuestionController;
 use App\Http\Controllers\Api\CommentController as CommentController;
@@ -78,3 +79,6 @@ Route::put('comments/{comment}', [CommentController::class, 'update']);
 Route::delete('comments/{comment}', [CommentController::class, 'destroy']);
 
 Route::get('/farmlink-version', [havenUtil::class, 'appversion'])->name('farmlink-version');
+
+//for testing the getMarkets
+Route::get('markets',[ProducePriceController::class,'getMarkets'])->name('producePrices.markets');

@@ -73,4 +73,9 @@ class ProducePriceController extends Controller
             return redirect()->route('market-prices');
         }
     }
+
+    //for ENUM values of the Available Markets in the db
+    public function getMarkets(){
+        return ProducePrice::select('market')->distinct()->get();
+    }
 }

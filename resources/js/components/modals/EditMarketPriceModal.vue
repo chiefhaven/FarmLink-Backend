@@ -1,7 +1,8 @@
 <script setup>
 import { formatDate } from '@/lib/functions';
 import { useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import axios from 'axios';
+import { computed, onMounted, ref, watch } from 'vue';
 
 const props = defineProps({
     showPriceModal: {
@@ -33,6 +34,7 @@ const emit = defineEmits(['close', 'delete']);
 const editMode = ref(props.mode === 'add');
 const isFetchingPrice = ref(false);
 const originalData = ref({});
+const markets = ref({});
 
 // Use Inertia's useForm
 const form = useForm({
@@ -257,6 +259,18 @@ watch(
         }
     },
 );
+
+const fetchMarkets = async () => {
+    const results = await axios.get('api/markets');
+    if (results) {
+        markets.value = results.data;
+    }
+    console.log(results.data);
+};
+
+onMounted(() => {
+    fetchMarkets();
+});
 </script>
 
 <template>
@@ -418,7 +432,7 @@ watch(
                                 </p>
                             </div>
                             <div v-else>
-                                <input
+                                <!-- <input
                                     v-model="form.market"
                                     type="text"
                                     placeholder="e.g., Lilongwe Main Market, Mzuzu Market"
@@ -431,7 +445,29 @@ watch(
                                             : 'border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-700',
                                     ]"
                                     :disabled="form.processing"
-                                />
+                                /> -->
+                                <select
+                                    name="markets"
+                                    id=""
+                                    required
+                                    :class="[
+                                        'w-full rounded-lg border px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none',
+                                        form.errors.market
+                                            ? 'border-red-300 bg-red-50 dark:border-red-600 dark:bg-red-900/20'
+                                            : 'border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-700',
+                                    ]"
+                                    :disabled="form.processing"
+                                >
+                                    <option value="" disabled>
+                                        e.g., Lilongwe Main Market, Mzuzu Market
+                                    </option>
+                                    <option
+                                        v-for="market in markets"
+                                        value="market"
+                                    >
+                                        {{ market.market }}
+                                    </option>
+                                </select>
                                 <p
                                     v-if="form.errors.market"
                                     class="mt-1 text-sm text-red-600 dark:text-red-400"
