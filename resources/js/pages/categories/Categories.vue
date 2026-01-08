@@ -567,15 +567,19 @@ const createCategory = async () => {
         };
 
         // Call your API here
-        console.log('Creating data : ', categoryData);
-        await axios.post('categories', categoryData);
+        const res = await axios.post('categories', categoryData);
 
         // Reset and close
         newCategory.name = '';
         newCategory.description = '';
         showAddCategoryModal.value = false;
     } catch (error: any) {
-        categoryError.value = error.message || 'Failed to create category';
+        if (error.status === 422) {
+            categoryError.value =
+                'Failed to create Category. This Category name already exists';
+        } else {
+            categoryError.value = error.message || 'Failed to create category';
+        }
     } finally {
         isCreatingCategory.value = false;
     }
@@ -1370,6 +1374,7 @@ const createCategory = async () => {
                                 {{ saveError }}
                             </p>
                         </div>
+                        s
                     </div>
 
                     <div class="flex justify-between">

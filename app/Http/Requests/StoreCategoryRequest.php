@@ -26,10 +26,16 @@ class StoreCategoryRequest extends FormRequest
     {
         return [
             //
-            'name'=>'required|string|max:255',
+            'name'=>'required|string|max:255|unique:categories,name',//make sure a category name doesn't repeat
             'description'=>'sometimes|required|string',
             'created_at'=>'required|string',
             'updated_at'=>'required|string',
+        ];
+    }
+
+    public function messages(){
+        return[
+            'name.unique'=>'Category with this name already exists',
         ];
     }
 }
