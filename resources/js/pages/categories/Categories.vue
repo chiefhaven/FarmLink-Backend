@@ -95,6 +95,10 @@ const isCreateFormValid = computed(() => {
         creatingProduce.value.unit.trim() !== ''
     );
 });
+
+const closeCategoryViewModal = () => {
+    showViewCategoryModal.value = false;
+};
 //END OF ASSIGNABLE TO FUNCTIONS
 
 // Open modal with category data
