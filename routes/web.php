@@ -68,6 +68,7 @@ Route::prefix('categories')->controller(CategoryController::class)->group(functi
     Route::get('/{category}','show')->name('categories.show');
     Route::post('','store')->name('categories.store');
     Route::delete('/{category}','destroy')->name('categories.destroy');
+    Route::put('/{category}','update')->name('categories.update');
 })->middleware(['auth', 'verified']);
 
 Route::get('farmers', function () {

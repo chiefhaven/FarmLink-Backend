@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Http\Resources\CategoryResource;
 use App\Http\Requests\StoreCategoryRequest;
+use App\Http\Requests\UpdateCategoryRequest;
 use Inertia\Inertia;
 
 use Illuminate\Http\Request;
@@ -37,8 +38,10 @@ class CategoryController extends Controller
     }
 
     //for updating a resource
-    public function update(Request $request, Category $category){
+    public function update(UpdateCategoryRequest $request, Category $category){
         //
+        $category->update($request->validated());
+        return new CategoryResource($category);
     }
 
     //for deleting a resource

@@ -153,6 +153,7 @@ const saveCategoryChanges = async () => {
             {
                 name: editingCategory.value.name.trim(),
                 description: editingCategory.value.description.trim(),
+                updated_at: new Date().toISOString(),
             },
         );
 
