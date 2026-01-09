@@ -1283,7 +1283,7 @@ const toggleCrop = (cropId: any) => {
                             <span
                                 class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
                             >
-                                Crop ID: {{ selectedPrice.crop_id }}
+                                Crop ID: {{ selectedPrice.produce_id }}
                             </span>
                         </div>
 
@@ -1296,13 +1296,27 @@ const toggleCrop = (cropId: any) => {
                                     <p
                                         class="text-lg font-semibold text-gray-900 dark:text-white"
                                     >
-                                        {{ selectedPrice.crop?.name || 'Crop' }}
+                                        {{
+                                            prices.filter((crop: any) => {
+                                                return (
+                                                    crop.id ==
+                                                    selectedPrice?.produce_id
+                                                );
+                                            })[0].name || 'Crop'
+                                        }}
                                     </p>
                                     <p
                                         class="mt-1 text-sm text-gray-600 dark:text-gray-400"
                                     >
                                         Unit:
-                                        {{ selectedPrice.crop?.unit || 'unit' }}
+                                        {{
+                                            prices.filter((crop: any) => {
+                                                return (
+                                                    crop.id ==
+                                                    selectedPrice?.produce_id
+                                                );
+                                            })[0].unit || 'unit'
+                                        }}
                                     </p>
                                 </div>
                                 <span
@@ -1429,7 +1443,12 @@ const toggleCrop = (cropId: any) => {
                                         class="text-lg text-gray-600 dark:text-gray-400"
                                     >
                                         /{{
-                                            selectedPrice.crop?.unit || 'unit'
+                                            prices.filter((crop: any) => {
+                                                return (
+                                                    crop.id ==
+                                                    selectedPrice?.produce_id
+                                                );
+                                            })[0].unit || 'unit'
                                         }}
                                     </span>
                                 </div>
