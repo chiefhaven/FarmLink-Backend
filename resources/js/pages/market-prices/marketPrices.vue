@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import EditMarketPriceModal from '@/components/modals/EditMarketPriceModal.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate } from '@/lib/functions';
 import { dashboard } from '@/routes';
 import { Crop, type BreadcrumbItem, type Price } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { nextTick, ref } from 'vue';
+import axios from 'axios';
+import { computed, nextTick, onMounted, ref } from 'vue';
 
 //props
 const page = usePage();
@@ -32,6 +32,208 @@ const deleteForm = useForm({});
 // Reactive state
 const expandedCrops = ref<Crop[]>([]);
 
+// Add Price Modal
+const showAddPriceModal = ref(false);
+const addPriceForm = useForm({
+    crop_id: null,
+    market: '',
+    distributor: '',
+    price: '',
+    notes: '',
+    date_recorded: '',
+    is_active: true,
+});
+
+// View/Edit Price Modal
+const showViewPriceModal = ref(false);
+const isFetchingPrice = ref(false);
+const isSavingPrice = ref(false);
+const editPriceMode = ref(false);
+const priceError = ref('');
+const savePriceError = ref('');
+const selectedPrice = ref(null);
+const originalPriceData = ref({});
+
+// Markets
+const markets = ref([]);
+
+// Form validation
+const isAddPriceFormValid = computed(() => {
+    return (
+        addPriceForm.crop_id && addPriceForm.market.trim() && addPriceForm.price
+    );
+});
+
+const hasPriceChanges = computed(() => {
+    if (!selectedPrice.value || !editingPrice.value) return false;
+
+    return (
+        selectedPrice.value.market !== editingPrice.value.market ||
+        selectedPrice.value.distributor !== editingPrice.value.distributor ||
+        selectedPrice.value.price.toString() !==
+            editingPrice.value.price.toString() ||
+        selectedPrice.value.notes !== editingPrice.value.notes ||
+        selectedPrice.value.is_active !== editingPrice.value.is_active ||
+        selectedPrice.value.date_recorded !== editingPrice.value.date_recorded
+    );
+});
+
+// Fetch markets
+const fetchMarkets = async () => {
+    try {
+        const response = await axios.get('api/markets');
+        markets.value = response.data;
+    } catch (error) {
+        console.error('Failed to fetch markets:', error);
+    }
+};
+
+onMounted(() => {
+    fetchMarkets();
+});
+//for closing the Add price modal
+const closeAddPriceModal = () => {
+    showAddPriceModal.value = false;
+};
+// ==================== VIEW/EDIT PRICE MODAL ====================
+const openViewPriceModal = async (priceId: any) => {
+    console.log('priceId :', priceId);
+    showViewPriceModal.value = true;
+    editPriceMode.value = false;
+    priceError.value = '';
+    savePriceError.value = '';
+    // selectedPrice.value = null;
+    editingPrice.value = null;
+    originalPriceData.value = {};
+
+    isFetchingPrice.value = true;
+
+    try {
+        editingPrice.value = priceId;
+        selectedPrice.value = { ...priceId };
+
+        // const { data } = await axios.get(`prices/${priceId}`);
+        // selectedPrice.value = data.data;
+        // editingPrice.value = { ...data.data };
+        // editingPrice.value!.date_recorded = formatDateTimeLocal(
+        //     data.data.date_recorded || data.data.updated_at,
+        // );
+
+        // Store original data for change detection
+        originalPriceData.value = {
+            market: editingPrice.value!.market,
+            distributor: editingPrice.value!.distributor,
+            price: editingPrice.value!.price,
+            notes: editingPrice.value!.notes,
+            is_active: editingPrice.value!.is_active,
+            date_recorded: editingPrice.value!.date_recorded,
+        };
+    } catch (error: any) {
+        priceError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to load price';
+    } finally {
+        isFetchingPrice.value = false;
+    }
+};
+
+const closeViewPriceModal = () => {
+    if (!isSavingPrice.value) {
+        showViewPriceModal.value = false;
+    }
+};
+
+const enablePriceEditMode = () => {
+    editPriceMode.value = true;
+};
+
+const cancelPriceEditMode = () => {
+    editPriceMode.value = false;
+    if (
+        selectedPrice.value &&
+        Object.keys(originalPriceData.value).length > 0
+    ) {
+        editingPrice.value = { ...selectedPrice.value };
+        Object.keys(originalPriceData.value).forEach((key) => {
+            editingPrice.value[key] = originalPriceData.value[key];
+        });
+    }
+};
+
+const savePriceChanges = async () => {
+    if (!editingPrice.value || !hasPriceChanges.value || isSavingPrice.value)
+        return;
+
+    isSavingPrice.value = true;
+    savePriceError.value = '';
+
+    try {
+        const { data } = await axios.put(`prices/${editingPrice.value.id}`, {
+            market: editingPrice.value.market.trim(),
+            distributor:
+                editingPrice.value.distributor.trim() || 'Local Farmers',
+            price: parseFloat(editingPrice.value.price) || 0,
+            notes: editingPrice.value.notes || '',
+            is_active: editingPrice.value.is_active,
+            date_recorded: editingPrice.value.date_recorded,
+        });
+
+        selectedPrice.value = data.data;
+        editingPrice.value = { ...data.data };
+        editPriceMode.value = false;
+
+        // Update original data
+        originalPriceData.value = {
+            market: editingPrice.value.market,
+            distributor: editingPrice.value.distributor,
+            price: editingPrice.value.price,
+            notes: editingPrice.value.notes,
+            is_active: editingPrice.value.is_active,
+            date_recorded: editingPrice.value.date_recorded,
+        };
+    } catch (error) {
+        savePriceError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to save changes';
+    } finally {
+        isSavingPrice.value = false;
+    }
+};
+
+const handleDeletePrice = async (price) => {
+    if (
+        !confirm(
+            'Are you sure you want to delete this price record? This action cannot be undone.',
+        )
+    ) {
+        return;
+    }
+
+    try {
+        await axios.delete(`prices/${price.id}`);
+        closeViewPriceModal();
+        // Emit event or reload prices list
+        // emit('price-deleted', price.id);
+    } catch (error: any) {
+        savePriceError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to delete price';
+    }
+};
+
+// Use Inertia form for edit mode (optional)
+const editPriceForm = useForm({
+    market: '',
+    distributor: '',
+    price: '',
+    notes: '',
+    is_active: true,
+    date_recorded: '',
+});
+
 // Methods
 const addNewCrop = () => {
     // Implement add new crop logic
@@ -40,7 +242,7 @@ const addNewCrop = () => {
 
 // Methods to open modals from your main component
 const addPriceRecord = (cropId: any) => {
-    modalMode.value = 'add';
+    showAddPriceModal.value = true;
     selectedCropId.value = cropId;
     editingPrice.value = null;
 
@@ -57,7 +259,7 @@ const editCrop = (cropId: any) => {
 };
 
 const editPriceRecord = (priceId: any, cropId: any) => {
-    modalMode.value = 'edit';
+    // showViewPriceModal.value = true;
     selectedCropId.value = cropId;
 
     // // Find the price record from your data
@@ -379,6 +581,7 @@ const toggleCrop = (cropId: any) => {
                                 >
                                     Price Records
                                 </h4>
+                                <!-- Add Price Record button -->
                                 <button
                                     @click="addPriceRecord(crop.id)"
                                     class="inline-flex items-center gap-1 rounded-md bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50"
@@ -404,6 +607,7 @@ const toggleCrop = (cropId: any) => {
                                 v-if="crop.prices && crop.prices.length > 0"
                                 class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700"
                             >
+                                <!-- Price records Table -->
                                 <table
                                     class="min-w-full divide-y divide-gray-200 dark:divide-gray-700"
                                 >
@@ -436,6 +640,7 @@ const toggleCrop = (cropId: any) => {
                                             </th>
                                         </tr>
                                     </thead>
+                                    <!-- Table contents -->
                                     <tbody
                                         class="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800"
                                     >
@@ -446,6 +651,7 @@ const toggleCrop = (cropId: any) => {
                                             :key="price.id"
                                             class="hover:bg-gray-50 dark:hover:bg-gray-700/50"
                                         >
+                                            <!-- Index and Name -->
                                             <td
                                                 class="px-6 py-4 whitespace-nowrap"
                                             >
@@ -462,6 +668,7 @@ const toggleCrop = (cropId: any) => {
                                                     </span>
                                                 </div>
                                             </td>
+                                            <!-- Distributor/Supplier-->
                                             <td
                                                 class="px-6 py-4 whitespace-nowrap"
                                             >
@@ -475,6 +682,7 @@ const toggleCrop = (cropId: any) => {
                                                     }}
                                                 </span>
                                             </td>
+                                            <!-- Price/Unit -->
                                             <td
                                                 class="px-6 py-4 whitespace-nowrap"
                                             >
@@ -489,6 +697,7 @@ const toggleCrop = (cropId: any) => {
                                                     /{{ crop.unit }}
                                                 </span>
                                             </td>
+                                            <!-- Last Updated -->
                                             <td
                                                 class="px-6 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400"
                                             >
@@ -499,17 +708,18 @@ const toggleCrop = (cropId: any) => {
                                                     )
                                                 }}
                                             </td>
+                                            <!-- Table Actions -->
                                             <td
                                                 class="px-6 py-4 whitespace-nowrap"
                                             >
                                                 <div
                                                     class="flex items-center gap-2"
                                                 >
+                                                    <!-- Edit -->
                                                     <button
                                                         @click="
-                                                            editPriceRecord(
-                                                                price.id,
-                                                                crop.id,
+                                                            openViewPriceModal(
+                                                                price,
                                                             )
                                                         "
                                                         class="rounded-md p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-500 dark:hover:bg-blue-900/30 dark:hover:text-blue-400"
@@ -529,6 +739,7 @@ const toggleCrop = (cropId: any) => {
                                                             />
                                                         </svg>
                                                     </button>
+                                                    <!-- Delete -->
                                                     <button
                                                         @click="
                                                             handlePriceDelete(
@@ -594,20 +805,1007 @@ const toggleCrop = (cropId: any) => {
                     <!-- <p>{{ prices }}</p> -->
                 </div>
             </div>
-
-            <!-- Modals -->
-            <!-- Edit/Add Market Price Modal -->
-            <EditMarketPriceModal
-                :show-price-modal="showPriceModal"
-                :mode="modalMode"
-                :crops="prices"
-                :selected-price="editingPrice"
-                :selected-crop-id="selectedCropId"
-                @close="handleModalClose"
-                @delete="handlePriceDelete"
-            />
         </div>
     </AppLayout>
+
+    <!-- Modals -->
+    <!-- Add Price Modal -->
+    <div v-if="showAddPriceModal" class="fixed inset-0 z-50 overflow-y-auto">
+        <!-- Backdrop -->
+        <div
+            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            @click="closeAddPriceModal"
+        ></div>
+
+        <!-- Modal Container -->
+        <div class="flex min-h-full items-center justify-center p-4">
+            <!-- Modal Content -->
+            <div
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
+            >
+                <!-- Modal Header -->
+                <div
+                    class="border-b border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex items-center justify-between">
+                        <h3
+                            class="text-xl font-semibold text-gray-900 dark:text-white"
+                        >
+                            Add Price Record
+                        </h3>
+                        <button
+                            @click="closeAddPriceModal"
+                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="px-6 py-4">
+                    <!-- Form Errors -->
+                    <div
+                        v-if="
+                            addPriceForm.errors &&
+                            Object.keys(addPriceForm.errors).length > 0
+                        "
+                        class="mb-6 rounded-lg bg-red-50 p-4 dark:bg-red-900/20"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg
+                                class="h-5 w-5 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                            <p class="text-sm text-red-700 dark:text-red-400">
+                                Please fix the errors in the form.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Form -->
+                    <div class="space-y-6">
+                        <!-- Crop Selection -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Crop <span class="text-red-500">*</span></label
+                            >
+                            <select
+                                v-model="addPriceForm.crop_id"
+                                required
+                                :disabled="addPriceForm.processing"
+                                :class="[
+                                    'w-full rounded-lg border px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                    addPriceForm.errors.crop_id ||
+                                    !addPriceForm.crop_id
+                                        ? 'border-red-300 dark:border-red-500'
+                                        : 'border-gray-300 dark:border-gray-600',
+                                ]"
+                            >
+                                <option value="" disabled>Select a crop</option>
+                                <option
+                                    v-for="crop in crops"
+                                    :key="crop.id"
+                                    :value="crop.id"
+                                >
+                                    {{ crop.name }} ({{ crop.unit }})
+                                </option>
+                            </select>
+                            <div
+                                v-if="
+                                    addPriceForm.errors.crop_id ||
+                                    !addPriceForm.crop_id
+                                "
+                                class="mt-1 text-sm text-red-600 dark:text-red-400"
+                            >
+                                {{
+                                    addPriceForm.errors.crop_id ||
+                                    'Crop selection is required'
+                                }}
+                            </div>
+                        </div>
+
+                        <!-- Market -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Market
+                                <span class="text-red-500">*</span></label
+                            >
+                            <select
+                                v-model="addPriceForm.market"
+                                required
+                                :disabled="addPriceForm.processing"
+                                :class="[
+                                    'w-full rounded-lg border px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                    addPriceForm.errors.market ||
+                                    !addPriceForm.market.trim()
+                                        ? 'border-red-300 dark:border-red-500'
+                                        : 'border-gray-300 dark:border-gray-600',
+                                ]"
+                            >
+                                <option value="" disabled>
+                                    Select a market
+                                </option>
+                                <option
+                                    v-for="market in markets"
+                                    :key="market.id"
+                                    :value="market.market"
+                                >
+                                    {{ market.market }}
+                                </option>
+                            </select>
+                            <div
+                                v-if="
+                                    addPriceForm.errors.market ||
+                                    !addPriceForm.market.trim()
+                                "
+                                class="mt-1 text-sm text-red-600 dark:text-red-400"
+                            >
+                                {{
+                                    addPriceForm.errors.market ||
+                                    'Market selection is required'
+                                }}
+                            </div>
+                            <p
+                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Select the market where the price was recorded
+                            </p>
+                        </div>
+
+                        <!-- Distributor -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Distributor/Supplier</label
+                            >
+                            <input
+                                v-model="addPriceForm.distributor"
+                                type="text"
+                                placeholder="e.g., Local Farmers, Wholesaler, Retailer"
+                                :disabled="addPriceForm.processing"
+                                :class="[
+                                    'w-full rounded-lg border px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                    addPriceForm.errors.distributor
+                                        ? 'border-red-300 dark:border-red-500'
+                                        : 'border-gray-300 dark:border-gray-600',
+                                ]"
+                            />
+                            <div
+                                v-if="addPriceForm.errors.distributor"
+                                class="mt-1 text-sm text-red-600 dark:text-red-400"
+                            >
+                                {{ addPriceForm.errors.distributor }}
+                            </div>
+                            <p
+                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Leave empty for "Local Farmers"
+                            </p>
+                        </div>
+
+                        <!-- Price -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Price (MKW)
+                                <span class="text-red-500">*</span></label
+                            >
+                            <div class="relative">
+                                <div
+                                    class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4"
+                                >
+                                    <span
+                                        class="text-gray-500 dark:text-gray-400"
+                                        >MWK</span
+                                    >
+                                </div>
+                                <input
+                                    v-model="addPriceForm.price"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="0.00"
+                                    required
+                                    :disabled="addPriceForm.processing"
+                                    :class="[
+                                        'w-full rounded-lg border py-3 pr-4 pl-14 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                        addPriceForm.errors.price ||
+                                        !addPriceForm.price
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
+                                    ]"
+                                />
+                            </div>
+                            <div
+                                v-if="
+                                    addPriceForm.errors.price ||
+                                    !addPriceForm.price
+                                "
+                                class="mt-1 text-sm text-red-600 dark:text-red-400"
+                            >
+                                {{
+                                    addPriceForm.errors.price ||
+                                    'Price is required'
+                                }}
+                            </div>
+                            <p
+                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Price per unit in Malawian Kwacha
+                            </p>
+                        </div>
+
+                        <!-- Date Recorded -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Date Recorded</label
+                            >
+                            <input
+                                v-model="addPriceForm.date_recorded"
+                                type="datetime-local"
+                                :disabled="addPriceForm.processing"
+                                :class="[
+                                    'w-full rounded-lg border px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                    addPriceForm.errors.date_recorded
+                                        ? 'border-red-300 dark:border-red-500'
+                                        : 'border-gray-300 dark:border-gray-600',
+                                ]"
+                            />
+                            <div
+                                v-if="addPriceForm.errors.date_recorded"
+                                class="mt-1 text-sm text-red-600 dark:text-red-400"
+                            >
+                                {{ addPriceForm.errors.date_recorded }}
+                            </div>
+                            <p
+                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Leave empty to use current date and time
+                            </p>
+                        </div>
+
+                        <!-- Notes -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Additional Notes</label
+                            >
+                            <textarea
+                                v-model="addPriceForm.notes"
+                                rows="3"
+                                placeholder="Any additional information about this price record..."
+                                :disabled="addPriceForm.processing"
+                                :class="[
+                                    'w-full rounded-lg border px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                    addPriceForm.errors.notes
+                                        ? 'border-red-300 dark:border-red-500'
+                                        : 'border-gray-300 dark:border-gray-600',
+                                ]"
+                            ></textarea>
+                            <div
+                                v-if="addPriceForm.errors.notes"
+                                class="mt-1 text-sm text-red-600 dark:text-red-400"
+                            >
+                                {{ addPriceForm.errors.notes }}
+                            </div>
+                            <p
+                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Optional notes about quality, quantity
+                                available, or special conditions
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div
+                    class="border-t border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex justify-end gap-3">
+                        <!-- Cancel button -->
+                        <button
+                            @click="closeAddPriceModal"
+                            :disabled="addPriceForm.processing"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                        >
+                            <svg
+                                class="h-4 w-4"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                            Cancel
+                        </button>
+
+                        <!-- Add button -->
+                        <button
+                            @click="submitAddPrice"
+                            :disabled="
+                                !isAddPriceFormValid || addPriceForm.processing
+                            "
+                            class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <template v-if="addPriceForm.processing">
+                                <div
+                                    class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-t-transparent"
+                                ></div>
+                                Adding...
+                            </template>
+                            <template v-else>
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M12 4v16m8-8H4"
+                                    />
+                                </svg>
+                                Add Record
+                            </template>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Price Record View/Edit Modal -->
+    <div v-if="showViewPriceModal" class="fixed inset-0 z-50 overflow-y-auto">
+        <!-- Backdrop -->
+        <div
+            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            @click="closeViewPriceModal"
+        ></div>
+
+        <!-- Modal Container -->
+        <div class="flex min-h-full items-center justify-center p-4">
+            <!-- Modal Content -->
+            <div
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
+            >
+                <!-- Modal Header -->
+                <div
+                    class="border-b border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex items-center justify-between">
+                        <h3
+                            class="text-xl font-semibold text-gray-900 dark:text-white"
+                        >
+                            Price Record Details
+                        </h3>
+                        <button
+                            @click="closeViewPriceModal"
+                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="px-6 py-4">
+                    <!-- Loading State -->
+                    <div
+                        v-if="isFetchingPrice"
+                        class="flex h-64 items-center justify-center"
+                    >
+                        <div class="text-center">
+                            <div
+                                class="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent"
+                            ></div>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                Loading price details...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Error State -->
+                    <div
+                        v-else-if="priceError"
+                        class="flex h-64 flex-col items-center justify-center p-6"
+                    >
+                        <div
+                            class="mb-4 rounded-full bg-red-100 p-3 dark:bg-red-900/20"
+                        >
+                            <svg
+                                class="h-8 w-8 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                        </div>
+                        <p
+                            class="mb-4 text-center text-red-700 dark:text-red-400"
+                        >
+                            {{ priceError }}
+                        </p>
+                    </div>
+
+                    <!-- Success State -->
+                    <div v-else-if="selectedPrice" class="space-y-6">
+                        <!-- Record ID -->
+                        <div class="flex items-center gap-3">
+                            <span
+                                class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                            >
+                                Record ID: {{ selectedPrice.id }}
+                            </span>
+                            <span
+                                class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
+                            >
+                                Crop ID: {{ selectedPrice.crop_id }}
+                            </span>
+                        </div>
+
+                        <!-- Crop Info -->
+                        <div
+                            class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                        >
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p
+                                        class="text-lg font-semibold text-gray-900 dark:text-white"
+                                    >
+                                        {{ selectedPrice.crop?.name || 'Crop' }}
+                                    </p>
+                                    <p
+                                        class="mt-1 text-sm text-gray-600 dark:text-gray-400"
+                                    >
+                                        Unit:
+                                        {{ selectedPrice.crop?.unit || 'unit' }}
+                                    </p>
+                                </div>
+                                <span
+                                    class="text-sm text-gray-500 dark:text-gray-400"
+                                >
+                                    Crop
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Market -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Market</label
+                            >
+                            <div
+                                v-if="!editPriceMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="text-lg font-semibold text-gray-900 dark:text-white"
+                                >
+                                    {{ selectedPrice.market }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <select
+                                    v-model="editingPrice.market"
+                                    :disabled="isSavingPrice"
+                                    :class="[
+                                        'w-full rounded-lg border px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                        editPriceForm.errors.market ||
+                                        !editingPrice.market.trim()
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
+                                    ]"
+                                >
+                                    <option value="" disabled>
+                                        Select a market
+                                    </option>
+                                    <option
+                                        v-for="market in markets"
+                                        :key="market.id"
+                                        :value="market.market"
+                                    >
+                                        {{ market.market }}
+                                    </option>
+                                </select>
+                                <div
+                                    v-if="
+                                        editPriceForm.errors.market ||
+                                        !editingPrice.market.trim()
+                                    "
+                                    class="mt-1 text-sm text-red-600 dark:text-red-400"
+                                >
+                                    {{
+                                        editPriceForm.errors.market ||
+                                        'Market selection is required'
+                                    }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Distributor -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Distributor/Supplier</label
+                            >
+                            <div
+                                v-if="!editPriceMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="text-lg font-semibold text-gray-900 dark:text-white"
+                                >
+                                    {{
+                                        selectedPrice.distributor ||
+                                        'Local Farmers'
+                                    }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <input
+                                    v-model="editingPrice.distributor"
+                                    type="text"
+                                    placeholder="e.g., Local Farmers, Wholesaler, Retailer"
+                                    :disabled="isSavingPrice"
+                                    :class="[
+                                        'w-full rounded-lg border px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                        editPriceForm.errors.distributor
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
+                                    ]"
+                                />
+                                <div
+                                    v-if="editPriceForm.errors.distributor"
+                                    class="mt-1 text-sm text-red-600 dark:text-red-400"
+                                >
+                                    {{ editPriceForm.errors.distributor }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Price -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Price (MKW)</label
+                            >
+                            <div
+                                v-if="!editPriceMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <div class="flex items-baseline gap-2">
+                                    <p
+                                        class="text-2xl font-bold text-gray-900 dark:text-white"
+                                    >
+                                        {{ selectedPrice.price }}
+                                    </p>
+                                    <span
+                                        class="text-lg text-gray-600 dark:text-gray-400"
+                                    >
+                                        /{{
+                                            selectedPrice.crop?.unit || 'unit'
+                                        }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div v-else>
+                                <div class="relative">
+                                    <div
+                                        class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4"
+                                    >
+                                        <span
+                                            class="text-gray-500 dark:text-gray-400"
+                                            >MWK</span
+                                        >
+                                    </div>
+                                    <input
+                                        v-model="editingPrice.price"
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        placeholder="0.00"
+                                        required
+                                        :disabled="isSavingPrice"
+                                        :class="[
+                                            'w-full rounded-lg border py-3 pr-4 pl-14 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                            editPriceForm.errors.price ||
+                                            !editingPrice.price
+                                                ? 'border-red-300 dark:border-red-500'
+                                                : 'border-gray-300 dark:border-gray-600',
+                                        ]"
+                                    />
+                                </div>
+                                <div
+                                    v-if="
+                                        editPriceForm.errors.price ||
+                                        !editingPrice.price
+                                    "
+                                    class="mt-1 text-sm text-red-600 dark:text-red-400"
+                                >
+                                    {{
+                                        editPriceForm.errors.price ||
+                                        'Price is required'
+                                    }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Date Recorded -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Date Recorded</label
+                            >
+                            <div
+                                v-if="!editPriceMode"
+                                class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                            >
+                                <p class="text-gray-700 dark:text-gray-300">
+                                    {{
+                                        formatDate(
+                                            selectedPrice.date_recorded,
+                                            true,
+                                        )
+                                    }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <input
+                                    v-model="editingPrice.date_recorded"
+                                    type="datetime-local"
+                                    :disabled="isSavingPrice"
+                                    :class="[
+                                        'w-full rounded-lg border px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                        editPriceForm.errors.date_recorded
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
+                                    ]"
+                                />
+                                <div
+                                    v-if="editPriceForm.errors.date_recorded"
+                                    class="mt-1 text-sm text-red-600 dark:text-red-400"
+                                >
+                                    {{ editPriceForm.errors.date_recorded }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Additional Notes</label
+                            >
+                            <div
+                                v-if="!editPriceMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="whitespace-pre-line text-gray-700 dark:text-gray-300"
+                                >
+                                    {{
+                                        selectedPrice.notes ||
+                                        'No additional notes'
+                                    }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <textarea
+                                    v-model="editingPrice.notes"
+                                    rows="3"
+                                    placeholder="Any additional information about this price record..."
+                                    :disabled="isSavingPrice"
+                                    :class="[
+                                        'w-full rounded-lg border px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                        editPriceForm.errors.notes
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
+                                    ]"
+                                ></textarea>
+                                <div
+                                    v-if="editPriceForm.errors.notes"
+                                    class="mt-1 text-sm text-red-600 dark:text-red-400"
+                                >
+                                    {{ editPriceForm.errors.notes }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Status -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Status</label
+                            >
+                            <div
+                                v-if="!editPriceMode"
+                                class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                            >
+                                <div class="flex items-center gap-2">
+                                    <div
+                                        :class="[
+                                            'h-2 w-2 rounded-full',
+                                            selectedPrice.is_active
+                                                ? 'bg-green-500'
+                                                : 'bg-gray-400',
+                                        ]"
+                                    ></div>
+                                    <span
+                                        class="font-medium text-gray-900 dark:text-white"
+                                    >
+                                        {{
+                                            selectedPrice.is_active
+                                                ? `Active (MKW${selectedPrice.price})`
+                                                : 'Inactive (Historical)'
+                                        }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div v-else class="space-y-3">
+                                <label
+                                    class="flex cursor-pointer items-center gap-3"
+                                >
+                                    <input
+                                        type="radio"
+                                        v-model="editingPrice.is_active"
+                                        :value="true"
+                                        class="h-4 w-4 border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-blue-500"
+                                        :disabled="isSavingPrice"
+                                    />
+                                    <div class="flex items-center gap-2">
+                                        <span
+                                            class="font-medium text-gray-900 dark:text-white"
+                                            >Active</span
+                                        >
+                                        <span
+                                            class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-400"
+                                        >
+                                            Current Price
+                                        </span>
+                                    </div>
+                                </label>
+                                <label
+                                    class="flex cursor-pointer items-center gap-3"
+                                >
+                                    <input
+                                        type="radio"
+                                        v-model="editingPrice.is_active"
+                                        :value="false"
+                                        class="h-4 w-4 border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-blue-500"
+                                        :disabled="isSavingPrice"
+                                    />
+                                    <span
+                                        class="font-medium text-gray-900 dark:text-white"
+                                        >Inactive (Historical)</span
+                                    >
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Additional Info -->
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Created</label
+                                >
+                                <div
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <p class="text-gray-700 dark:text-gray-300">
+                                        {{
+                                            formatDate(
+                                                selectedPrice.created_at,
+                                                false,
+                                            )
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Last Updated</label
+                                >
+                                <div
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <p class="text-gray-700 dark:text-gray-300">
+                                        {{
+                                            formatDate(
+                                                selectedPrice.updated_at,
+                                                true,
+                                            )
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div
+                    class="border-t border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <!-- Save Error Message -->
+                    <div
+                        v-if="editPriceMode && savePriceError"
+                        class="mb-4 rounded-lg bg-red-50 p-3 dark:bg-red-900/20"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg
+                                class="h-4 w-4 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                            <p class="text-sm text-red-700 dark:text-red-400">
+                                {{ savePriceError }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between">
+                        <!-- Left side: Delete button (only in view mode) -->
+                        <button
+                            v-if="!editPriceMode && selectedPrice"
+                            @click="handleDeletePrice(selectedPrice)"
+                            class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+                        >
+                            Delete Record
+                        </button>
+                        <div v-else></div>
+
+                        <!-- Right side: Action buttons -->
+                        <div class="flex gap-3">
+                            <!-- Edit/Cancel button -->
+                            <button
+                                v-if="!editPriceMode"
+                                @click="enablePriceEditMode"
+                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                    />
+                                </svg>
+                                Edit
+                            </button>
+                            <button
+                                v-else
+                                @click="cancelPriceEditMode"
+                                :disabled="isSavingPrice"
+                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12"
+                                    />
+                                </svg>
+                                Cancel
+                            </button>
+
+                            <!-- Save button (only in edit mode) -->
+                            <button
+                                v-if="editPriceMode"
+                                @click="savePriceChanges"
+                                :disabled="!hasPriceChanges || isSavingPrice"
+                                class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <template v-if="isSavingPrice">
+                                    <div
+                                        class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-t-transparent"
+                                    ></div>
+                                    Saving...
+                                </template>
+                                <template v-else>
+                                    <svg
+                                        class="h-4 w-4"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M5 13l4 4L19 7"
+                                        />
+                                    </svg>
+                                    Save Changes
+                                </template>
+                            </button>
+
+                            <!-- Close button (only in view mode) -->
+                            <button
+                                v-if="!editPriceMode"
+                                @click="closeViewPriceModal"
+                                class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </template>
 
 <style scoped lang="css">
