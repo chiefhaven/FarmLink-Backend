@@ -1387,8 +1387,9 @@ const toggleCrop = (cropId: any) => {
                                 </p>
                             </div>
                             <div v-else>
+                                <!-- Consider making this a select -->
                                 <input
-                                    v-model="editingPrice.distributor"
+                                    v-model="editingPrice!.distributor.name"
                                     type="text"
                                     placeholder="e.g., Local Farmers, Wholesaler, Retailer"
                                     :disabled="isSavingPrice"
