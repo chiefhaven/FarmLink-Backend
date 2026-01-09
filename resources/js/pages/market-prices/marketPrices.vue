@@ -96,8 +96,7 @@ const closeAddPriceModal = () => {
     showAddPriceModal.value = false;
 };
 // ==================== VIEW/EDIT PRICE MODAL ====================
-const openViewPriceModal = async (priceId: any) => {
-    console.log('priceId :', priceId);
+const openViewPriceModal = async (price: any) => {
     showViewPriceModal.value = true;
     editPriceMode.value = false;
     priceError.value = '';
@@ -109,15 +108,9 @@ const openViewPriceModal = async (priceId: any) => {
     isFetchingPrice.value = true;
 
     try {
-        editingPrice.value = priceId;
-        selectedPrice.value = { ...priceId };
-
-        // const { data } = await axios.get(`prices/${priceId}`);
-        // selectedPrice.value = data.data;
-        // editingPrice.value = { ...data.data };
-        // editingPrice.value!.date_recorded = formatDateTimeLocal(
-        //     data.data.date_recorded || data.data.updated_at,
-        // );
+        //Just get the whole price object sent by the Madal action button
+        editingPrice.value = price;
+        selectedPrice.value = { ...price };
 
         // Store original data for change detection
         originalPriceData.value = {
@@ -1388,7 +1381,7 @@ const toggleCrop = (cropId: any) => {
                                     class="text-lg font-semibold text-gray-900 dark:text-white"
                                 >
                                     {{
-                                        selectedPrice.distributor ||
+                                        selectedPrice.distributor?.name ||
                                         'Local Farmers'
                                     }}
                                 </p>
@@ -1495,7 +1488,7 @@ const toggleCrop = (cropId: any) => {
                                 <p class="text-gray-700 dark:text-gray-300">
                                     {{
                                         formatDate(
-                                            selectedPrice.date_recorded,
+                                            selectedPrice?.price_date,
                                             true,
                                         )
                                     }}
@@ -1503,7 +1496,7 @@ const toggleCrop = (cropId: any) => {
                             </div>
                             <div v-else>
                                 <input
-                                    v-model="editingPrice.date_recorded"
+                                    v-model="editingPrice.price_date"
                                     type="datetime-local"
                                     :disabled="isSavingPrice"
                                     :class="[
