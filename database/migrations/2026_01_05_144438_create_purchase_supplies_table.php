@@ -11,15 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::rename('buyer_suppliers', 'buyers_suppliers');
+        // Schema::rename('buyers', 'buyers_suppliers');
 
         Schema::create('purchase_supplies', function (Blueprint $table) {
             $table->id();
             $table->foreignId('buyer_supplier_id')
-                  ->constrained('buyers_suppliers') // your buyers/suppliers table
+                  ->constrained('buyers_suppliers')
+                  ->nullable() // your buyers/suppliers table
                   ->onDelete('cascade');
             $table->string('item_name');
             $table->integer('quantity')->default(1);
+            $table->string('unit_of_measure')->nullable();
             $table->decimal('unit_price', 12, 2)->nullable();
             $table->decimal('total_price', 12, 2)->nullable();
             $table->date('purchase_date')->nullable();

@@ -18,4 +18,9 @@ class ProducePrice extends Model
     {
         return $this->belongsTo(Produce::class, 'produce_id');
     }
+
+    public function distributor()
+    {
+        return $this->belongsTo(Distributor::class);
+    }
 }

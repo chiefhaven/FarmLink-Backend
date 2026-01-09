@@ -11,6 +11,9 @@ class UpdateProduceRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        if( $this->user() !==null){
+            return true;
+        }
         return false;
     }
 
@@ -23,6 +26,10 @@ class UpdateProduceRequest extends FormRequest
     {
         return [
             //
+            'name'=>'sometimes|string|max:255',
+            'unit'=>'sometimes|string|max:50',
+            'updated_at'=>'required|string',
+
         ];
     }
 }

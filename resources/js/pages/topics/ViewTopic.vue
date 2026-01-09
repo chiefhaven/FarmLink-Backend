@@ -1,42 +1,18 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
-import { type BreadcrumbItem } from '@/types';
+import {
+    Produce,
+    type BreadcrumbItem,
+    type Subtopic,
+    type Topic,
+} from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { ref, computed } from 'vue';
-
-interface Subtopic {
-    id: number;
-    title: string;
-    content?: string;
-    order?: number;
-    video_url?: string;
-    topic_id: number;
-    created_at: string;
-    updated_at: string;
-}
-
-interface Topic {
-    id: number;
-    title: string;
-    subtopics?: Subtopic[];
-    metrics?: {
-        views?: number;
-        questions?: number;
-        lastUpdated?: string;
-    };
-}
-
+import { computed, onMounted, ref } from 'vue';
+//Props
 const page = usePage();
-
-defineProps({
-    topics: Object,
-});
-
-// Get topics from props or fetch them
-const loading = ref(false);
-const error = ref<string | null>(null);
+const topics = ref(page.props.topics as Topic);
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -44,27 +20,34 @@ const breadcrumbs: BreadcrumbItem[] = [
         href: dashboard().url,
     },
     {
-        title: 'Detailed Topics',
-        href: '',
+        title: 'Topics Management',
+        href: '#',
     },
 ];
 
-const expandedTopics = ref<number[]>([]);
-const editingTopicId = ref<number | null>(null);
+// Get topics from props or fetch them
 const editingSubtopicId = ref<number | null>(null);
+const editingTopicId = ref<number | null>(null);
+const error = ref<string | null>(null);
+const expandedTopics = ref<number[]>([]);
+const loading = ref(false);
 
 // View/Edit Modal state
-const showViewModal = ref(false);
-const selectedSubtopic = ref<Subtopic | null>(null);
 const editingSubtopic = ref<Subtopic | null>(null);
 const editMode = ref(false);
 const isFetchingSubtopic = ref(false);
 const isSaving = ref(false);
-const subtopicError = ref<string | null>(null);
 const saveError = ref<string | null>(null);
+const selectedSubtopic = ref<Subtopic | null>(null);
+const showViewModal = ref(false);
+const subtopicError = ref<string | null>(null);
 
 // Create Modal state
+const createError = ref<string | null>(null);
+const isCreating = ref(false);
 const showCreateModal = ref(false);
+
+// ASSIGNABLE TO FUNCTIONS
 const creatingSubtopic = ref<{
     topic_id: number | null;
     title: string;
@@ -78,8 +61,447 @@ const creatingSubtopic = ref<{
     order: 1,
     video_url: '',
 });
-const isCreating = ref(false);
-const createError = ref<string | null>(null);
+
+// Check if there are changes in edit mode
+const hasChanges = computed(() => {
+    if (!selectedSubtopic.value || !editingSubtopic.value) return false;
+    return (
+        editingSubtopic.value.title !== selectedSubtopic.value.title ||
+        editingSubtopic.value.content !== selectedSubtopic.value.content ||
+        editingSubtopic.value.video_url !== selectedSubtopic.value.video_url ||
+        editingSubtopic.value.order !== selectedSubtopic.value.order
+    );
+});
+
+// Validate create form
+const isCreateFormValid = computed(() => {
+    return (
+        creatingSubtopic.value.topic_id !== null &&
+        creatingSubtopic.value.title.trim() !== '' &&
+        creatingSubtopic.value.order > 0
+    );
+});
+
+//END OF ASSIGNABLE TO FUNCTIONS
+
+// ==================== TOPIC MODAL STATES ====================
+
+// View/Edit Topic Modal state
+const editingTopic = ref<Topic | null>(null);
+const topicEditMode = ref(false);
+const isFetchingTopic = ref(false);
+const isSavingTopic = ref(false);
+const topicSaveError = ref<string | null>(null);
+const selectedTopic = ref<Topic | null>(null);
+const showTopicViewModal = ref(false);
+
+// Create Topic Modal state
+const creatingTopic = ref<{
+    title: string;
+    body: string;
+    image_url: string;
+    produce_id: number | null;
+}>({
+    title: '',
+    body: '',
+    image_url: '',
+    produce_id: null,
+});
+
+const topicCreateError = ref<string | null>(null);
+const isCreatingTopic = ref(false);
+const showCreateTopicModal = ref(false);
+
+// Check if there are changes in topic edit mode
+const hasTopicChanges = computed(() => {
+    if (!selectedTopic.value || !editingTopic.value) return false;
+    return (
+        editingTopic.value.title !== selectedTopic.value.title ||
+        editingTopic.value.body !== selectedTopic.value.body ||
+        editingTopic.value.image_url !== selectedTopic.value.image_url
+    );
+});
+
+// Validate create topic form
+const isCreateTopicFormValid = computed(() => {
+    return creatingTopic.value.title.trim() !== '';
+});
+
+// ==================== TOPIC MODAL FUNCTIONS ====================
+
+// Fetch topic for modal
+const fetchTopic = async (id: number) => {
+    isFetchingTopic.value = true;
+    try {
+        //for now get the details from the fetched data
+        const topic = topics.value.find((t: Topic) => t.id === id);
+        // const response = await axios.get(`/api/topics/${id}`);
+        selectedTopic.value = topic;
+        editingTopic.value = { ...topic };
+    } catch (error: any) {
+        topicSaveError.value = error.message || 'Failed to fetch topic details';
+    } finally {
+        isFetchingTopic.value = false;
+    }
+};
+
+// Open modal for viewing/editing topic
+const openTopicViewModal = async (topic: Topic) => {
+    showTopicViewModal.value = true;
+    topicEditMode.value = false;
+    await fetchTopic(topic.id);
+};
+
+// Open create topic modal
+const openCreateTopicModal = () => {
+    showCreateTopicModal.value = true;
+    creatingTopic.value = {
+        title: '',
+        body: '',
+        image_url: '',
+        produce_id: null,
+    };
+    topicCreateError.value = null;
+};
+
+// Close create topic modal
+const closeCreateTopicModal = () => {
+    showCreateTopicModal.value = false;
+    creatingTopic.value = {
+        title: '',
+        body: '',
+        image_url: '',
+        produce_id: [],
+    };
+    topicCreateError.value = null;
+    isCreatingTopic.value = false;
+};
+
+// Close topic view modal
+const closeTopicViewModal = () => {
+    showTopicViewModal.value = false;
+    selectedTopic.value = null;
+    editingTopic.value = null;
+    topicEditMode.value = false;
+    topicSaveError.value = null;
+};
+
+// Enable topic editing mode
+const enableTopicEditMode = () => {
+    topicEditMode.value = true;
+    topicSaveError.value = null;
+};
+
+// Cancel topic edit mode
+const cancelTopicEditMode = () => {
+    topicEditMode.value = false;
+    if (selectedTopic.value) {
+        editingTopic.value = { ...selectedTopic.value };
+    }
+    topicSaveError.value = null;
+};
+
+// Create new topic
+const createTopic = async () => {
+    if (!isCreateTopicFormValid.value || isCreatingTopic.value) return;
+
+    isCreatingTopic.value = true;
+    topicCreateError.value = null;
+
+    try {
+        const response = await axios.post('topics', creatingTopic.value);
+        const newTopic = response.data.data;
+
+        // Add the new topic to the topics list
+        topics.value.push(newTopic);
+
+        // Close modal and reset form
+        closeCreateTopicModal();
+    } catch (error: any) {
+        const status = error.response?.status;
+
+        if (status === 401) {
+            topicCreateError.value = 'You must be logged in to create a topic.';
+        } else if (status === 403) {
+            topicCreateError.value = 'You are not authorized to create topics.';
+        } else if (status === 422) {
+            // Validation errors
+            topicCreateError.value =
+                error.response.data.errors?.title?.[0] ??
+                'Invalid input provided.';
+        } else {
+            topicCreateError.value =
+                error.response?.data?.message ||
+                error.message ||
+                'Failed to create topic';
+        }
+    } finally {
+        isCreatingTopic.value = false;
+    }
+};
+
+// Save topic changes
+const saveTopicChanges = async () => {
+    if (!hasTopicChanges.value || isSavingTopic.value) return;
+
+    isSavingTopic.value = true;
+    topicSaveError.value = null;
+
+    try {
+        // Set updated_at to current time
+        const updateData = {
+            ...editingTopic.value,
+            updated_at: new Date().toISOString(),
+        };
+
+        // Remove fields that shouldn't be updated
+        delete updateData.id;
+        delete updateData.created_at;
+        delete updateData.subtopics;
+        delete updateData.metrics;
+
+        // API call to update topic
+        const response = await axios.put(
+            `/topics/${selectedTopic.value!.id}`,
+            updateData,
+        );
+
+        // Update the selected topic with response data
+        selectedTopic.value = response.data.data;
+        editingTopic.value = { ...response.data.data };
+        topicEditMode.value = false;
+
+        // Update the topic in the topics list
+        if (topics.value && selectedTopic.value) {
+            const topicIndex = topics.value.findIndex(
+                (t: Topic) => t.id === selectedTopic.value!.id,
+            );
+            if (topicIndex !== -1) {
+                // Preserve subtopics when updating
+                topics.value[topicIndex] = {
+                    ...selectedTopic.value,
+                    subtopics: topics.value[topicIndex].subtopics,
+                    metrics: topics.value[topicIndex].metrics,
+                };
+            }
+        }
+    } catch (error: any) {
+        topicSaveError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to save changes';
+    } finally {
+        isSavingTopic.value = false;
+    }
+};
+
+//form assistance
+// const deleteForm = useForm({});
+// Handle topic deletion from modal
+const handleDeleteTopic = async (topic: Topic) => {
+    if (confirm(`Are you sure you want to delete topic "${topic.title}"?`)) {
+        try {
+            await axios.delete(`/topics/${topic.id}`);
+
+            // Remove from topics list
+            topics.value = topics.value.filter((t: Topic) => t.id !== topic.id);
+
+            closeTopicViewModal();
+        } catch (error: any) {
+            alert(
+                'Failed to delete topic: ' +
+                    (error.response?.data?.message || error.message),
+            );
+        }
+    }
+};
+
+// ==================== EXISTING FUNCTIONS (UPDATED) ====================
+
+// Old method kept for compatibility
+const addNewSubtopic = (topicId: number) => {
+    openCreateModal(topicId);
+};
+
+//add a new Topic - UPDATED
+const addNewTopic = () => {
+    openCreateTopicModal();
+};
+
+//cancel editing
+const cancelEditMode = () => {
+    editMode.value = false;
+    if (selectedSubtopic.value) {
+        editingSubtopic.value = { ...selectedSubtopic.value };
+    }
+    saveError.value = null;
+};
+
+// Close create modal
+const closeCreateModal = () => {
+    showCreateModal.value = false;
+    creatingSubtopic.value = {
+        topic_id: null,
+        title: '',
+        content: '',
+        order: 1,
+        video_url: '',
+    };
+    createError.value = null;
+    isCreating.value = false;
+};
+
+//closeViewModal
+const closeViewModal = () => {
+    showViewModal.value = false;
+    selectedSubtopic.value = null;
+    editingSubtopic.value = null;
+    editMode.value = false;
+    subtopicError.value = null;
+    saveError.value = null;
+};
+
+// Create new subtopic
+const createSubtopic = async () => {
+    if (!isCreateFormValid.value || isCreating.value) return;
+
+    isCreating.value = true;
+    createError.value = null;
+
+    try {
+        const response = await axios.post('/subtopics', {
+            ...creatingSubtopic.value,
+            topic_id: creatingSubtopic.value.topic_id!,
+        });
+
+        const newSubtopic = response.data.data;
+
+        // Update the topics list
+        if (topics.value) {
+            const topicIndex = topics.value.findIndex(
+                (t: Topic) => t.id === creatingSubtopic.value.topic_id,
+            );
+            if (topicIndex !== -1) {
+                if (!topics.value[topicIndex].subtopics) {
+                    topics.value[topicIndex].subtopics = [];
+                }
+                topics.value[topicIndex].subtopics!.push(newSubtopic);
+            }
+        }
+
+        // Close modal and reset form
+        closeCreateModal();
+    } catch (error: any) {
+        createError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to create subtopic';
+    } finally {
+        isCreating.value = false;
+    }
+};
+
+//delete subTopic
+const deleteSubtopic = async (subtopicId: number, topicId: number) => {
+    if (
+        confirm(
+            `Are you sure you want to delete subtopic '${topics.value.filter((t) => t.id === topicId)[0].subtopics?.find((s: any) => s.id === subtopicId)?.title}' of ${topics.value.filter((t) => t.id === topicId)[0].title}?`,
+        )
+    ) {
+        try {
+            await axios.delete(`/api/subtopics/${subtopicId}`);
+            // Update the specific topic's subtopics
+            const topicIndex = topics.value.findIndex(
+                (t: Topic) => t.id === topicId,
+            );
+            if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
+                topics.value[topicIndex].subtopics = topics.value[
+                    topicIndex
+                ].subtopics!.filter(
+                    (subtopic: Subtopic) => subtopic.id !== subtopicId,
+                );
+            }
+        } catch (err) {
+            alert('Failed to delete subtopic');
+        }
+    }
+};
+
+//delete Topic - UPDATED
+const deleteTopic = async (topicId: number) => {
+    const topic = topics.value.find((t: Topic) => t.id === topicId);
+    if (topic) {
+        if (
+            confirm(`Are you sure you want to delete topic "${topic.title}"?`)
+        ) {
+            try {
+                await axios.delete(`/topics/${topicId}`);
+                topics.value = topics.value.filter(
+                    (t: Topic) => t.id !== topicId,
+                );
+            } catch (err) {
+                alert('Failed to delete topic');
+            }
+        }
+    }
+};
+
+// Edit subtopic (old method - now opens modal)
+const editSubtopic = async (subtopicId: number) => {
+    editingSubtopicId.value = subtopicId;
+    const data = await fetchSubTopicDetails(subtopicId);
+    if (data) {
+        openViewModal(data);
+    }
+};
+
+//editTopic - UPDATED
+const editTopic = (topicId: number) => {
+    const topic = topics.value.find((t: Topic) => t.id === topicId);
+    if (topic) {
+        openTopicViewModal(topic);
+    }
+};
+
+//Enable editing
+const enableEditMode = () => {
+    editMode.value = true;
+    saveError.value = null;
+};
+
+// Fetch subtopic for modal
+const fetchSubtopic = async (id: number) => {
+    //fetch subtopic from topic before making api call
+    isFetchingSubtopic.value = true;
+
+    const topic = topics.value.find((t: Topic) =>
+        t.subtopics?.some((s: Subtopic) => s.id === id),
+    );
+    if (topic) {
+        const subtopic = topic.subtopics!.find((s: Subtopic) => s.id === id);
+        selectedSubtopic.value = subtopic;
+        editingSubtopic.value = { ...subtopic };
+
+        isFetchingSubtopic.value = false;
+    } else {
+        try {
+            const response = await axios.get(`/api/subtopics/${id}`);
+            selectedSubtopic.value = response.data.data;
+            editingSubtopic.value = { ...response.data.data };
+        } catch (error: any) {
+            subtopicError.value =
+                error.message || 'Failed to fetch subtopic details';
+        } finally {
+            isFetchingSubtopic.value = false;
+        }
+    }
+    subtopicError.value = null;
+};
+
+// fetch subtopic details
+const fetchSubTopicDetails = async (subTopicId: number) => {
+    return (await axios.get(`api/subtopics/${subTopicId}`)).data.data;
+};
 
 // Fetch topics if not provided via props
 const fetchTopics = async () => {
@@ -99,195 +521,32 @@ const fetchTopics = async () => {
     }
 };
 
-const toggleTopic = (topicId: number) => {
-    const index = expandedTopics.value.indexOf(topicId);
-    if (index > -1) {
-        expandedTopics.value.splice(index, 1);
-    } else {
-        expandedTopics.value.push(topicId);
-    }
-};
-
-const editTopic = (topicId: number) => {
-    editingTopicId.value = topicId;
-    // router.visit(`/topics/${topicId}/edit`);
-};
-
-// fetch subtopic details
-const fetchSubTopicDetails = async (subTopicId: number) => {
-    return (await axios.get(`api/subtopics/${subTopicId}`)).data.data;
-};
-
-// Open modal for viewing/editing subtopic
-const openViewModal = async (subtopic: Subtopic) => {
-    showViewModal.value = true;
-    editMode.value = false;
-    await fetchSubtopic(subtopic.id);
-};
-
-// Fetch subtopic for modal
-const fetchSubtopic = async (id: number) => {
-    isFetchingSubtopic.value = true;
-    subtopicError.value = null;
-    try {
-        const response = await axios.get(`/api/subtopics/${id}`);
-        selectedSubtopic.value = response.data.data;
-        editingSubtopic.value = { ...response.data.data };
-    } catch (error) {
-        subtopicError.value = error.message || 'Failed to fetch subtopic details';
-    } finally {
-        isFetchingSubtopic.value = false;
-    }
-};
-
-const enableEditMode = () => {
-    editMode.value = true;
-    saveError.value = null;
-};
-
-const cancelEditMode = () => {
-    editMode.value = false;
-    if (selectedSubtopic.value) {
-        editingSubtopic.value = { ...selectedSubtopic.value };
-    }
-    saveError.value = null;
-};
-
-const closeViewModal = () => {
-    showViewModal.value = false;
-    selectedSubtopic.value = null;
-    editingSubtopic.value = null;
-    editMode.value = false;
-    subtopicError.value = null;
-    saveError.value = null;
-};
-
-// Check if there are changes in edit mode
-const hasChanges = computed(() => {
-    if (!selectedSubtopic.value || !editingSubtopic.value) return false;
-    return (
-        editingSubtopic.value.title !== selectedSubtopic.value.title ||
-        editingSubtopic.value.content !== selectedSubtopic.value.content ||
-        editingSubtopic.value.video_url !== selectedSubtopic.value.video_url ||
-        editingSubtopic.value.order !== selectedSubtopic.value.order
-    );
-});
-
-// Save subtopic changes
-const saveSubtopicChanges = async () => {
-    if (!hasChanges.value || isSaving.value) return;
-    
-    isSaving.value = true;
-    saveError.value = null;
-    
-    try {
-        // Set updated_at to current time
-        const updateData = {
-            ...editingSubtopic.value,
-            updated_at: new Date().toISOString() // Set current time
-        };
-        
-        // Remove fields that shouldn't be updated
-        delete updateData.id;
-        delete updateData.created_at;
-        
-        // API call to update subtopic
-        const response = await axios.put(`/api/subtopics/${selectedSubtopic.value!.id}`, updateData);
-        
-        // Update the selected subtopic with response data
-        selectedSubtopic.value = response.data.data;
-        editingSubtopic.value = { ...response.data.data };
-        editMode.value = false;
-        
-        // Update the subtopic in the topics list
-        if (topics.value && selectedSubtopic.value) {
-            const topicIndex = topics.value.findIndex((t: Topic) => t.id === selectedSubtopic.value!.topic_id);
-            if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
-                const subtopicIndex = topics.value[topicIndex].subtopics!.findIndex(
-                    (s: Subtopic) => s.id === selectedSubtopic.value!.id
-                );
-                if (subtopicIndex !== -1) {
-                    topics.value[topicIndex].subtopics![subtopicIndex] = { ...selectedSubtopic.value };
-                }
-            }
-        }
-        
-    } catch (error) {
-        saveError.value = error.response?.data?.message || error.message || 'Failed to save changes';
-    } finally {
-        isSaving.value = false;
-    }
-};
-
 // Handle subtopic deletion from modal
 const handleDeleteSubtopic = async (subtopic: Subtopic) => {
     if (confirm('Are you sure you want to delete this subtopic?')) {
         try {
             await axios.delete(`/api/subtopics/${subtopic.id}`);
-            
+
             // Update the topics list
             if (topics.value) {
-                const topicIndex = topics.value.findIndex((t: Topic) => t.id === subtopic.topic_id);
+                const topicIndex = topics.value.findIndex(
+                    (t: Topic) => t.id === subtopic.topic_id,
+                );
                 if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
-                    topics.value[topicIndex].subtopics = topics.value[topicIndex].subtopics!.filter(
-                        (s: Subtopic) => s.id !== subtopic.id
-                    );
+                    topics.value[topicIndex].subtopics = topics.value[
+                        topicIndex
+                    ].subtopics!.filter((s: Subtopic) => s.id !== subtopic.id);
                 }
             }
-            
+
             closeViewModal();
-        } catch (error) {
-            alert('Failed to delete subtopic: ' + (error.response?.data?.message || error.message));
+        } catch (error: any) {
+            alert(
+                'Failed to delete subtopic: ' +
+                    (error.response?.data?.message || error.message),
+            );
         }
     }
-};
-
-// Edit subtopic (old method - now opens modal)
-const editSubtopic = async (subtopicId: number) => {
-    editingSubtopicId.value = subtopicId;
-    const data = await fetchSubTopicDetails(subtopicId);
-    if (data) {
-        openViewModal(data);
-    }
-};
-
-const deleteTopic = async (topicId: number) => {
-    const topic = await axios.get(`api/topics/${topicId}`);
-    if (
-        confirm(
-            `Are you sure you want to delete topic "${topic.data.data.title}"?`,
-        )
-    ) {
-        try {
-            await axios.delete(`/api/topics/${topicId}`);
-            topics.value = topics.value.filter((topic: Topic) => topic.id !== topicId);
-        } catch (err) {
-            alert('Failed to delete topic');
-        }
-    }
-};
-
-const deleteSubtopic = async (subtopicId: number, topicId: number) => {
-    if (confirm('Are you sure you want to delete this subtopic?')) {
-        try {
-            await axios.delete(`/api/subtopics/${subtopicId}`);
-            // Update the specific topic's subtopics
-            const topicIndex = topics.value.findIndex((t: Topic) => t.id === topicId);
-            if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
-                topics.value[topicIndex].subtopics = topics.value[
-                    topicIndex
-                ].subtopics!.filter((subtopic: Subtopic) => subtopic.id !== subtopicId);
-            }
-        } catch (err) {
-            alert('Failed to delete subtopic');
-        }
-    }
-};
-
-const addNewTopic = () => {
-    // Navigate to create topic page
-    // router.visit('/topics/create');
-    alert('Navigate to create topic page');
 };
 
 // Open create subtopic modal
@@ -301,82 +560,107 @@ const openCreateModal = (topicId: number) => {
         video_url: '',
     };
     createError.value = null;
-    
+
     // Find the next available order number
     const topic = topics.value.find((t: Topic) => t.id === topicId);
     if (topic && topic.subtopics && topic.subtopics.length > 0) {
-        const maxOrder = Math.max(...topic.subtopics.map((s: Subtopic) => s.order || 0));
+        const maxOrder = Math.max(
+            ...topic.subtopics.map((s: Subtopic) => s.order || 0),
+        );
         creatingSubtopic.value.order = maxOrder + 1;
     }
 };
 
-// Close create modal
-const closeCreateModal = () => {
-    showCreateModal.value = false;
-    creatingSubtopic.value = {
-        topic_id: null,
-        title: '',
-        content: '',
-        order: 1,
-        video_url: '',
-    };
-    createError.value = null;
-    isCreating.value = false;
+// Open modal for viewing/editing subtopic
+const openViewModal = async (subtopic: Subtopic) => {
+    showViewModal.value = true;
+    editMode.value = false;
+    await fetchSubtopic(subtopic.id);
 };
 
-// Validate create form
-const isCreateFormValid = computed(() => {
-    return (
-        creatingSubtopic.value.topic_id !== null &&
-        creatingSubtopic.value.title.trim() !== '' &&
-        creatingSubtopic.value.order > 0
-    );
-});
+// Save subtopic changes
+const saveSubtopicChanges = async () => {
+    if (!hasChanges.value || isSaving.value) return;
 
-// Create new subtopic
-const createSubtopic = async () => {
-    if (!isCreateFormValid.value || isCreating.value) return;
-    
-    isCreating.value = true;
-    createError.value = null;
-    
+    isSaving.value = true;
+    saveError.value = null;
+
     try {
-        const response = await axios.post('/api/subtopics', {
-            ...creatingSubtopic.value,
-            topic_id: creatingSubtopic.value.topic_id!,
-        });
-        
-        const newSubtopic = response.data.data;
-        
-        // Update the topics list
-        if (topics.value) {
-            const topicIndex = topics.value.findIndex((t: Topic) => t.id === creatingSubtopic.value.topic_id);
-            if (topicIndex !== -1) {
-                if (!topics.value[topicIndex].subtopics) {
-                    topics.value[topicIndex].subtopics = [];
+        // Set updated_at to current time
+        const updateData = {
+            ...editingSubtopic.value,
+            updated_at: new Date().toISOString(), // Set current time
+        };
+
+        // Remove fields that shouldn't be updated
+        delete updateData.id;
+        delete updateData.created_at;
+
+        // API call to update subtopic
+        const response = await axios.put(
+            `/subtopics/${selectedSubtopic.value!.id}`,
+            updateData,
+        );
+
+        // Update the selected subtopic with response data
+        selectedSubtopic.value = response.data.data;
+        editingSubtopic.value = { ...response.data.data };
+        editMode.value = false;
+
+        // Update the subtopic in the topics list
+        if (topics.value && selectedSubtopic.value) {
+            const topicIndex = topics.value.findIndex(
+                (t: Topic) => t.id === selectedSubtopic.value!.topic_id,
+            );
+            if (topicIndex !== -1 && topics.value[topicIndex].subtopics) {
+                const subtopicIndex = topics.value[
+                    topicIndex
+                ].subtopics!.findIndex(
+                    (s: Subtopic) => s.id === selectedSubtopic.value!.id,
+                );
+                if (subtopicIndex !== -1) {
+                    topics.value[topicIndex].subtopics![subtopicIndex] = {
+                        ...selectedSubtopic.value,
+                    };
                 }
-                topics.value[topicIndex].subtopics!.push(newSubtopic);
             }
         }
-        
-        // Close modal and reset form
-        closeCreateModal();
-        
-    } catch (error) {
-        createError.value = error.response?.data?.message || error.message || 'Failed to create subtopic';
+    } catch (error: any) {
+        saveError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to save changes';
     } finally {
-        isCreating.value = false;
+        isSaving.value = false;
     }
 };
 
-// Old method kept for compatibility
-const addNewSubtopic = (topicId: number) => {
-    openCreateModal(topicId);
+const toggleTopic = (topicId: number) => {
+    const index = expandedTopics.value.indexOf(topicId);
+    if (index > -1) {
+        expandedTopics.value.splice(index, 1);
+    } else {
+        expandedTopics.value.push(topicId);
+    }
 };
+const produces = ref<Produce[]>([]);
+const fetchProduces = async () => {
+    try {
+        const response = await axios.get('/api/produces');
+        produces.value = response.data;
+        return response.data;
+    } catch (error) {
+        return [];
+    }
+};
+
+onMounted(() => {
+    fetchProduces();
+});
 </script>
 
 <template>
-    <Head title="Detailed Topics" />
+    <Head title="Topics Management" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <!-- Main Content Container -->
@@ -389,7 +673,7 @@ const addNewSubtopic = (topicId: number) => {
                     <h1
                         class="text-2xl font-bold text-gray-800 dark:text-white"
                     >
-                        Detailed Topics
+                        Topics Management
                     </h1>
                     <p class="text-gray-600 dark:text-gray-300">
                         Visualize and manage topics with their subtopics
@@ -407,7 +691,7 @@ const addNewSubtopic = (topicId: number) => {
                         <div
                             class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
                         >
-                            {{ topics.length }}
+                            {{ topics!.length }}
                         </div>
                     </div>
                     <div
@@ -423,7 +707,7 @@ const addNewSubtopic = (topicId: number) => {
                         >
                             {{
                                 topics.reduce(
-                                    (acc, topic) =>
+                                    (acc: any, topic: any) =>
                                         acc + (topic.subtopics?.length || 0),
                                     0,
                                 )
@@ -849,7 +1133,9 @@ const addNewSubtopic = (topicId: number) => {
                                                 class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100"
                                             >
                                                 <button
-                                                    @click.stop="openViewModal(subtopic)"
+                                                    @click.stop="
+                                                        openViewModal(subtopic)
+                                                    "
                                                     class="rounded-md p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-500 dark:hover:bg-blue-900/30 dark:hover:text-blue-400"
                                                     title="View/Edit subtopic"
                                                 >
@@ -962,6 +1248,590 @@ const addNewSubtopic = (topicId: number) => {
         </div>
     </AppLayout>
 
+    <!-- ==================== TOPIC MODALS ==================== -->
+
+    <!-- Topic View/Edit Modal -->
+    <div v-if="showTopicViewModal" class="fixed inset-0 z-50 overflow-y-auto">
+        <!-- Backdrop -->
+        <div
+            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            @click="closeTopicViewModal"
+        ></div>
+
+        <!-- Modal Container -->
+        <div class="flex min-h-full items-center justify-center p-4">
+            <!-- Modal Content -->
+            <div
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
+            >
+                <!-- Modal Header -->
+                <div
+                    class="border-b border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex items-center justify-between">
+                        <h3
+                            class="text-xl font-semibold text-gray-900 dark:text-white"
+                        >
+                            Topic Details
+                        </h3>
+                        <button
+                            @click="closeTopicViewModal"
+                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="px-6 py-4">
+                    <!-- Loading State -->
+                    <div
+                        v-if="isFetchingTopic"
+                        class="flex h-64 items-center justify-center"
+                    >
+                        <div class="text-center">
+                            <div
+                                class="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent"
+                            ></div>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                Loading topic details...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Success State -->
+                    <div v-else-if="selectedTopic" class="space-y-6">
+                        <!-- Topic ID -->
+                        <div class="flex items-center gap-3">
+                            <span
+                                class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                            >
+                                Topic ID: {{ selectedTopic.id }}
+                            </span>
+                            <span
+                                class="inline-flex items-center rounded-full bg-purple-100 px-3 py-1 text-sm font-medium text-purple-800 dark:bg-purple-900/30 dark:text-purple-300"
+                            >
+                                Subtopics:
+                                {{ selectedTopic.subtopics?.length || 0 }}
+                            </span>
+                            <span
+                                class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
+                            >
+                                {{
+                                    selectedTopic.produce_id
+                                        ? produces.find(
+                                              (p: any) =>
+                                                  p.id ===
+                                                  selectedTopic.produce_id,
+                                          )?.name
+                                        : 'unknown produce'
+                                }}
+                            </span>
+                        </div>
+
+                        <!-- Image -->
+                        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Image</label
+                                >
+                                <div
+                                    v-if="!topicEditMode"
+                                    class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                                >
+                                    <p class="">
+                                        {{
+                                            selectedTopic.image_url ||
+                                            'https://default-image.png'
+                                        }}
+                                    </p>
+                                </div>
+                                <div v-else>
+                                    <input
+                                        v-model="editingTopic!.image_url"
+                                        type="text"
+                                        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-center text-3xl transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                        :disabled="isSavingTopic"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Title -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Title</label
+                            >
+                            <div
+                                v-if="!topicEditMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="text-lg font-semibold text-gray-900 dark:text-white"
+                                >
+                                    {{ selectedTopic.title }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <input
+                                    v-model="editingTopic!.title"
+                                    type="text"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isSavingTopic"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- Body -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Body</label
+                            >
+                            <div
+                                v-if="!topicEditMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="whitespace-pre-line text-gray-700 dark:text-gray-300"
+                                >
+                                    {{
+                                        selectedTopic.body || 'No body provided'
+                                    }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <textarea
+                                    v-model="editingTopic!.body"
+                                    rows="4"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isSavingTopic"
+                                ></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Additional Info -->
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Created</label
+                                >
+                                <div
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <p class="text-gray-700 dark:text-gray-300">
+                                        {{
+                                            new Date(
+                                                selectedTopic.created_at,
+                                            ).toLocaleDateString()
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Last Updated</label
+                                >
+                                <div
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <p class="text-gray-700 dark:text-gray-300">
+                                        {{
+                                            new Date(
+                                                selectedTopic.updated_at,
+                                            ).toLocaleString()
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div
+                    class="border-t border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <!-- Save Error Message -->
+                    <div
+                        v-if="topicEditMode && topicSaveError"
+                        class="mb-4 rounded-lg bg-red-50 p-3 dark:bg-red-900/20"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg
+                                class="h-4 w-4 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                            <p class="text-sm text-red-700 dark:text-red-400">
+                                {{ topicSaveError }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between">
+                        <!-- Left side: Delete button (only in view mode) -->
+                        <button
+                            v-if="!topicEditMode && selectedTopic"
+                            @click="handleDeleteTopic(selectedTopic)"
+                            class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
+                        >
+                            Delete Topic
+                        </button>
+                        <div v-else></div>
+
+                        <!-- Right side: Action buttons -->
+                        <div class="flex gap-3">
+                            <!-- Edit/Cancel button -->
+                            <button
+                                v-if="!topicEditMode"
+                                @click="enableTopicEditMode"
+                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                    />
+                                </svg>
+                                Edit
+                            </button>
+                            <button
+                                v-else
+                                @click="cancelTopicEditMode"
+                                :disabled="isSavingTopic"
+                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12"
+                                    />
+                                </svg>
+                                Cancel
+                            </button>
+
+                            <!-- Save button (only in edit mode) -->
+                            <button
+                                v-if="topicEditMode"
+                                @click="saveTopicChanges"
+                                :disabled="!hasTopicChanges || isSavingTopic"
+                                class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <template v-if="isSavingTopic">
+                                    <div
+                                        class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-t-transparent"
+                                    ></div>
+                                    Saving...
+                                </template>
+                                <template v-else>
+                                    <svg
+                                        class="h-4 w-4"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M5 13l4 4L19 7"
+                                        />
+                                    </svg>
+                                    Save Changes
+                                </template>
+                            </button>
+
+                            <!-- Close button (only in view mode) -->
+                            <button
+                                v-if="!topicEditMode"
+                                @click="closeTopicViewModal"
+                                class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Topic Modal -->
+    <div v-if="showCreateTopicModal" class="fixed inset-0 z-50 overflow-y-auto">
+        <!-- Backdrop -->
+        <div
+            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            @click="closeCreateTopicModal"
+        ></div>
+
+        <!-- Modal Container -->
+        <div class="flex min-h-full items-center justify-center p-4">
+            <!-- Modal Content -->
+            <div
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
+            >
+                <!-- Modal Header -->
+                <div
+                    class="border-b border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex items-center justify-between">
+                        <h3
+                            class="text-xl font-semibold text-gray-900 dark:text-white"
+                        >
+                            Create New Topic
+                        </h3>
+                        <button
+                            @click="closeCreateTopicModal"
+                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="px-6 py-4">
+                    <!-- Error State -->
+                    <div
+                        v-if="topicCreateError"
+                        class="mb-6 rounded-lg bg-red-50 p-4 dark:bg-red-900/20"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg
+                                class="h-5 w-5 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                            <p class="text-sm text-red-700 dark:text-red-400">
+                                {{ topicCreateError }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Form -->
+                    <div class="space-y-6">
+                        <!-- Image -->
+                        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                            <div>
+                                <label
+                                    for="icon"
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >
+                                    Image
+                                </label>
+                                <input
+                                    id="icon"
+                                    v-model="creatingTopic.image_url"
+                                    type="text"
+                                    placeholder="https://example.com/image.png"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-center transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isCreatingTopic"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- Title -->
+                        <div>
+                            <label
+                                for="topic_title"
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                            >
+                                Title
+                                <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <input
+                                    id="topic_title"
+                                    v-model="creatingTopic.title"
+                                    type="text"
+                                    placeholder="Enter topic title"
+                                    :class="[
+                                        'w-full rounded-lg border bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
+                                        !creatingTopic.title.trim()
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
+                                    ]"
+                                    :disabled="isCreatingTopic"
+                                />
+                                <div
+                                    v-if="!creatingTopic.title.trim()"
+                                    class="mt-1 text-sm text-red-600 dark:text-red-400"
+                                >
+                                    Title is required
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <label
+                                for="topic_description"
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                            >
+                                Body
+                            </label>
+                            <textarea
+                                id="topic_description"
+                                v-model="creatingTopic.body"
+                                rows="4"
+                                placeholder="Enter topic description (optional)"
+                                class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                :disabled="isCreatingTopic"
+                            ></textarea>
+                        </div>
+
+                        <!-- Produce -->
+                        <div>
+                            <label
+                                for="topic_status"
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                            >
+                                Produce
+                            </label>
+                            <select
+                                id="topic_status"
+                                v-model="creatingTopic.produce_id"
+                                class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                :disabled="isCreatingTopic"
+                            >
+                                <option
+                                    v-for="produce in produces"
+                                    :key="produce.id"
+                                    :value="produce.id"
+                                >
+                                    {{ produce.name }}
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div
+                    class="border-t border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex justify-end gap-3">
+                        <!-- Cancel button -->
+                        <button
+                            @click="closeCreateTopicModal"
+                            :disabled="isCreatingTopic"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                        >
+                            <svg
+                                class="h-4 w-4"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                            Cancel
+                        </button>
+
+                        <!-- Create button -->
+                        <button
+                            @click="createTopic"
+                            :disabled="
+                                !isCreateTopicFormValid || isCreatingTopic
+                            "
+                            class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-green-600 to-green-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-green-700 hover:to-green-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <template v-if="isCreatingTopic">
+                                <div
+                                    class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-t-transparent"
+                                ></div>
+                                Creating...
+                            </template>
+                            <template v-else>
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M12 4v16m8-8H4"
+                                    />
+                                </svg>
+                                Create Topic
+                            </template>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== EXISTING SUBTOPIC MODALS ==================== -->
+
     <!-- Subtopic View/Edit Modal -->
     <div v-if="showViewModal" class="fixed inset-0 z-50 overflow-y-auto">
         <!-- Backdrop -->
@@ -1065,7 +1935,13 @@ const addNewSubtopic = (topicId: number) => {
                             <span
                                 class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
                             >
-                                Topic ID: {{ selectedSubtopic.topic_id }}
+                                Topic :
+                                {{
+                                    topics.filter(
+                                        (t: any) =>
+                                            t.id === selectedSubtopic.topic_id,
+                                    )[0]?.title
+                                }}
                             </span>
                         </div>
 
@@ -1135,7 +2011,10 @@ const addNewSubtopic = (topicId: number) => {
                                 <p
                                     class="whitespace-pre-line text-gray-700 dark:text-gray-300"
                                 >
-                                    {{ selectedSubtopic.content || 'No content provided' }}
+                                    {{
+                                        selectedSubtopic.content ||
+                                        'No content provided'
+                                    }}
                                 </p>
                             </div>
                             <div v-else>
@@ -1165,18 +2044,37 @@ const addNewSubtopic = (topicId: number) => {
                                         rel="noopener noreferrer"
                                         class="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                                     >
-                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        <svg
+                                            class="h-5 w-5"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+                                            />
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                            />
                                         </svg>
                                         View Video
                                     </a>
-                                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-400 break-all">
+                                    <p
+                                        class="mt-2 text-sm break-all text-gray-600 dark:text-gray-400"
+                                    >
                                         {{ selectedSubtopic.video_url }}
                                     </p>
                                 </div>
                                 <div v-else>
-                                    <p class="text-gray-500 dark:text-gray-400">No video URL provided</p>
+                                    <p class="text-gray-500 dark:text-gray-400">
+                                        No video URL provided
+                                    </p>
                                 </div>
                             </div>
                             <div v-else>
@@ -1200,9 +2098,7 @@ const addNewSubtopic = (topicId: number) => {
                                 <div
                                     class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
                                 >
-                                    <p
-                                        class="text-gray-700 dark:text-gray-300"
-                                    >
+                                    <p class="text-gray-700 dark:text-gray-300">
                                         {{
                                             new Date(
                                                 selectedSubtopic.created_at,
@@ -1219,9 +2115,7 @@ const addNewSubtopic = (topicId: number) => {
                                 <div
                                     class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
                                 >
-                                    <p
-                                        class="text-gray-700 dark:text-gray-300"
-                                    >
+                                    <p class="text-gray-700 dark:text-gray-300">
                                         {{
                                             new Date(
                                                 selectedSubtopic.updated_at,
@@ -1284,9 +2178,7 @@ const addNewSubtopic = (topicId: number) => {
                                     d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                                 />
                             </svg>
-                            <p
-                                class="text-sm text-red-700 dark:text-red-400"
-                            >
+                            <p class="text-sm text-red-700 dark:text-red-400">
                                 {{ saveError }}
                             </p>
                         </div>
@@ -1461,9 +2353,7 @@ const addNewSubtopic = (topicId: number) => {
                                     d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                                 />
                             </svg>
-                            <p
-                                class="text-sm text-red-700 dark:text-red-400"
-                            >
+                            <p class="text-sm text-red-700 dark:text-red-400">
                                 {{ createError }}
                             </p>
                         </div>
@@ -1482,12 +2372,18 @@ const addNewSubtopic = (topicId: number) => {
                                 >
                                     Topic ID: {{ creatingSubtopic.topic_id }}
                                 </span>
-                                <span
-                                    class="text-gray-600 dark:text-gray-400"
-                                >
-                                    Creating subtopic for: 
-                                    <strong class="text-gray-900 dark:text-white">
-                                        {{ topics.find(t => t.id === creatingSubtopic.topic_id)?.title }}
+                                <span class="text-gray-600 dark:text-gray-400">
+                                    Creating subtopic for:
+                                    <strong
+                                        class="text-gray-900 dark:text-white"
+                                    >
+                                        {{
+                                            topics.find(
+                                                (t) =>
+                                                    t.id ===
+                                                    creatingSubtopic.topic_id,
+                                            )?.title
+                                        }}
                                     </strong>
                                 </span>
                             </div>
@@ -1510,7 +2406,9 @@ const addNewSubtopic = (topicId: number) => {
                                     min="1"
                                     :class="[
                                         'w-full rounded-lg border bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                        creatingSubtopic.order <= 0 ? 'border-red-300 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
+                                        creatingSubtopic.order <= 0
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
                                     ]"
                                     :disabled="isCreating"
                                 />
@@ -1540,7 +2438,9 @@ const addNewSubtopic = (topicId: number) => {
                                     placeholder="Enter subtopic title"
                                     :class="[
                                         'w-full rounded-lg border bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                        !creatingSubtopic.title.trim() ? 'border-red-300 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
+                                        !creatingSubtopic.title.trim()
+                                            ? 'border-red-300 dark:border-red-500'
+                                            : 'border-gray-300 dark:border-gray-600',
                                     ]"
                                     :disabled="isCreating"
                                 />
@@ -1587,7 +2487,9 @@ const addNewSubtopic = (topicId: number) => {
                                 class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
                                 :disabled="isCreating"
                             />
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            <p
+                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                            >
                                 Optional: Include a video URL for this subtopic
                             </p>
                         </div>

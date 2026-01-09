@@ -5,6 +5,14 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Artisan;
 use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\ProduceController;
+use App\Http\Controllers\Api\ProducePriceController;
+use App\Http\Controllers\Api\SubTopicController;
+
+//web Controllers
+use App\Http\Controllers\CategoryController;
+
+//prop classes
+use App\Models\Produce;
 
 Route::get('/', function () {
     return Inertia::render('Welcome');
@@ -18,17 +26,50 @@ Route::get('topics', function () {
     return Inertia::render('topics/Topics');
 })->middleware(['auth', 'verified'])->name('topics');
 
-Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');
+Route::prefix('/topics')
+    ->controller(TopicController::class)
+    ->group(function () {
+        Route::post('/','store')->name('topics.store');
+        Route::put('/{topic}','update')->name('topics.update');
+        Route::delete('{topic}',  'destroy');//for now
+    })->middleware(['auth', 'verified']);
 
-Route::get('crops', [ProduceController::class,'produceDash'])->middleware(['auth', 'verified'])->name('crops');
+Route::prefix('/subtopics')->controller(SubTopicController::class)->group(function(){
+      Route::post('/','store');
+      Route::put('/{subTopic}','update');
+    
+});
+Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');//this populates the topics page for now
+
+Route::prefix('/crops')->controller(ProduceController::class)->group(function(){
+
+    Route::get('','produceDash')->name('crops');
+    Route::post('', 'store')->name('crops.store');
+    Route::get('/{produce}','show')->name('crops.show');
+    Route::delete('/{produce}','destroy')->name('crops.destroy');
+    Route::put('/{produce}','update')->name('crops.update');
+})->middleware(['auth','verified']);
 
 Route::get('market-prices', function () {
-    return Inertia::render('market-prices/marketPrices');
+    $market_prices=Produce::with(['prices'=>function($query){
+        $query->with('distributor:name,id');
+    }])->get();
+    return Inertia::render('market-prices/marketPrices',[
+        //passing the price prop
+        'prices'=>$market_prices,
+    ]);
 })->middleware(['auth', 'verified'])->name('market-prices');
+Route::delete('market-prices/{producePrice}', [ProducePriceController::class,'destroy'])->middleware(['auth', 'verified'])->name('prices.destroy');
 
-Route::get('categories', function () {
-    return Inertia::render('categories/Categories');
-})->middleware(['auth', 'verified'])->name('categories');
+
+Route::prefix('categories')->controller(CategoryController::class)->group(function(){
+    // Route::get('/{category}','show')->name('categories.show');
+    Route::get('','index')->name('categories.index');
+    Route::get('/{category}','show')->name('categories.show');
+    Route::post('','store')->name('categories.store');
+    Route::delete('/{category}','destroy')->name('categories.destroy');
+    Route::put('/{category}','update')->name('categories.update');
+})->middleware(['auth', 'verified']);
 
 Route::get('farmers', function () {
     return Inertia::render('users/farmers/Farmers');

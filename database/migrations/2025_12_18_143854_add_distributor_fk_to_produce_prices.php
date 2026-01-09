@@ -11,8 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('purchase_supplies', function (Blueprint $table) {
-            $table->string('unit_of_measure')->nullable()->after('quantity');
+        Schema::table('produce_prices', function (Blueprint $table) {
+            //
+            $table->foreignId('distributor_id')->after('produce_id')->nullable()->constrained('distributors')->onDelete('set null');
         });
     }
 
@@ -21,8 +22,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('purchase_supplies', function (Blueprint $table) {
+        Schema::table('produce_prices', function (Blueprint $table) {
             //
+            $table->dropForeign(['distributor_id']);
+            $table->dropColumn('distributor_id');
         });
     }
 };

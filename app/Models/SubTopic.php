@@ -13,6 +13,7 @@ class SubTopic extends Model
 
     protected $keyType = 'string';
     public $incrementing = false;
+    protected $table = 'sub_topics';
 
     // 🔹 Mass assignable fields
     protected $fillable = [

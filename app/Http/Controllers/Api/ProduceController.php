@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Produce;
+use App\Models\Category;
 use App\Http\Requests\StoreProduceRequest;
 use App\Http\Requests\UpdateProduceRequest;
 use Inertia\Inertia;
+use App\Http\Resources\ProduceResource;
 
 class ProduceController extends Controller
 {
@@ -15,10 +17,15 @@ class ProduceController extends Controller
      */
     public function index()
     {
-        // Get all produce with all their price entries
-        $allProduce = Produce::with('prices')->get();
+        // Get all produce with all their price entries, consider plucking the name and id only:: curently used as a dropdown when creting a new topic
+        // $allProduce = Produce::pluck('id','name');
+        $allProduce = Produce::pluck('id','name')->map(function($key,$item){
+            return ['id'=>$key,'name'=>$item];
+        })->values();
 
-        return response()->json($allProduce);
+        return response()->json(
+            $allProduce
+        );
 
     }
 
@@ -36,6 +43,8 @@ class ProduceController extends Controller
     public function store(StoreProduceRequest $request)
     {
         //
+        $produce=Produce::create($request->validated());
+        return new ProduceResource($produce);
     }
 
     /**
@@ -43,7 +52,8 @@ class ProduceController extends Controller
      */
     public function show(Produce $produce)
     {
-        //
+        //return a specified resource
+        return new ProduceResource($produce);
     }
 
     /**
@@ -60,6 +70,8 @@ class ProduceController extends Controller
     public function update(UpdateProduceRequest $request, Produce $produce)
     {
         //
+        $produce->update($request->validated());
+        return new ProduceResource($produce);
     }
 
     /**
@@ -68,13 +80,19 @@ class ProduceController extends Controller
     public function destroy(Produce $produce)
     {
         //
+        $produce->delete();
+        return response()->noContent();
     }
 
     //WEBS
     public function produceDash(){
-        $crops=Produce::with('prices')->get();
+        $crops=Produce::with(['prices'=>function($query){
+            $query->with('distributor');
+        },'categories'])->get();
+        $categories=Category::all();
         return Inertia::render('crops/Crops',[
             "crops"=>$crops,
+            'categories'=>$categories,
         ]);
     }
 }
