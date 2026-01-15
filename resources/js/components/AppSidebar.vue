@@ -3,7 +3,6 @@ import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
 
-
 import {
     Sidebar,
     SidebarContent,
@@ -16,7 +15,7 @@ import {
 import { dashboard } from '@/routes';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, LayoutGrid, PcCase,  User, UsersIcon } from 'lucide-vue-next';
+import { BookOpen, LayoutGrid, PcCase, User, UsersIcon } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 const mainNavItems: NavItem[] = [
@@ -29,12 +28,14 @@ const mainNavItems: NavItem[] = [
         title: 'Content',
         icon: BookOpen,
         children: [
+            //disabled topics for now and concentrate on Detailed topics
+            // {
+            //     title: 'Topics',
+            //     href: '/topics',
+            // },
             {
+                //renamed to Topics after disabling Topics
                 title: 'Topics',
-                href: '/topics',
-            },
-            {
-                title: 'Detailed Topics',
                 href: '/subtopics',
             },
             {
@@ -50,7 +51,7 @@ const mainNavItems: NavItem[] = [
                 href: '/categories',
             },
         ],
-        href: ''
+        href: '',
     },
 
     {
@@ -74,21 +75,21 @@ const mainNavItems: NavItem[] = [
                 href: '/farmers',
             },
         ],
-        href: ''
+        href: '',
     },
 ];
 
 const footerNavItems: NavItem[] = [
-  {
-    title: 'HavenPlus Technologies',
-    href: 'https://havenplustechnologies.co.mw',
-    icon: PcCase,
-  },
-  {
-    title: 'Support',
-    href: 'mailto:support@havenplustechnologies.co.mw',
-    icon: User,
-  },
+    {
+        title: 'HavenPlus Technologies',
+        href: 'https://havenplustechnologies.co.mw',
+        icon: PcCase,
+    },
+    {
+        title: 'Support',
+        href: 'mailto:support@havenplustechnologies.co.mw',
+        icon: User,
+    },
 ];
 </script>
 

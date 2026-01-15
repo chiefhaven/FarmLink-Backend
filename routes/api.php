@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\TopicController as TopicController;
 use App\Http\Controllers\Api\ProduceController as ProduceController;
+use App\Http\Controllers\Api\ProducePriceController as ProducePriceController;
 use App\Http\Controllers\Api\FarmingActivityController as FarmingActivityController;
 use App\Http\Controllers\Api\ExpertQuestionController as ExpertQuestionController;
 use App\Http\Controllers\Api\CommentController as CommentController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\BuyerSupplierController;
 use App\Http\Controllers\FinancialInstitutionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -20,19 +22,19 @@ Route::get('/user', function (Request $request) {
 Route::post('login', [AuthController::class, 'login'])->name('login.api'); // Login
 Route::post('register', [AuthController::class, 'register'])->name('register.api'); // register
 
-Route::get('/topics', [TopicController::class, 'index']);
-Route::patch('/topics/{topic}', [TopicController::class, 'update']);//for now
-Route::put('/topics/{topic}', [TopicController::class, 'update']);//for now
-Route::get('/topics/{topic}', [TopicController::class, 'show']);
-Route::delete('/topics/{topic}', [TopicController::class, 'destroy']);//for now
-Route::post('/topics', [TopicController::class, 'store']);//for now
+Route::prefix('topics')->controller(TopicController::class)->group(function () {
+    Route::get('/','index');
+    Route::get('/{topic}','show');
+    // Route::delete('{topic}',  'destroy');//for now
+   
+});
 
-Route::get('/subtopics',[SubTopicController::class,'index']);
-Route::get('/subtopics/{subTopic}',[SubTopicController::class,'show']);
-Route::put('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for now
-Route::patch('/subtopics/{subTopic}',[SubTopicController::class,'update']);//for now
-Route::delete('/subtopics/{subTopic}',[SubTopicController::class,'destroy']);
-Route::post('/subtopics',[SubTopicController::class,'store']);//for now
+Route::prefix('subtopics')->controller(SubTopicController::class)->group(function () {
+    Route::get('/','index');
+    Route::get('/{subTopic}','show');
+    Route::delete('/{subTopic}','destroy');
+});
+
 
 Route::prefix('financial-institutions')
     ->controller(FinancialInstitutionController::class)
@@ -46,7 +48,7 @@ Route::prefix('financial-institutions')
 
 
 //produces
-// Route::resource('/produces',ProduceController::class);
+Route::get('/produces',[ProduceController::class,'index']);
 // Route::resource('/',[ProduceController::class],'produceDash');
 
 
@@ -77,3 +79,6 @@ Route::put('comments/{comment}', [CommentController::class, 'update']);
 Route::delete('comments/{comment}', [CommentController::class, 'destroy']);
 
 Route::get('/farmlink-version', [havenUtil::class, 'appversion'])->name('farmlink-version');
+
+//for testing the getMarkets
+Route::get('markets',[ProducePriceController::class,'getMarkets'])->name('producePrices.markets');

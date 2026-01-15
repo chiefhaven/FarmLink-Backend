@@ -169,11 +169,14 @@ import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, onMounted, ref } from 'vue';
 
-
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Topics',
+        title: 'Dashboard',
         href: dashboard().url,
+    },
+    {
+        title: 'Topics',
+        href: '',
     },
 ];
 
@@ -369,7 +372,7 @@ onUnmounted(() => {
                         <div
                             class="flex h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md active:scale-[0.98]"
                         >
-                        <!-- add -->
+                            <!-- add -->
                             <svg
                                 class="h-4 w-4"
                                 fill="none"
@@ -522,7 +525,7 @@ onUnmounted(() => {
                                 @click="filters.search = ''"
                                 class="ml-1 hover:text-blue-600"
                             >
-                            <!-- close -->
+                                <!-- close -->
                                 <svg
                                     class="h-3 w-3"
                                     fill="none"
@@ -589,7 +592,7 @@ onUnmounted(() => {
                         <div
                             class="mb-4 rounded-full bg-red-100 p-3 dark:bg-red-900/20"
                         >
-                        <!-- alert -->
+                            <!-- alert -->
                             <svg
                                 class="h-8 w-8 text-red-600 dark:text-red-400"
                                 fill="none"
@@ -692,7 +695,7 @@ onUnmounted(() => {
                                                 "
                                                 class="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 transition-all hover:bg-blue-100 hover:shadow-sm dark:bg-blue-900/20 dark:text-blue-300 dark:hover:bg-blue-900/30"
                                             >
-                                            <!-- eye-outlined -->
+                                                <!-- eye-outlined -->
                                                 <svg
                                                     class="h-4 w-4"
                                                     fill="none"
@@ -721,7 +724,7 @@ onUnmounted(() => {
                                                 "
                                                 class="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 transition-all hover:bg-red-100 hover:shadow-sm dark:bg-red-900/20 dark:text-red-300 dark:hover:bg-red-900/30"
                                             >
-                                            <!-- trash -->
+                                                <!-- trash -->
                                                 <svg
                                                     class="h-4 w-4"
                                                     fill="none"
@@ -752,7 +755,7 @@ onUnmounted(() => {
                         <div
                             class="mb-4 rounded-full bg-gray-100 p-4 dark:bg-gray-700"
                         >
-                        <!-- file -->
+                            <!-- file -->
                             <svg
                                 class="h-10 w-10 text-gray-400 dark:text-gray-500"
                                 fill="none"
@@ -813,7 +816,7 @@ onUnmounted(() => {
                                 <button
                                     class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
                                 >
-                                <!-- chevron-left -->
+                                    <!-- chevron-left -->
                                     <svg
                                         class="h-4 w-4"
                                         fill="none"
@@ -1245,7 +1248,7 @@ onUnmounted(() => {
                                 @click="closeNewTopicModal"
                                 class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
                             >
-                            <!-- close -->
+                                <!-- close -->
                                 <svg
                                     class="h-5 w-5"
                                     fill="none"
