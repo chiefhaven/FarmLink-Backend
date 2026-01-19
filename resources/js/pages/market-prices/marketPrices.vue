@@ -598,7 +598,7 @@ const toggleCrop = (cropId: any) => {
 
                             <div
                                 v-if="crop.prices && crop.prices.length > 0"
-                                class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700"
+                                class="overflow-x-scroll rounded-lg border border-gray-200 dark:border-gray-700"
                             >
                                 <!-- Price records Table -->
                                 <table
@@ -669,7 +669,7 @@ const toggleCrop = (cropId: any) => {
                                                     class="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-700/10 ring-inset dark:bg-blue-900/30 dark:text-blue-400 dark:ring-blue-400/30"
                                                 >
                                                     {{
-                                                        price.distributor
+                                                        price.buyers_suppliers
                                                             ?.name ||
                                                         'Local Farmers'
                                                     }}
@@ -1395,7 +1395,7 @@ const toggleCrop = (cropId: any) => {
                                     class="text-lg font-semibold text-gray-900 dark:text-white"
                                 >
                                     {{
-                                        selectedPrice.distributor?.name ||
+                                        selectedPrice.buyers_suppliers?.name ||
                                         'Local Farmers'
                                     }}
                                 </p>
@@ -1403,7 +1403,9 @@ const toggleCrop = (cropId: any) => {
                             <div v-else>
                                 <!-- Consider making this a select -->
                                 <input
-                                    v-model="editingPrice!.distributor.name"
+                                    v-model="
+                                        editingPrice!.buyers_suppliers.name
+                                    "
                                     type="text"
                                     placeholder="e.g., Local Farmers, Wholesaler, Retailer"
                                     :disabled="isSavingPrice"

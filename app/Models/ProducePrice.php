@@ -23,4 +23,9 @@ class ProducePrice extends Model
     {
         return $this->belongsTo(Distributor::class);
     }
+    //relationship with BuyerSupplier
+    public function buyersSuppliers()
+    {
+        return $this->belongsTo(BuyerSupplier::class);
+    }
 }

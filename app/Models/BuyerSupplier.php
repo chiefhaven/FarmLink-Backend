@@ -27,6 +27,11 @@ class BuyerSupplier extends Model
         return $this->hasMany(PurchaseSupplies::class, 'buyer_supplier_id');
     }
 
+    //relationship with ProducePrice
+    public function producePrices(){
+        return $this->hasMany(ProducePrice::class, 'buyers_suppliers_id','id');
+    }
+
     /**
      * Helper to get Haversine distance query
      */

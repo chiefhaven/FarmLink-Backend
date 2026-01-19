@@ -52,7 +52,7 @@ Route::prefix('/crops')->controller(ProduceController::class)->group(function(){
 
 Route::get('market-prices', function () {
     $market_prices=Produce::with(['prices'=>function($query){
-        $query->with('distributor:name,id');
+        $query->with('buyersSuppliers');
     }])->get();
     return Inertia::render('market-prices/marketPrices',[
         //passing the price prop
