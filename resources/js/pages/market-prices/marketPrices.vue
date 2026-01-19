@@ -10,6 +10,7 @@ import { computed, nextTick, onMounted, ref } from 'vue';
 //props
 const page = usePage();
 const prices = ref(page.props.prices as Price);
+const crops = ref(page.props.prices as Crop[]);
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
