@@ -164,8 +164,8 @@ const savePriceChanges = async () => {
     try {
         const { data } = await axios.put(`prices/${editingPrice.value.id}`, {
             market: editingPrice.value.market.trim(),
-            distributor:
-                editingPrice.value.distributor.trim() || 'Local Farmers',
+            buyers_suppliers:
+                editingPrice.value.buyers_suppliers.trim() || 'Local Farmers',
             price: parseFloat(editingPrice.value.price) || 0,
             notes: editingPrice.value.notes || '',
             is_active: editingPrice.value.is_active,
@@ -185,7 +185,7 @@ const savePriceChanges = async () => {
             is_active: editingPrice.value.is_active,
             date_recorded: editingPrice.value.date_recorded,
         };
-    } catch (error) {
+    } catch (error: any) {
         savePriceError.value =
             error.response?.data?.message ||
             error.message ||
@@ -195,7 +195,7 @@ const savePriceChanges = async () => {
     }
 };
 
-const handleDeletePrice = async (price) => {
+const handleDeletePrice = async (price: any) => {
     if (
         !confirm(
             'Are you sure you want to delete this price record? This action cannot be undone.',
@@ -220,7 +220,7 @@ const handleDeletePrice = async (price) => {
 // Use Inertia form for edit mode (optional)
 const editPriceForm = useForm({
     market: '',
-    distributor: '',
+    buyers_suppliers: '',
     price: '',
     notes: '',
     is_active: true,
@@ -1508,18 +1508,13 @@ const toggleCrop = (cropId: any) => {
                                 class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
                             >
                                 <p class="text-gray-700 dark:text-gray-300">
-                                    {{
-                                        formatDate(
-                                            selectedPrice?.price_date,
-                                            true,
-                                        )
-                                    }}
+                                    {{ selectedPrice?.price_date }}
                                 </p>
                             </div>
                             <div v-else>
                                 <input
                                     v-model="editingPrice.price_date"
-                                    type="datetime-local"
+                                    type="date"
                                     :disabled="isSavingPrice"
                                     :class="[
                                         'w-full rounded-lg border px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
