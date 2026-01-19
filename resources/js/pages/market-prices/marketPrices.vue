@@ -1508,7 +1508,12 @@ const toggleCrop = (cropId: any) => {
                                 class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
                             >
                                 <p class="text-gray-700 dark:text-gray-300">
-                                    {{ selectedPrice?.price_date }}
+                                    {{
+                                        formatDate(
+                                            selectedPrice?.price_date,
+                                            true,
+                                        )
+                                    }}
                                 </p>
                             </div>
                             <div v-else>
