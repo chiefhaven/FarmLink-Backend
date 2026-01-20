@@ -50,16 +50,20 @@ Route::prefix('/crops')->controller(ProduceController::class)->group(function(){
     Route::put('/{produce}','update')->name('crops.update');
 })->middleware(['auth','verified']);
 
-Route::get('market-prices', function () {
-    $market_prices=Produce::with(['prices'=>function($query){
-        $query->with('buyersSuppliers');
-    }])->get();
-    return Inertia::render('market-prices/marketPrices',[
-        //passing the price prop
-        'prices'=>$market_prices,
-    ]);
-})->middleware(['auth', 'verified'])->name('market-prices');
-Route::delete('market-prices/{producePrice}', [ProducePriceController::class,'destroy'])->middleware(['auth', 'verified'])->name('prices.destroy');
+Route::prefix('market-prices')->controller(ProducePriceController::class)->group(function(){
+
+    Route::get('', function () {
+        $market_prices=Produce::with(['prices'=>function($query){
+            $query->with('buyersSuppliers');
+        }])->get();
+        return Inertia::render('market-prices/marketPrices',[
+            //passing the price prop
+            'prices'=>$market_prices,
+        ]);
+    })->name('market-prices');
+    Route::delete('/{producePrice}', 'destroy')->name('prices.destroy');
+})->middleware(['auth', 'verified']);
+
 
 
 Route::prefix('categories')->controller(CategoryController::class)->group(function(){

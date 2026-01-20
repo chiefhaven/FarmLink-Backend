@@ -22,7 +22,14 @@ class StoreProducePriceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            //rules for creating a new resource
+            'produce_id'=>'required|decimal|exists:produces,id',
+            'buyers_suppliers_id'=>'required|nullable|decimal',
+            'market'=>'required|string|max:255',
+            'price'=>'required|decimal',
+            'price_date'=>'required|date',
+            'created_at'=>'required|nullable|date',
+            'updated_at'=>'required|nullable|date',
         ];
     }
 }

@@ -94,4 +94,15 @@ class BuyerSupplierController extends Controller
     {
         //
     }
+
+    //Gather info for dropdowns
+    public function getBuyerSuppliersByType($type){
+        $allSuppliers = BuyerSupplier::where('type',$type)->pluck('id','name')->map(function($key,$item){
+            return ['id'=>$key,'name'=>$item];
+        })->values();
+
+        return response()->json(
+            $allSuppliers
+        );
+    }
 }

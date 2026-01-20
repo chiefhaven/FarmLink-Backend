@@ -38,10 +38,10 @@ const showAddPriceModal = ref(false);
 const addPriceForm = useForm({
     crop_id: null,
     market: '',
-    distributor: '',
+    buyers_suppliers_id: '',
     price: '',
     notes: '',
-    date_recorded: '',
+    price_date: '',
     is_active: true,
 });
 
@@ -57,6 +57,8 @@ const originalPriceData = ref({});
 
 // Markets
 const markets = ref([]);
+// Suppliers/Distributors
+const suppliers = ref([]);
 
 // Form validation
 const isAddPriceFormValid = computed(() => {
@@ -89,12 +91,38 @@ const fetchMarkets = async () => {
     }
 };
 
+//Fetch Suppliers/Distributors
+const fetchSuppliers = async () => {
+    try {
+        const response = await axios.get('api/buyer-suppliers/type/buyer');
+        //console.log('Suppliers data:',response.data);
+        //store in distributors
+        suppliers.value = response.data;
+    } catch (error: any) {}
+};
+
 onMounted(() => {
     fetchMarkets();
+    fetchSuppliers();
 });
 //for closing the Add price modal
 const closeAddPriceModal = () => {
     showAddPriceModal.value = false;
+};
+
+// add a new price
+const submitAddPriceForm = async () => {
+    if (!isAddPriceFormValid.value || addPriceForm.processing) return;
+
+    try {
+        console.log(
+            'Submitting add price form with data:',
+            JSON.stringify(addPriceForm),
+        );
+        alert('Submitting new price...');
+    } catch (error) {
+        console.error('Failed to submit add price form:', error);
+    }
 };
 // ==================== VIEW/EDIT PRICE MODAL ====================
 const openViewPriceModal = async (price: any) => {
@@ -976,23 +1004,34 @@ const toggleCrop = (cropId: any) => {
                                 class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
                                 >Distributor/Supplier</label
                             >
-                            <input
-                                v-model="addPriceForm.distributor"
-                                type="text"
-                                placeholder="e.g., Local Farmers, Wholesaler, Retailer"
+                            <select
+                                v-model="addPriceForm.buyers_suppliers_id"
+                                required
                                 :disabled="addPriceForm.processing"
                                 :class="[
                                     'w-full rounded-lg border px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                    addPriceForm.errors.distributor
+                                    addPriceForm.errors.buyers_suppliers_id ||
+                                    !addPriceForm.buyers_suppliers_id
                                         ? 'border-red-300 dark:border-red-500'
                                         : 'border-gray-300 dark:border-gray-600',
                                 ]"
-                            />
+                            >
+                                <option value="" disabled>
+                                    Select a Seller
+                                </option>
+                                <option
+                                    v-for="seller in suppliers"
+                                    :key="seller.id"
+                                    :value="seller.id"
+                                >
+                                    {{ seller.name }} ({{ seller.unit }})
+                                </option>
+                            </select>
                             <div
-                                v-if="addPriceForm.errors.distributor"
+                                v-if="addPriceForm.errors.buyers_suppliers_id"
                                 class="mt-1 text-sm text-red-600 dark:text-red-400"
                             >
-                                {{ addPriceForm.errors.distributor }}
+                                {{ addPriceForm.errors.buyers_suppliers_id }}
                             </div>
                             <p
                                 class="mt-1 text-xs text-gray-500 dark:text-gray-400"
@@ -1060,7 +1099,7 @@ const toggleCrop = (cropId: any) => {
                                 >Date Recorded</label
                             >
                             <input
-                                v-model="addPriceForm.date_recorded"
+                                v-model="addPriceForm.price_date"
                                 type="datetime-local"
                                 :disabled="addPriceForm.processing"
                                 :class="[
@@ -1146,7 +1185,7 @@ const toggleCrop = (cropId: any) => {
 
                         <!-- Add button -->
                         <button
-                            @click="submitAddPrice"
+                            @click="submitAddPriceForm"
                             :disabled="
                                 !isAddPriceFormValid || addPriceForm.processing
                             "
