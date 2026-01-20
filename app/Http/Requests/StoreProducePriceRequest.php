@@ -11,6 +11,9 @@ class StoreProducePriceRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        if($this->user()){
+            return true;
+        }
         return false;
     }
 
