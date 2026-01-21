@@ -141,10 +141,12 @@ const submitAddPriceForm = async () => {
             produce_id: creatingPrice.value.produce_id,
             market: creatingPrice.value.market,
             buyers_suppliers_id: creatingPrice.value.buyers_suppliers_id,
-            price: parseFloat(creatingPrice.value.price.toString()),
-            notes: creatingPrice.value.notes,
+            price: creatingPrice.value.price,
+            // notes: creatingPrice.value.notes,
             price_date:
                 creatingPrice.value.price_date || new Date().toISOString(),
+            created_at: creatingPrice.value.created_at,
+            updated_at: creatingPrice.value.updated_at,
         };
 
         console.log('Submitting add price form with data:', priceData);
@@ -160,19 +162,17 @@ const submitAddPriceForm = async () => {
                 produce_id: null,
                 market: '',
                 buyers_suppliers_id: null,
-                price: '',
+                price: 0.0,
                 notes: '',
                 price_date: '',
                 is_active: true,
-                created_at: new Date().toISOString(),
-                updated_at: new Date().toISOString(),
+                created_at: '',
+                updated_at: '',
                 processing: false,
                 errors: {},
             };
-
-            // You might want to emit an event or update prices list here
         }
-    } catch (error) {
+    } catch (error: any) {
         console.error('Failed to submit add price form:', error);
         // Handle errors - you might want to set error messages here
         if (error.response?.data?.errors) {

@@ -27,7 +27,7 @@ class StoreProducePriceRequest extends FormRequest
         return [
             //rules for creating a new resource
             'produce_id'=>'required',
-            'buyers_suppliers_id'=>'required|nullable',
+            'buyers_suppliers_id'=>'required|numeric',
             'market'=>'required|string|max:255',
             'price'=>'required',
             'price_date'=>'required|date',
