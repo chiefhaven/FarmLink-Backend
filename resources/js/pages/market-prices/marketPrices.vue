@@ -112,7 +112,7 @@ const fetchMarkets = async () => {
 //Fetch Suppliers/Distributors
 const fetchSuppliers = async () => {
     try {
-        const response = await axios.get('api/buyer-suppliers/type/buyer');
+        const response = await axios.get('api/buyer-suppliers/type/supplier');
         //console.log('Suppliers data:',response.data);
         //store in distributors
         suppliers.value = response.data;
