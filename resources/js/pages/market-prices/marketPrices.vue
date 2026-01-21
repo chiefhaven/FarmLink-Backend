@@ -35,14 +35,30 @@ const expandedCrops = ref<Crop[]>([]);
 
 // Add Price Modal
 const showAddPriceModal = ref(false);
-const addPriceForm = useForm({
-    crop_id: null,
+const creatingPrice = ref<{
+    produce_id: number | null;
+    market: string;
+    buyers_suppliers_id: number | null;
+    price: number | string;
+    notes: string;
+    price_date: string;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
+    processing: boolean;
+    errors: object;
+}>({
+    produce_id: null,
     market: '',
-    buyers_suppliers_id: '',
+    buyers_suppliers_id: null,
     price: '',
     notes: '',
     price_date: '',
     is_active: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    processing: false,
+    errors: {},
 });
 
 // View/Edit Price Modal
@@ -63,7 +79,9 @@ const suppliers = ref([]);
 // Form validation
 const isAddPriceFormValid = computed(() => {
     return (
-        addPriceForm.crop_id && addPriceForm.market.trim() && addPriceForm.price
+        creatingPrice.value.produce_id &&
+        creatingPrice.value.market.trim() &&
+        creatingPrice.value.price
     );
 });
 
@@ -112,16 +130,57 @@ const closeAddPriceModal = () => {
 
 // add a new price
 const submitAddPriceForm = async () => {
-    if (!isAddPriceFormValid.value || addPriceForm.processing) return;
+    if (!isAddPriceFormValid.value) return;
 
     try {
-        console.log(
-            'Submitting add price form with data:',
-            JSON.stringify(addPriceForm),
-        );
-        alert('Submitting new price...');
+        // Set processing state
+        creatingPrice.value.processing = true;
+
+        // Prepare data for submission
+        const priceData = {
+            produce_id: creatingPrice.value.produce_id,
+            market: creatingPrice.value.market,
+            buyers_suppliers_id: creatingPrice.value.buyers_suppliers_id,
+            price: parseFloat(creatingPrice.value.price),
+            notes: creatingPrice.value.notes,
+            price_date:
+                creatingPrice.value.price_date || new Date().toISOString(),
+            is_active: creatingPrice.value.is_active,
+        };
+
+        console.log('Submitting add price form with data:', priceData);
+
+        const response = await axios.post('market-prices', priceData);
+
+        if (response.status === 201) {
+            // Successfully added price
+            closeAddPriceModal();
+
+            // Reset form
+            creatingPrice.value = {
+                produce_id: null,
+                market: '',
+                buyers_suppliers_id: null,
+                price: '',
+                notes: '',
+                price_date: '',
+                is_active: true,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+                processing: false,
+                errors: {},
+            };
+
+            // You might want to emit an event or update prices list here
+        }
     } catch (error) {
         console.error('Failed to submit add price form:', error);
+        // Handle errors - you might want to set error messages here
+        if (error.response?.data?.errors) {
+            creatingPrice.value.errors = error.response.data.errors;
+        }
+    } finally {
+        creatingPrice.value.processing = false;
     }
 };
 // ==================== VIEW/EDIT PRICE MODAL ====================
@@ -881,8 +940,8 @@ const toggleCrop = (cropId: any) => {
                     <!-- Form Errors -->
                     <div
                         v-if="
-                            addPriceForm.errors &&
-                            Object.keys(addPriceForm.errors).length > 0
+                            creatingPrice.errors &&
+                            Object.keys(creatingPrice.errors).length > 0
                         "
                         class="mb-6 rounded-lg bg-red-50 p-4 dark:bg-red-900/20"
                     >
@@ -915,13 +974,13 @@ const toggleCrop = (cropId: any) => {
                                 >Crop <span class="text-red-500">*</span></label
                             >
                             <select
-                                v-model="addPriceForm.crop_id"
+                                v-model="creatingPrice.produce_id"
                                 required
-                                :disabled="addPriceForm.processing"
+                                :disabled="creatingPrice.processing"
                                 :class="[
                                     'w-full rounded-lg border px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                    addPriceForm.errors.crop_id ||
-                                    !addPriceForm.crop_id
+                                    creatingPrice.errors?.produce_id ||
+                                    !creatingPrice.produce_id
                                         ? 'border-red-300 dark:border-red-500'
                                         : 'border-gray-300 dark:border-gray-600',
                                 ]"
@@ -937,13 +996,13 @@ const toggleCrop = (cropId: any) => {
                             </select>
                             <div
                                 v-if="
-                                    addPriceForm.errors.crop_id ||
-                                    !addPriceForm.crop_id
+                                    creatingPrice.errors?.produce_id ||
+                                    !creatingPrice.produce_id
                                 "
                                 class="mt-1 text-sm text-red-600 dark:text-red-400"
                             >
                                 {{
-                                    addPriceForm.errors.crop_id ||
+                                    creatingPrice.errors?.produce_id ||
                                     'Crop selection is required'
                                 }}
                             </div>
@@ -957,13 +1016,13 @@ const toggleCrop = (cropId: any) => {
                                 <span class="text-red-500">*</span></label
                             >
                             <select
-                                v-model="addPriceForm.market"
+                                v-model="creatingPrice.market"
                                 required
-                                :disabled="addPriceForm.processing"
+                                :disabled="creatingPrice.processing"
                                 :class="[
                                     'w-full rounded-lg border px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                    addPriceForm.errors.market ||
-                                    !addPriceForm.market.trim()
+                                    creatingPrice.errors?.market ||
+                                    !creatingPrice.market.trim()
                                         ? 'border-red-300 dark:border-red-500'
                                         : 'border-gray-300 dark:border-gray-600',
                                 ]"
@@ -981,13 +1040,13 @@ const toggleCrop = (cropId: any) => {
                             </select>
                             <div
                                 v-if="
-                                    addPriceForm.errors.market ||
-                                    !addPriceForm.market.trim()
+                                    creatingPrice.errors?.market ||
+                                    !creatingPrice.market.trim()
                                 "
                                 class="mt-1 text-sm text-red-600 dark:text-red-400"
                             >
                                 {{
-                                    addPriceForm.errors.market ||
+                                    creatingPrice.errors?.market ||
                                     'Market selection is required'
                                 }}
                             </div>
@@ -1005,20 +1064,16 @@ const toggleCrop = (cropId: any) => {
                                 >Distributor/Supplier</label
                             >
                             <select
-                                v-model="addPriceForm.buyers_suppliers_id"
-                                required
-                                :disabled="addPriceForm.processing"
+                                v-model="creatingPrice.buyers_suppliers_id"
+                                :disabled="creatingPrice.processing"
                                 :class="[
                                     'w-full rounded-lg border px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                    addPriceForm.errors.buyers_suppliers_id ||
-                                    !addPriceForm.buyers_suppliers_id
+                                    creatingPrice.errors?.buyers_suppliers_id
                                         ? 'border-red-300 dark:border-red-500'
                                         : 'border-gray-300 dark:border-gray-600',
                                 ]"
                             >
-                                <option value="" disabled>
-                                    Select a Seller
-                                </option>
+                                <option :value="null">Local Farmers</option>
                                 <option
                                     v-for="seller in suppliers"
                                     :key="seller.id"
@@ -1028,15 +1083,16 @@ const toggleCrop = (cropId: any) => {
                                 </option>
                             </select>
                             <div
-                                v-if="addPriceForm.errors.buyers_suppliers_id"
+                                v-if="creatingPrice.errors?.buyers_suppliers_id"
                                 class="mt-1 text-sm text-red-600 dark:text-red-400"
                             >
-                                {{ addPriceForm.errors.buyers_suppliers_id }}
+                                {{ creatingPrice.errors.buyers_suppliers_id }}
                             </div>
                             <p
                                 class="mt-1 text-xs text-gray-500 dark:text-gray-400"
                             >
-                                Leave empty for "Local Farmers"
+                                Leave empty or select "Local Farmers" for
+                                general market price
                             </p>
                         </div>
 
@@ -1057,17 +1113,17 @@ const toggleCrop = (cropId: any) => {
                                     >
                                 </div>
                                 <input
-                                    v-model="addPriceForm.price"
+                                    v-model="creatingPrice.price"
                                     type="number"
                                     min="0"
                                     step="0.01"
                                     placeholder="0.00"
                                     required
-                                    :disabled="addPriceForm.processing"
+                                    :disabled="creatingPrice.processing"
                                     :class="[
                                         'w-full rounded-lg border py-3 pr-4 pl-14 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                        addPriceForm.errors.price ||
-                                        !addPriceForm.price
+                                        creatingPrice.errors?.price ||
+                                        !creatingPrice.price
                                             ? 'border-red-300 dark:border-red-500'
                                             : 'border-gray-300 dark:border-gray-600',
                                     ]"
@@ -1075,13 +1131,13 @@ const toggleCrop = (cropId: any) => {
                             </div>
                             <div
                                 v-if="
-                                    addPriceForm.errors.price ||
-                                    !addPriceForm.price
+                                    creatingPrice.errors?.price ||
+                                    !creatingPrice.price
                                 "
                                 class="mt-1 text-sm text-red-600 dark:text-red-400"
                             >
                                 {{
-                                    addPriceForm.errors.price ||
+                                    creatingPrice.errors?.price ||
                                     'Price is required'
                                 }}
                             </div>
@@ -1099,21 +1155,21 @@ const toggleCrop = (cropId: any) => {
                                 >Date Recorded</label
                             >
                             <input
-                                v-model="addPriceForm.price_date"
+                                v-model="creatingPrice.price_date"
                                 type="datetime-local"
-                                :disabled="addPriceForm.processing"
+                                :disabled="creatingPrice.processing"
                                 :class="[
                                     'w-full rounded-lg border px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                    addPriceForm.errors.date_recorded
+                                    creatingPrice.errors?.price_date
                                         ? 'border-red-300 dark:border-red-500'
                                         : 'border-gray-300 dark:border-gray-600',
                                 ]"
                             />
                             <div
-                                v-if="addPriceForm.errors.date_recorded"
+                                v-if="creatingPrice.errors?.price_date"
                                 class="mt-1 text-sm text-red-600 dark:text-red-400"
                             >
-                                {{ addPriceForm.errors.date_recorded }}
+                                {{ creatingPrice.errors.price_date }}
                             </div>
                             <p
                                 class="mt-1 text-xs text-gray-500 dark:text-gray-400"
@@ -1129,22 +1185,22 @@ const toggleCrop = (cropId: any) => {
                                 >Additional Notes</label
                             >
                             <textarea
-                                v-model="addPriceForm.notes"
+                                v-model="creatingPrice.notes"
                                 rows="3"
                                 placeholder="Any additional information about this price record..."
-                                :disabled="addPriceForm.processing"
+                                :disabled="creatingPrice.processing"
                                 :class="[
                                     'w-full rounded-lg border px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                    addPriceForm.errors.notes
+                                    creatingPrice.errors?.notes
                                         ? 'border-red-300 dark:border-red-500'
                                         : 'border-gray-300 dark:border-gray-600',
                                 ]"
                             ></textarea>
                             <div
-                                v-if="addPriceForm.errors.notes"
+                                v-if="creatingPrice.errors?.notes"
                                 class="mt-1 text-sm text-red-600 dark:text-red-400"
                             >
-                                {{ addPriceForm.errors.notes }}
+                                {{ creatingPrice.errors.notes }}
                             </div>
                             <p
                                 class="mt-1 text-xs text-gray-500 dark:text-gray-400"
@@ -1164,7 +1220,7 @@ const toggleCrop = (cropId: any) => {
                         <!-- Cancel button -->
                         <button
                             @click="closeAddPriceModal"
-                            :disabled="addPriceForm.processing"
+                            :disabled="creatingPrice.processing"
                             class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
                         >
                             <svg
@@ -1187,11 +1243,11 @@ const toggleCrop = (cropId: any) => {
                         <button
                             @click="submitAddPriceForm"
                             :disabled="
-                                !isAddPriceFormValid || addPriceForm.processing
+                                !isAddPriceFormValid || creatingPrice.processing
                             "
                             class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            <template v-if="addPriceForm.processing">
+                            <template v-if="creatingPrice.processing">
                                 <div
                                     class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-t-transparent"
                                 ></div>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ProducePrice;
 use App\Http\Requests\StoreProducePriceRequest;
 use App\Http\Requests\UpdateProducePriceRequest;
+use App\Http\Resources\ProducePriceResource;
 
 class ProducePriceController extends Controller
 {
@@ -32,6 +33,8 @@ class ProducePriceController extends Controller
     public function store(StoreProducePriceRequest $request)
     {
         //
+        $price= ProducePrice::create($request->validated());
+        return new ProducePriceResource($price);
     }
 
     /**

@@ -62,6 +62,7 @@ Route::prefix('market-prices')->controller(ProducePriceController::class)->group
         ]);
     })->name('market-prices');
     Route::delete('/{producePrice}', 'destroy')->name('prices.destroy');
+    Route::post('', 'store')->name('prices.store');
 })->middleware(['auth', 'verified']);
 
 
