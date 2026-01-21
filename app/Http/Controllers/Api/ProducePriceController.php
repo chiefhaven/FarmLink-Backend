@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ProducePrice;
 use App\Http\Requests\StoreProducePriceRequest;
 use App\Http\Requests\UpdateProducePriceRequest;
+use App\Models\Produce;
+use Illuminate\Http\Request;
 
 class ProducePriceController extends Controller
 {
@@ -16,6 +18,14 @@ class ProducePriceController extends Controller
     {
         //
         return ProducePrice::with('distributor')->get();
+    }
+
+    public function indexJson()
+    {
+        $produce = Produce::with('Prices')->get();
+
+        // If the request expects JSON (API)
+        return response()->json($produce, 200);
     }
 
     /**
@@ -62,8 +72,8 @@ class ProducePriceController extends Controller
      * Remove the specified resource from storage.
      */
     public function destroy(ProducePrice $producePrice){
-          
-        
+
+
         if($producePrice->delete()){
             $producePrices=ProducePrice::all();
             return redirect()->route('market-prices',[

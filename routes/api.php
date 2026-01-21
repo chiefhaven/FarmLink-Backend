@@ -13,7 +13,6 @@ use App\Http\Controllers\BuyerSupplierController;
 use App\Http\Controllers\FinancialInstitutionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -26,7 +25,7 @@ Route::prefix('topics')->controller(TopicController::class)->group(function () {
     Route::get('/','index');
     Route::get('/{topic}','show');
     // Route::delete('{topic}',  'destroy');//for now
-   
+
 });
 
 Route::prefix('subtopics')->controller(SubTopicController::class)->group(function () {
@@ -52,11 +51,12 @@ Route::get('/produces',[ProduceController::class,'index']);
 // Route::resource('/',[ProduceController::class],'produceDash');
 
 
-Route::get('/market-prices', [ProduceController::class, 'index']);
+Route::get('/market-prices', [ProducePriceController::class, 'indexJson']);
 
 Route::get('/farming-activities', [FarmingActivityController::class, 'index']);
 
-Route::get('/expert-questions', [ExpertQuestionController::class, 'index']);
+Route::get('/expert-questions', [ExpertQuestionController::class, 'index'])
+    ->middleware('auth:sanctum');
 
 Route::post('/submit-expert-question', [ExpertQuestionController::class, 'store'])->middleware('auth:sanctum');
 

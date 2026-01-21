@@ -12,7 +12,7 @@ class ProducePrice extends Model
 
     protected $table = 'produce_prices';
 
-    protected $fillable = ['produce_id', 'market', 'price', 'price_date'];
+    protected $fillable = ['produce_id', 'market', 'price', 'price_date', 'distributor_id'];
 
     public function produce()
     {

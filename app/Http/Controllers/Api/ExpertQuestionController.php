@@ -6,17 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Models\ExpertQuestion;
 use App\Http\Requests\StoreExpertQuestionRequest;
 use App\Http\Requests\UpdateExpertQuestionRequest;
-use Auth;
-use GuzzleHttp\Psr7\Request;
+use Illuminate\Http\Request;
 
 class ExpertQuestionController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json(ExpertQuestion::latest()->get());
+        $user = $request->user();
+
+        $questions = ExpertQuestion::where('user_id', $user->id)
+        ->orWhere('public', true)
+        ->latest()
+        ->get();
+
+        return response()->json( $questions, 200);
     }
 
     /**
@@ -30,43 +36,27 @@ class ExpertQuestionController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreExpertQuestionRequest $request, Request $httpRequest)
+    public function store(StoreExpertQuestionRequest $request)
     {
-        // Determine the user: guard for API or default web guard
-        $user = Auth::guard('api')->check()
-            ? Auth::guard('api')->user()
-            : Auth::user();
 
-        if (!$user) {
-            if ($httpRequest->expectsJson()) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Unauthorized.'
-                ], 401);
-            }
-            return redirect()->back()->with('error', 'You must be logged in to submit a question.');
-        }
+        // Authenticated user (Sanctum)
+        $user = $request->user();
 
-        // Create the expert question
+        // Create expert question
         $question = ExpertQuestion::create([
-            'user_id' => $user->id,
-            'title' => $request->title,
+            'user_id'  => $user->id,
+            'title'    => $request->title,
             'question' => $request->question,
             'category' => $request->category,
         ]);
 
-        // Return JSON for API requests
-        if ($httpRequest->expectsJson()) {
-            return response()->json([
-                'status' => 'success',
-                'message' => 'Your question has been submitted successfully!',
-                'data' => $question
-            ], 201);
-        }
-
-        // Redirect back for web requests
-        return redirect()->back()->with('success', 'Your question has been submitted successfully!');
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Your question has been submitted successfully!',
+            'data'    => $question,
+        ], 201);
     }
+
 
     /**
      * Display the specified resource.
