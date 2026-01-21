@@ -39,7 +39,7 @@ const creatingPrice = ref<{
     produce_id: number | null;
     market: string;
     buyers_suppliers_id: number | null;
-    price: number | string;
+    price: number;
     notes: string;
     price_date: string;
     is_active: boolean;
@@ -51,7 +51,7 @@ const creatingPrice = ref<{
     produce_id: null,
     market: '',
     buyers_suppliers_id: null,
-    price: '',
+    price: 0.0,
     notes: '',
     price_date: '',
     is_active: true,
@@ -141,11 +141,10 @@ const submitAddPriceForm = async () => {
             produce_id: creatingPrice.value.produce_id,
             market: creatingPrice.value.market,
             buyers_suppliers_id: creatingPrice.value.buyers_suppliers_id,
-            price: parseFloat(creatingPrice.value.price),
+            price: parseFloat(creatingPrice.value.price.toString()),
             notes: creatingPrice.value.notes,
             price_date:
                 creatingPrice.value.price_date || new Date().toISOString(),
-            is_active: creatingPrice.value.is_active,
         };
 
         console.log('Submitting add price form with data:', priceData);
