@@ -54,7 +54,7 @@ const fetchMarketPrices = async () => {
         }
         // console.log('Market Prices:', marketPrices.value);
     } catch (error: any) {
-        error.value = error;
+        // error.value = error;
         console.error('Error fetching market prices:', error);
     } finally {
         loadingMetrics.value = false;
@@ -204,6 +204,202 @@ onMounted(() => {
                 >
                     Try Again
                 </button>
+            </div>
+
+            <!-- Buyers-Suppliers List -->
+            <div
+                v-else-if="loading === false"
+                class="flex-1 rounded-xl border border-sidebar-border/70 bg-white dark:border-sidebar-border dark:bg-gray-800"
+            >
+                <div class="p-6">
+                    <!-- Buyers Suppliers List -->
+                    <div class="space-y-4">
+                        <!-- empty state -->
+                        <div
+                            v-if="buyersSuppliers.length === 0"
+                            class="rounded-lg border-2 border-dashed border-gray-300 p-8 text-center dark:border-gray-600"
+                        >
+                            <svg
+                                class="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="1.5"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                                />
+                            </svg>
+                            <h3
+                                class="mt-2 text-sm font-medium text-gray-900 dark:text-white"
+                            >
+                                No buyers-suppliers yet.
+                            </h3>
+                            <p
+                                class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+                            >
+                                Get started by creating your first buyer
+                                supplier.
+                            </p>
+                            <div class="mt-6">
+                                <button
+                                    @click="() => {}"
+                                    class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                                >
+                                    <svg
+                                        class="mr-1.5 -ml-0.5 h-5 w-5"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M12 4v16m8-8H4"
+                                        />
+                                    </svg>
+                                    New Buyer-Supplier
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Categories Cards -->
+                        <div
+                            v-for="(buyer_supplier, index) in buyersSuppliers"
+                            :key="buyer_supplier.id"
+                            class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
+                        >
+                            <!-- Category Header -->
+                            <div class="cursor-pointer p-5" @click="() => {}">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <div class="flex items-center gap-3">
+                                            <!-- Count -->
+                                            <span
+                                                class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600 dark:bg-blue-900/30 dark:text-blue-400"
+                                            >
+                                                {{ index + 1 }}
+                                            </span>
+                                            <div>
+                                                <h3
+                                                    class="text-lg font-semibold text-gray-900 dark:text-white"
+                                                >
+                                                    {{ buyer_supplier.name }}
+                                                </h3>
+                                                <p
+                                                    class="mt-1 text-sm text-gray-600 dark:text-gray-400"
+                                                >
+                                                    {{
+                                                        buyer_supplier.description
+                                                    }}
+                                                </p>
+                                                <div
+                                                    class="mt-2 flex flex-wrap items-center gap-3 text-sm text-gray-500 dark:text-gray-400"
+                                                >
+                                                    <span
+                                                        class="inline-flex items-center gap-1"
+                                                    >
+                                                        <svg
+                                                            class="h-4 w-4"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            viewBox="0 0 24 24"
+                                                        >
+                                                            <path
+                                                                stroke-linecap="round"
+                                                                stroke-linejoin="round"
+                                                                stroke-width="2"
+                                                                d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
+                                                            />
+                                                        </svg>
+                                                        {{
+                                                            buyer_supplier
+                                                                .produce_prices
+                                                                ?.length || 0
+                                                        }}
+                                                        <!-- grammar -->
+                                                        {{
+                                                            buyer_supplier
+                                                                .produce_prices
+                                                                .length == 1
+                                                                ? 'market place listing'
+                                                                : 'market place listings'
+                                                        }}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- main category actions -->
+                                    <div class="ml-4 flex items-center gap-2">
+                                        <!-- edit category action button -->
+                                        <button
+                                            @click.stop="() => {}"
+                                            class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-blue-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-blue-400"
+                                            title="Edit Buyer/Supplier"
+                                        >
+                                            <svg
+                                                class="h-5 w-5"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                                />
+                                            </svg>
+                                        </button>
+                                        <!-- delete buyers suppliers action button -->
+                                        <button
+                                            @click.stop="() => {}"
+                                            class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-red-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-red-400"
+                                            title="Delete Buyer/Supplier"
+                                        >
+                                            <svg
+                                                class="h-5 w-5"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                                />
+                                            </svg>
+                                        </button>
+                                        <!-- collapse and expand produce_prices -->
+                                        <button
+                                            class="rounded-lg p-2 text-gray-500 transition-transform duration-200 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700"
+                                            :class="'rotate-180'"
+                                        >
+                                            <svg
+                                                class="h-5 w-5"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M19 9l-7 7-7-7"
+                                                />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </AppLayout>
