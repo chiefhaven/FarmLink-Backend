@@ -24,18 +24,23 @@ const breadcrumbs: BreadcrumbItem[] = [
 //reactive states
 const buyersSuppliers = ref([]);
 const marketPrices = ref(0);
+const error = ref<string | null>(null);
 
 //loaders
 const loadingMetrics = ref(false);
+const loading = ref(false);
 
 // fetch all buyers-suppliers
 const fetchBuyersSuppliers = async () => {
     try {
         loadingMetrics.value = true; //Note this gets reset to false in fetchMarketPrices finally block
+        loading.value = true;
         const { data } = await axios.get('/buyers-suppliers/all');
         buyersSuppliers.value = data;
         // console.log('Buyers-Suppliers:', buyersSuppliers.value);
+        loading.value = false; //reset the Main loader
     } catch (error: any) {
+        error.value = error.message;
         console.error('Error fetching buyers-suppliers:', error);
     }
 };
@@ -49,6 +54,7 @@ const fetchMarketPrices = async () => {
         }
         // console.log('Market Prices:', marketPrices.value);
     } catch (error: any) {
+        error.value = error;
         console.error('Error fetching market prices:', error);
     } finally {
         loadingMetrics.value = false;
@@ -83,14 +89,18 @@ onMounted(() => {
                 </div>
 
                 <!-- Stats Overview -->
+                <!-- Loading State -->
                 <div
                     v-if="loadingMetrics"
                     class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3"
                 >
                     <div class="rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
                         <div
-                            class="text-sm font-medium text-blue-600 dark:text-blue-400"
+                            class="flex items-center gap-2 text-sm font-medium text-blue-600 dark:text-blue-400"
                         >
+                            <span
+                                class="inline-block h-4 w-4 animate-spin rounded-full border-4 border-solid border-white/80 border-r-transparent"
+                            ></span>
                             Loading quick stats ...
                         </div>
                     </div>
@@ -147,6 +157,53 @@ onMounted(() => {
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Loading State -->
+            <div
+                v-if="loading"
+                class="rounded-xl border border-sidebar-border/70 bg-white p-8 text-center dark:border-sidebar-border dark:bg-gray-800"
+            >
+                <div
+                    class="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent"
+                ></div>
+                <p class="mt-4 text-gray-600 dark:text-gray-300">
+                    Loading buyers-suppliers...
+                </p>
+            </div>
+
+            <!-- Error State -->
+            <div
+                v-if="error"
+                class="rounded-xl border border-red-200 bg-red-50 p-6 dark:border-red-800 dark:bg-red-900/20"
+            >
+                <div class="flex items-center">
+                    <svg
+                        class="h-5 w-5 text-red-400"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                    >
+                        <path
+                            fill-rule="evenodd"
+                            d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                            clip-rule="evenodd"
+                        />
+                    </svg>
+                    <h3
+                        class="ml-3 text-sm font-medium text-red-800 dark:text-red-300"
+                    >
+                        Error loading buyers-suppliers data
+                    </h3>
+                </div>
+                <p class="mt-2 text-sm text-red-700 dark:text-red-400">
+                    {{ error }}
+                </p>
+                <button
+                    @click="onMounted()"
+                    class="mt-4 inline-flex items-center rounded-md bg-red-100 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-200 dark:bg-red-800/30 dark:text-red-300 dark:hover:bg-red-800/50"
+                >
+                    Try Again
+                </button>
             </div>
         </div>
     </AppLayout>
