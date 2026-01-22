@@ -665,7 +665,8 @@ const openPriceModal = (crop: Crop) => {
                                             {{
                                                 getLatestPrice(
                                                     selectedCrop.prices,
-                                                )!.distributor?.selling_as ||
+                                                )!.buyers_suppliers_id
+                                                    ?.selling_as ||
                                                 'Unkown Distributor'
                                             }}
                                         </div>
@@ -917,9 +918,10 @@ const openPriceModal = (crop: Crop) => {
                                             <span
                                                 class="text-sm text-gray-400"
                                                 >{{
-                                                    price.distributor
+                                                    price.buyers_suppliers_id
                                                         ?.selling_as ||
-                                                    price.distributor?.name ||
+                                                    price.buyers_suppliers_id
+                                                        ?.name ||
                                                     'Unknown Distributor'
                                                 }}</span
                                             >

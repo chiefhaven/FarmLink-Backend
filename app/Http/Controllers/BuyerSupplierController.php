@@ -97,6 +97,7 @@ class BuyerSupplierController extends Controller
 
     //Gather info for dropdowns
     public function getBuyerSuppliersByType($type){
+        //Consider adding those whose type are 'both'
         $allSuppliers = BuyerSupplier::where('type',$type)->pluck('id','name')->map(function($key,$item){
             return ['id'=>$key,'name'=>$item];
         })->values();

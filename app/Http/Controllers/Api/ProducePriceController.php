@@ -42,7 +42,7 @@ class ProducePriceController extends Controller
      */
     public function show(ProducePrice $producePrice)
     {
-        //
+        return new ProducePriceResource($producePrice);
     }
 
     /**
@@ -59,6 +59,8 @@ class ProducePriceController extends Controller
     public function update(UpdateProducePriceRequest $request, ProducePrice $producePrice)
     {
         //
+         $producePrice->update($request->validated());
+        return new ProducePriceResource($producePrice);
     }
 
     /**
