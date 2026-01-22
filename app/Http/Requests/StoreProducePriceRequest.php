@@ -11,6 +11,9 @@ class StoreProducePriceRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        if($this->user()){
+            return true;
+        }
         return false;
     }
 
@@ -22,7 +25,14 @@ class StoreProducePriceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            //rules for creating a new resource
+            'produce_id'=>'required',
+            'buyers_suppliers_id'=>'required|numeric',
+            'market'=>'required|string|max:255',
+            'price'=>'required',
+            'price_date'=>'required|date',
+            'created_at'=>'required|nullable|date',
+            'updated_at'=>'required|nullable|date',
         ];
     }
 }
