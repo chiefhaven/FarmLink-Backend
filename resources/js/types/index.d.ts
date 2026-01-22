@@ -47,7 +47,8 @@ export interface Price extends Array<any> {
     date?: string;
     region?: string;
     updated_at?: string;
-    distributor?: Array;
+    buyers_suppliers?: Array;
+    buyers_suppliers_id?: number;
 }
 
 export interface Crop extends Array<any> {
