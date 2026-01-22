@@ -31,10 +31,10 @@ const loadingMetrics = ref(false);
 // fetch all buyers-suppliers
 const fetchBuyersSuppliers = async () => {
     try {
-        loadingMetrics.value = true;
+        loadingMetrics.value = true; //Note this gets reset to false in fetchMarketPrices finally block
         const { data } = await axios.get('/buyers-suppliers/all');
         buyersSuppliers.value = data;
-        console.log('Buyers-Suppliers:', buyersSuppliers.value);
+        // console.log('Buyers-Suppliers:', buyersSuppliers.value);
     } catch (error: any) {
         console.error('Error fetching buyers-suppliers:', error);
     }
@@ -56,6 +56,7 @@ const fetchMarketPrices = async () => {
 };
 
 onMounted(() => {
+    //keep the order inOrder to show loading state correctly
     fetchBuyersSuppliers();
     fetchMarketPrices();
 });
