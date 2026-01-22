@@ -7,14 +7,22 @@ import PlaceholderPattern from '../../../components/PlaceholderPattern.vue';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Buyers',
+        title: 'FarmLink Admin',
+        href: dashboard().url,
+    },
+    {
+        title: 'Users',
+        href: dashboard().url,
+    },
+    {
+        title: 'Buyers-Suppliers',
         href: dashboard().url,
     },
 ];
 </script>
 
 <template>
-    <Head title="Buyers" />
+    <Head title="Buyers_Suppliers" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div
