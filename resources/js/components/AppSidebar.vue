@@ -60,7 +60,7 @@ const mainNavItems: NavItem[] = [
         children: [
             {
                 title: 'Buyers-Suppliers',
-                href: '/buyers',
+                href: '/buyers-suppliers',
             },
             {
                 title: 'Experts',

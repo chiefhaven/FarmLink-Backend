@@ -7,9 +7,15 @@ use App\Http\Requests\StoreBuyerSupplierRequest;
 use App\Http\Requests\UpdateBuyerSupplierRequest;
 use Illuminate\Http\Request;
 use Log;
+use Inertia\Inertia;
+
 
 class BuyerSupplierController extends Controller
 {
+    // for rendering the page
+    public function render(Request $request){
+        return Inertia::render('users/buyers/Buyers');
+    }
     /**
      * Display a listing of the resource.
      */
@@ -105,5 +111,11 @@ class BuyerSupplierController extends Controller
         return response()->json(
             $allSuppliers
         );
+    }
+
+    //Get all buyerSuppliers for admin dash management
+    public function getAllBuyerSuppliers(){
+        $allBuyerSuppliers = BuyerSupplier::with('producePrices')->get();  
+        return $allBuyerSuppliers;
     }
 }
