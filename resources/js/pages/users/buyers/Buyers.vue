@@ -6,6 +6,8 @@ import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import { onMounted, ref } from 'vue';
 
+import { formatDate } from '@/lib/functions';
+
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'FarmLink Admin',
@@ -275,13 +277,13 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <!-- Categories Cards -->
+                        <!-- Buyers_Suppliers Cards -->
                         <div
                             v-for="(buyer_supplier, index) in buyersSuppliers"
                             :key="buyer_supplier.id"
                             class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
                         >
-                            <!-- Category Header -->
+                            <!-- Buyers_Suppliers Header -->
                             <div class="cursor-pointer p-5" @click="() => {}">
                                 <div class="flex items-start justify-between">
                                     <div class="flex-1">
@@ -402,6 +404,176 @@ onMounted(() => {
                                                     d="M19 9l-7 7-7-7"
                                                 />
                                             </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Market Price Content -->
+                            <div
+                                v-if="
+                                    prices?.filter((price: Price) => {
+                                        return (
+                                            price.buyers_suppliers_id ===
+                                            buyer_supplier.id
+                                        );
+                                    })
+                                "
+                                class="border-t border-gray-100 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50"
+                            >
+                                <div class="p-5">
+                                    <div
+                                        class="mb-4 flex items-center justify-between"
+                                    >
+                                        <h4
+                                            class="text-sm font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                                        >
+                                            Market Prices
+                                        </h4>
+                                        <!-- add a market place listing inside a buyer_supplier -->
+                                        <button
+                                            @click="() => {}"
+                                            class="inline-flex items-center gap-1 rounded-md bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50"
+                                        >
+                                            <svg
+                                                class="h-4 w-4"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M12 4v16m8-8H4"
+                                                />
+                                            </svg>
+                                            Add Market Price Record
+                                        </button>
+                                    </div>
+
+                                    <div v-if="true" class="space-y-2">
+                                        <div
+                                            v-for="(price, subIndex) in prices"
+                                            :key="price.id"
+                                            class="group flex items-center justify-between rounded-md border border-gray-200 bg-white p-3 hover:border-blue-200 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-800"
+                                        >
+                                            <div
+                                                class="flex items-center gap-3"
+                                            >
+                                                <span
+                                                    class="text-sm font-medium text-gray-500 dark:text-gray-400"
+                                                    >{{ subIndex + 1 }}.</span
+                                                >
+                                                <div>
+                                                    <h5
+                                                        class="font-medium text-gray-900 dark:text-white"
+                                                    >
+                                                        {{ price.market }}
+                                                    </h5>
+                                                    <div
+                                                        class="mt-1 flex flex-wrap gap-2 text-xs text-gray-500 dark:text-gray-400"
+                                                    >
+                                                        <span
+                                                            class="rounded bg-blue-100 px-2 py-0.5 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+                                                        >
+                                                            Price:
+                                                            {{ price.price }}
+                                                        </span>
+                                                        <span
+                                                            class="rounded bg-gray-100 px-2 py-0.5 dark:bg-gray-700"
+                                                            >Created:
+                                                            {{
+                                                                formatDate(
+                                                                    price.created_at,
+                                                                )
+                                                            }}</span
+                                                        >
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Market Prices actions -->
+                                            <div
+                                                class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+                                            >
+                                                <!-- view and edit market prices -->
+                                                <button
+                                                    @click.stop="() => {}"
+                                                    class="rounded-md p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-500 dark:hover:bg-blue-900/30 dark:hover:text-blue-400"
+                                                    title="View/Edit produce"
+                                                >
+                                                    <svg
+                                                        class="h-4 w-4"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        viewBox="0 0 24 24"
+                                                    >
+                                                        <path
+                                                            stroke-linecap="round"
+                                                            stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                                        />
+                                                        <path
+                                                            stroke-linecap="round"
+                                                            stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                                                        />
+                                                    </svg>
+                                                </button>
+                                                <!-- delete produce -->
+                                                <button
+                                                    @click.stop="() => {}"
+                                                    class="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:text-gray-500 dark:hover:bg-red-900/30 dark:hover:text-red-400"
+                                                    title="Delete produce"
+                                                >
+                                                    <svg
+                                                        class="h-4 w-4"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        viewBox="0 0 24 24"
+                                                    >
+                                                        <path
+                                                            stroke-linecap="round"
+                                                            stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                                        />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div
+                                        v-else
+                                        class="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center dark:border-gray-600"
+                                    >
+                                        <svg
+                                            class="mx-auto h-10 w-10 text-gray-400 dark:text-gray-500"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="1.5"
+                                                d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
+                                            />
+                                        </svg>
+                                        <p
+                                            class="mt-2 text-sm text-gray-500 dark:text-gray-400"
+                                        >
+                                            No Market Price Listings created yet
+                                        </p>
+                                        <button
+                                            @click="() => {}"
+                                            class="mt-3 inline-flex items-center rounded-md bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50"
+                                        >
+                                            Create first market price listing
                                         </button>
                                     </div>
                                 </div>
