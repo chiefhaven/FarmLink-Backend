@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
-import { type BreadcrumbItem } from '@/types';
+import { Price, type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import { onMounted, ref } from 'vue';
@@ -23,8 +23,9 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 //reactive states
 const buyersSuppliers = ref([]);
-const marketPrices = ref(0);
+const marketPricesCount = ref(0);
 const error = ref<string | null>(null);
+const prices = ref<Price[] | null>(null);
 
 //loaders
 const loadingMetrics = ref(false);
@@ -50,9 +51,9 @@ const fetchMarketPrices = async () => {
     try {
         const { data, status } = await axios.get('/api/market-prices/all');
         if (status === 200) {
-            marketPrices.value = data;
+            marketPricesCount.value = data;
         }
-        // console.log('Market Prices:', marketPrices.value);
+        console.log('Market Prices:', marketPricesCount.value);
     } catch (error: any) {
         // error.value = error;
         console.error('Error fetching market prices:', error);
@@ -61,10 +62,21 @@ const fetchMarketPrices = async () => {
     }
 };
 
+const fetchPrices = async () => {
+    try {
+        const { data } = await axios.get('/api/market-prices');
+        prices.value = data;
+        console.log('Prices Details:', prices.value);
+    } catch (error: any) {
+        console.error('Error fetching prices details:', error);
+    }
+};
+
 onMounted(() => {
     //keep the order inOrder to show loading state correctly
     fetchBuyersSuppliers();
     fetchMarketPrices();
+    fetchPrices();
 });
 </script>
 
@@ -133,7 +145,7 @@ onMounted(() => {
                         <div
                             class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
                         >
-                            {{ marketPrices }}
+                            {{ marketPricesCount }}
                         </div>
                     </div>
                     <div
