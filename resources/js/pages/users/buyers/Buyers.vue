@@ -23,7 +23,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 //reactive states
 const buyersSuppliers = ref([]);
-const marketPricesCount = ref(0);
+const marketPricesCount = ref<number | undefined>(0);
 const error = ref<string | null>(null);
 const prices = ref<Price[] | null>(null);
 
@@ -46,36 +46,33 @@ const fetchBuyersSuppliers = async () => {
     }
 };
 //fetch marketPrices
-const fetchMarketPrices = async () => {
-    //returns a count as data and status only
-    try {
-        const { data, status } = await axios.get('/api/market-prices/all');
-        if (status === 200) {
-            marketPricesCount.value = data;
-        }
-        console.log('Market Prices:', marketPricesCount.value);
-    } catch (error: any) {
-        // error.value = error;
-        console.error('Error fetching market prices:', error);
-    } finally {
-        loadingMetrics.value = false;
-    }
-};
 
 const fetchPrices = async () => {
     try {
         const { data } = await axios.get('/api/market-prices');
-        prices.value = data;
+        prices.value = data.reduce(
+            (acc: Price[], curr: Price & { prices: string[] }) => {
+                const exists = acc.find((price) => price.id === curr.id);
+                if (!exists) {
+                    acc.push(curr.prices);
+                }
+                return acc;
+            },
+            [],
+        )[0];
+        marketPricesCount.value = prices.value?.length;
         console.log('Prices Details:', prices.value);
     } catch (error: any) {
         console.error('Error fetching prices details:', error);
+    } finally {
+        loadingMetrics.value = false;
     }
 };
 
 onMounted(() => {
     //keep the order inOrder to show loading state correctly
     fetchBuyersSuppliers();
-    fetchMarketPrices();
+    // fetchMarketPrices();
     fetchPrices();
 });
 </script>
