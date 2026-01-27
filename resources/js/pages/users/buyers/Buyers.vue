@@ -191,24 +191,6 @@ const getCurrentLocation = () => {
     );
 };
 
-// Optional: Reverse geocode to get location name
-const reverseGeocode = async (lat: number, lng: number) => {
-    try {
-        // You can use a geocoding service like OpenStreetMap Nominatim
-        // Example: https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}
-        const response = await axios.get(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
-        );
-
-        if (response.data && response.data.display_name) {
-            newBuyerSupplier.location = response.data.display_name;
-        }
-    } catch (error) {
-        console.warn('Reverse geocoding failed:', error);
-        // Don't show error to user - coordinates are the important part
-    }
-};
-
 // Open modal function
 const openAddBuyerSupplierModal = () => {
     showAddBuyerSupplierModal.value = true;
