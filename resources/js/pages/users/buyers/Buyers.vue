@@ -864,6 +864,7 @@ onMounted(() => {
     </AppLayout>
 
     <!-- Add Buyer-Supplier Modal -->
+    <!-- Consider company email and a description field? -->
     <div
         v-if="showAddBuyerSupplierModal"
         class="fixed inset-0 z-50 overflow-y-auto"
