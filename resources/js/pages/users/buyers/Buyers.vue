@@ -453,7 +453,10 @@ onMounted(() => {
                                     </div>
 
                                     <div
-                                        v-if="buyer_supplier.produce_prices"
+                                        v-if="
+                                            buyer_supplier.produce_prices
+                                                .length > 0
+                                        "
                                         class="space-y-2"
                                     >
                                         <div
