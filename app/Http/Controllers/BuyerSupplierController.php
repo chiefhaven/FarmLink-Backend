@@ -69,6 +69,15 @@ class BuyerSupplierController extends Controller
         $buyerSupplier->save();
     }
 
+    public function storeWeb(StoreBuyerSupplierRequest $request)
+    {
+        $buyer_supplier = BuyerSupplier::create($request->validated());
+
+
+        return redirect()->route('buyers-suppliers.index')
+            ->with('success', 'Buyer/Supplier created successfully.');
+    }
+
     /**
      * Display the specified resource.
      */

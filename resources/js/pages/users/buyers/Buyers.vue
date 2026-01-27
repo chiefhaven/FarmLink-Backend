@@ -51,7 +51,7 @@ const fetchBuyersSuppliers = async () => {
         loading.value = true;
         const { data } = await axios.get('/buyers-suppliers/all');
         buyersSuppliers.value = data;
-        console.log('Buyers-Suppliers:', buyersSuppliers.value);
+        // console.log('Buyers-Suppliers:', buyersSuppliers.value);use this line for debugging
         loading.value = false; //reset the Main loader
     } catch (error: any) {
         error.value = error.message;
@@ -83,20 +83,22 @@ const fetchPrices = async () => {
     }
 };
 
-// MODALS
 // Modal state
 const showAddBuyerSupplierModal = ref(false);
 const isCreatingBuyerSupplier = ref(false);
+const isGettingLocation = ref(false);
 const buyerSupplierError = ref('');
 
-// Buyer-Supplier form data
+// Buyer-Supplier form data with coordinates
 const newBuyerSupplier = reactive({
-    type: '', // 'buyer' or 'supplier'
+    type: '', // 'buyer', 'supplier', or 'both'
     name: '',
     description: '',
     email: '',
     phone: '',
-    location: '',
+    location: '', // Text location/address
+    latitude: null as number | null,
+    longitude: null as number | null,
     is_active: true,
 });
 
@@ -104,10 +106,108 @@ const newBuyerSupplier = reactive({
 const isBuyerSupplierFormValid = computed(() => {
     return (
         newBuyerSupplier.type.trim() &&
+        ['buyer', 'supplier', 'both'].includes(newBuyerSupplier.type) &&
         newBuyerSupplier.name.trim() &&
         newBuyerSupplier.description.trim()
     );
 });
+
+// Validate coordinates if provided
+const hasValidCoordinates = computed(() => {
+    if (
+        newBuyerSupplier.latitude === null &&
+        newBuyerSupplier.longitude === null
+    ) {
+        return true; // Both null is okay (optional)
+    }
+
+    const lat = newBuyerSupplier.latitude;
+    const lng = newBuyerSupplier.longitude;
+
+    // If one is provided, both must be provided
+    if ((lat !== null && lng === null) || (lat === null && lng !== null)) {
+        return false;
+    }
+
+    // Validate ranges
+    if (lat !== null && (lat < -90 || lat > 90)) {
+        return false;
+    }
+
+    if (lng !== null && (lng < -180 || lng > 180)) {
+        return false;
+    }
+
+    return true;
+});
+
+// Get current location using browser geolocation
+const getCurrentLocation = () => {
+    if (!navigator.geolocation) {
+        buyerSupplierError.value =
+            'Geolocation is not supported by your browser';
+        return;
+    }
+
+    isGettingLocation.value = true;
+    buyerSupplierError.value = '';
+
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            newBuyerSupplier.latitude = parseFloat(
+                position.coords.latitude.toFixed(6),
+            );
+            newBuyerSupplier.longitude = parseFloat(
+                position.coords.longitude.toFixed(6),
+            );
+            isGettingLocation.value = false;
+
+            // Optionally reverse geocode to get location name
+            // reverseGeocode(position.coords.latitude, position.coords.longitude)
+        },
+        (error) => {
+            isGettingLocation.value = false;
+            switch (error.code) {
+                case error.PERMISSION_DENIED:
+                    buyerSupplierError.value =
+                        'Location access denied. Please enable location services.';
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    buyerSupplierError.value =
+                        'Location information is unavailable.';
+                    break;
+                case error.TIMEOUT:
+                    buyerSupplierError.value = 'Location request timed out.';
+                    break;
+                default:
+                    buyerSupplierError.value = 'Unable to get your location.';
+            }
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0,
+        },
+    );
+};
+
+// Optional: Reverse geocode to get location name
+const reverseGeocode = async (lat: number, lng: number) => {
+    try {
+        // You can use a geocoding service like OpenStreetMap Nominatim
+        // Example: https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}
+        const response = await axios.get(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
+        );
+
+        if (response.data && response.data.display_name) {
+            newBuyerSupplier.location = response.data.display_name;
+        }
+    } catch (error) {
+        console.warn('Reverse geocoding failed:', error);
+        // Don't show error to user - coordinates are the important part
+    }
+};
 
 // Open modal function
 const openAddBuyerSupplierModal = () => {
@@ -132,12 +232,45 @@ const resetBuyerSupplierForm = () => {
     newBuyerSupplier.email = '';
     newBuyerSupplier.phone = '';
     newBuyerSupplier.location = '';
+    newBuyerSupplier.latitude = null;
+    newBuyerSupplier.longitude = null;
     newBuyerSupplier.is_active = true;
+};
+
+// Get type display label
+const getTypeLabel = (type: string) => {
+    const labels: Record<string, string> = {
+        buyer: 'Buyer',
+        supplier: 'Supplier',
+        both: 'Both (Buyer & Supplier)',
+    };
+    return labels[type] || type;
+};
+
+// Get type badge class
+const getTypeBadgeClass = (type: string) => {
+    const classes: Record<string, string> = {
+        buyer: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
+        supplier:
+            'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+        both: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400',
+    };
+    return (
+        classes[type] ||
+        'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
+    );
 };
 
 // Create buyer-supplier function
 const createBuyerSupplier = async () => {
     if (!isBuyerSupplierFormValid.value) return;
+
+    // Validate coordinates
+    if (!hasValidCoordinates.value) {
+        buyerSupplierError.value =
+            'Please provide valid coordinates or leave both fields empty';
+        return;
+    }
 
     isCreatingBuyerSupplier.value = true;
     buyerSupplierError.value = '';
@@ -149,9 +282,13 @@ const createBuyerSupplier = async () => {
             name: newBuyerSupplier.name.trim(),
             description: newBuyerSupplier.description.trim(),
             email: newBuyerSupplier.email.trim() || null,
-            phone: newBuyerSupplier.phone.trim() || null,
-            location: newBuyerSupplier.location.trim() || null,
+            contact: newBuyerSupplier.phone.trim() || null,
+            address: newBuyerSupplier.location.trim() || null,
+            latitude: newBuyerSupplier.latitude,
+            longitude: newBuyerSupplier.longitude,
             is_active: newBuyerSupplier.is_active,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
         };
 
         console.log('Creating buyer-supplier:', buyerSupplierData);
@@ -162,7 +299,7 @@ const createBuyerSupplier = async () => {
 
         if (data.success || data.data) {
             // Add to local array if needed
-            // buyersSuppliers.value.push(data.data)
+            buyersSuppliers.value.push(data.data);
 
             // Or reload the page to get fresh data
             // window.location.reload()
@@ -185,10 +322,10 @@ const createBuyerSupplier = async () => {
             'Failed to create buyer-supplier';
     } finally {
         isCreatingBuyerSupplier.value = false;
+        showAddBuyerSupplierModal.value = false;
     }
 };
 
-// Add this to your main component script
 const addNewBuyerSupplier = () => {
     openAddBuyerSupplierModal();
 };
@@ -829,9 +966,14 @@ onMounted(() => {
                                 Type
                                 <span class="text-red-500">*</span>
                             </label>
-                            <div class="grid grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                <!-- Buyer Option -->
                                 <label
                                     class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 p-4 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                                    :class="{
+                                        'border-blue-300 bg-blue-50 dark:border-blue-600 dark:bg-blue-900/20':
+                                            newBuyerSupplier.type === 'buyer',
+                                    }"
                                 >
                                     <input
                                         type="radio"
@@ -866,13 +1008,20 @@ onMounted(() => {
                                             <p
                                                 class="text-xs text-gray-500 dark:text-gray-400"
                                             >
-                                                Purchases produce from suppliers
+                                                Purchases produce
                                             </p>
                                         </div>
                                     </div>
                                 </label>
+
+                                <!-- Supplier Option -->
                                 <label
                                     class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 p-4 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                                    :class="{
+                                        'border-green-300 bg-green-50 dark:border-green-600 dark:bg-green-900/20':
+                                            newBuyerSupplier.type ===
+                                            'supplier',
+                                    }"
                                 >
                                     <input
                                         type="radio"
@@ -907,7 +1056,54 @@ onMounted(() => {
                                             <p
                                                 class="text-xs text-gray-500 dark:text-gray-400"
                                             >
-                                                Sells produce to buyers
+                                                Sells produce
+                                            </p>
+                                        </div>
+                                    </div>
+                                </label>
+
+                                <!-- Both Option -->
+                                <label
+                                    class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 p-4 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                                    :class="{
+                                        'border-purple-300 bg-purple-50 dark:border-purple-600 dark:bg-purple-900/20':
+                                            newBuyerSupplier.type === 'both',
+                                    }"
+                                >
+                                    <input
+                                        type="radio"
+                                        v-model="newBuyerSupplier.type"
+                                        value="both"
+                                        class="h-4 w-4 border-gray-300 text-purple-600 focus:ring-2 focus:ring-purple-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-purple-500"
+                                        :disabled="isCreatingBuyerSupplier"
+                                    />
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="rounded-full bg-purple-100 p-2 dark:bg-purple-900/30"
+                                        >
+                                            <svg
+                                                class="h-5 w-5 text-purple-600 dark:text-purple-400"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
+                                                />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <span
+                                                class="font-medium text-gray-900 dark:text-white"
+                                                >Both</span
+                                            >
+                                            <p
+                                                class="text-xs text-gray-500 dark:text-gray-400"
+                                            >
+                                                Buys & sells produce
                                             </p>
                                         </div>
                                     </div>
@@ -919,6 +1115,12 @@ onMounted(() => {
                             >
                                 Type is required
                             </div>
+                            <p
+                                class="mt-2 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Select the role this entity plays in the
+                                marketplace
+                            </p>
                         </div>
 
                         <!-- Name -->
@@ -927,7 +1129,7 @@ onMounted(() => {
                                 for="buyerSupplierName"
                                 class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
                             >
-                                Name
+                                Name / Business Name
                                 <span class="text-red-500">*</span>
                             </label>
                             <div class="relative">
@@ -935,7 +1137,7 @@ onMounted(() => {
                                     id="buyerSupplierName"
                                     v-model="newBuyerSupplier.name"
                                     type="text"
-                                    placeholder="Enter buyer/supplier name"
+                                    placeholder="e.g., John Doe, Fresh Produce Co., Market Vendor"
                                     :class="[
                                         'w-full rounded-lg border bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
                                         !newBuyerSupplier.name.trim()
@@ -959,7 +1161,7 @@ onMounted(() => {
                                 for="buyerSupplierDescription"
                                 class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
                             >
-                                Description
+                                Description / Business Details
                                 <span class="text-red-500">*</span>
                             </label>
                             <div class="relative">
@@ -967,7 +1169,7 @@ onMounted(() => {
                                     id="buyerSupplierDescription"
                                     v-model="newBuyerSupplier.description"
                                     rows="3"
-                                    placeholder="Enter description about this buyer/supplier"
+                                    placeholder="Describe the business, products, or services..."
                                     :class="[
                                         'w-full rounded-lg border bg-white px-4 py-3 text-base transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
                                         !newBuyerSupplier.description.trim()
@@ -982,6 +1184,12 @@ onMounted(() => {
                                 >
                                     Description is required
                                 </div>
+                                <p
+                                    class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                                >
+                                    Include business type, specialization, or
+                                    any relevant details
+                                </p>
                             </div>
                         </div>
 
@@ -994,17 +1202,33 @@ onMounted(() => {
                                 >
                                     Email Address
                                 </label>
-                                <input
-                                    id="buyerSupplierEmail"
-                                    v-model="newBuyerSupplier.email"
-                                    type="email"
-                                    placeholder="email@example.com"
-                                    :class="[
-                                        'w-full rounded-lg border bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                        'border-gray-300 dark:border-gray-600',
-                                    ]"
-                                    :disabled="isCreatingBuyerSupplier"
-                                />
+                                <div class="relative">
+                                    <div
+                                        class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
+                                    >
+                                        <svg
+                                            class="h-5 w-5 text-gray-400 dark:text-gray-500"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                                            />
+                                        </svg>
+                                    </div>
+                                    <input
+                                        id="buyerSupplierEmail"
+                                        v-model="newBuyerSupplier.email"
+                                        type="email"
+                                        placeholder="email@example.com"
+                                        class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                        :disabled="isCreatingBuyerSupplier"
+                                    />
+                                </div>
                             </div>
                             <div>
                                 <label
@@ -1013,45 +1237,235 @@ onMounted(() => {
                                 >
                                     Phone Number
                                 </label>
-                                <input
-                                    id="buyerSupplierPhone"
-                                    v-model="newBuyerSupplier.phone"
-                                    type="tel"
-                                    placeholder="+265 XXX XXX XXX"
-                                    :class="[
-                                        'w-full rounded-lg border bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                        'border-gray-300 dark:border-gray-600',
-                                    ]"
-                                    :disabled="isCreatingBuyerSupplier"
-                                />
+                                <div class="relative">
+                                    <div
+                                        class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
+                                    >
+                                        <svg
+                                            class="h-5 w-5 text-gray-400 dark:text-gray-500"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                                            />
+                                        </svg>
+                                    </div>
+                                    <input
+                                        id="buyerSupplierPhone"
+                                        v-model="newBuyerSupplier.phone"
+                                        type="tel"
+                                        placeholder="+265 XXX XXX XXX"
+                                        class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                        :disabled="isCreatingBuyerSupplier"
+                                    />
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Location -->
+                        <!-- Location Text (Optional) -->
                         <div>
                             <label
                                 for="buyerSupplierLocation"
                                 class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
                             >
-                                Location/Address
+                                Location / Address (Optional)
                             </label>
-                            <input
-                                id="buyerSupplierLocation"
-                                v-model="newBuyerSupplier.location"
-                                type="text"
-                                placeholder="e.g., Lilongwe, Area 3 Market"
-                                :class="[
-                                    'w-full rounded-lg border bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500',
-                                    'border-gray-300 dark:border-gray-600',
-                                ]"
-                                :disabled="isCreatingBuyerSupplier"
-                            />
+                            <div class="relative">
+                                <div
+                                    class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
+                                >
+                                    <svg
+                                        class="h-5 w-5 text-gray-400 dark:text-gray-500"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                                        />
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                                        />
+                                    </svg>
+                                </div>
+                                <input
+                                    id="buyerSupplierLocation"
+                                    v-model="newBuyerSupplier.location"
+                                    type="text"
+                                    placeholder="e.g., Lilongwe Main Market, Blantyre City"
+                                    class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isCreatingBuyerSupplier"
+                                />
+                            </div>
                             <p
                                 class="mt-1 text-xs text-gray-500 dark:text-gray-400"
                             >
-                                Optional: Primary business location or operating
-                                area
+                                Primary business location or area of operation
                             </p>
+                        </div>
+
+                        <!-- Coordinates Section -->
+                        <div
+                            class="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/30"
+                        >
+                            <div class="mb-3 flex items-center gap-2">
+                                <svg
+                                    class="h-5 w-5 text-gray-500 dark:text-gray-400"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
+                                    />
+                                </svg>
+                                <span
+                                    class="text-sm font-medium text-gray-700 dark:text-gray-300"
+                                    >Geographic Coordinates</span
+                                >
+                                <span
+                                    class="ml-auto rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                                    >Optional</span
+                                >
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <!-- Latitude -->
+                                <div>
+                                    <label
+                                        for="buyerSupplierLatitude"
+                                        class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >
+                                        Latitude
+                                    </label>
+                                    <div class="relative">
+                                        <div
+                                            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
+                                        >
+                                            <span
+                                                class="text-sm text-gray-500 dark:text-gray-400"
+                                                >°</span
+                                            >
+                                        </div>
+                                        <input
+                                            id="buyerSupplierLatitude"
+                                            v-model="newBuyerSupplier.latitude"
+                                            type="number"
+                                            step="0.000001"
+                                            min="-90"
+                                            max="90"
+                                            placeholder="e.g., -13.9626"
+                                            class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                            :disabled="isCreatingBuyerSupplier"
+                                        />
+                                    </div>
+                                    <p
+                                        class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                                    >
+                                        Range: -90° to 90° (e.g., -13.9626 for
+                                        Lilongwe)
+                                    </p>
+                                </div>
+
+                                <!-- Longitude -->
+                                <div>
+                                    <label
+                                        for="buyerSupplierLongitude"
+                                        class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >
+                                        Longitude
+                                    </label>
+                                    <div class="relative">
+                                        <div
+                                            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
+                                        >
+                                            <span
+                                                class="text-sm text-gray-500 dark:text-gray-400"
+                                                >°</span
+                                            >
+                                        </div>
+                                        <input
+                                            id="buyerSupplierLongitude"
+                                            v-model="newBuyerSupplier.longitude"
+                                            type="number"
+                                            step="0.000001"
+                                            min="-180"
+                                            max="180"
+                                            placeholder="e.g., 33.7741"
+                                            class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                            :disabled="isCreatingBuyerSupplier"
+                                        />
+                                    </div>
+                                    <p
+                                        class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                                    >
+                                        Range: -180° to 180° (e.g., 33.7741 for
+                                        Lilongwe)
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Get Current Location Button -->
+                            <div class="mt-4">
+                                <button
+                                    type="button"
+                                    @click="getCurrentLocation"
+                                    :disabled="
+                                        isCreatingBuyerSupplier ||
+                                        isGettingLocation
+                                    "
+                                    class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                                >
+                                    <template v-if="isGettingLocation">
+                                        <div
+                                            class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-gray-400 border-t-transparent"
+                                        ></div>
+                                        Getting location...
+                                    </template>
+                                    <template v-else>
+                                        <svg
+                                            class="h-4 w-4"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                                            />
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                                            />
+                                        </svg>
+                                        Use Current Location
+                                    </template>
+                                </button>
+                                <p
+                                    class="mt-2 text-xs text-gray-500 dark:text-gray-400"
+                                >
+                                    Note: Coordinates are optional but useful
+                                    for map integration
+                                </p>
+                            </div>
                         </div>
 
                         <!-- Status -->
@@ -1061,45 +1475,61 @@ onMounted(() => {
                             >
                                 Status
                             </label>
-                            <div class="space-y-3">
+                            <div class="grid grid-cols-2 gap-3">
                                 <label
-                                    class="flex cursor-pointer items-center gap-3"
+                                    class="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-gray-200 p-3 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                                    :class="{
+                                        'border-green-300 bg-green-50 dark:border-green-600 dark:bg-green-900/20':
+                                            newBuyerSupplier.is_active,
+                                    }"
                                 >
                                     <input
                                         type="radio"
                                         v-model="newBuyerSupplier.is_active"
                                         :value="true"
-                                        class="h-4 w-4 border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-blue-500"
+                                        class="h-4 w-4 border-gray-300 text-green-600 focus:ring-2 focus:ring-green-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-green-500"
                                         :disabled="isCreatingBuyerSupplier"
                                     />
                                     <div class="flex items-center gap-2">
+                                        <div
+                                            class="h-2 w-2 rounded-full bg-green-500"
+                                        ></div>
                                         <span
                                             class="font-medium text-gray-900 dark:text-white"
                                             >Active</span
                                         >
-                                        <span
-                                            class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-400"
-                                        >
-                                            Currently Operating
-                                        </span>
                                     </div>
                                 </label>
                                 <label
-                                    class="flex cursor-pointer items-center gap-3"
+                                    class="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-gray-200 p-3 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                                    :class="{
+                                        'border-gray-300 bg-gray-100 dark:border-gray-600 dark:bg-gray-700':
+                                            !newBuyerSupplier.is_active,
+                                    }"
                                 >
                                     <input
                                         type="radio"
                                         v-model="newBuyerSupplier.is_active"
                                         :value="false"
-                                        class="h-4 w-4 border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-blue-500"
+                                        class="h-4 w-4 border-gray-300 text-gray-600 focus:ring-2 focus:ring-gray-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-gray-500"
                                         :disabled="isCreatingBuyerSupplier"
                                     />
-                                    <span
-                                        class="font-medium text-gray-900 dark:text-white"
-                                        >Inactive</span
-                                    >
+                                    <div class="flex items-center gap-2">
+                                        <div
+                                            class="h-2 w-2 rounded-full bg-gray-400"
+                                        ></div>
+                                        <span
+                                            class="font-medium text-gray-900 dark:text-white"
+                                            >Inactive</span
+                                        >
+                                    </div>
                                 </label>
                             </div>
+                            <p
+                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Active entities appear in marketplace listings
+                            </p>
                         </div>
                     </div>
                 </div>

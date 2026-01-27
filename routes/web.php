@@ -99,6 +99,7 @@ Route::get('experts', function () {
 Route::prefix('buyers-suppliers')->controller(BuyerSupplierController::class)->group(function(){
     Route::get('','render')->name('buyers-suppliers.index');
     Route::get('/all','getAllBuyerSuppliers')->name('buyers-suppliers.all');
+    Route::post('','storeWeb')->name('buyers-suppliers.store');
 })->middleware(['auth', 'verified']);
 
 require __DIR__.'/settings.php';
