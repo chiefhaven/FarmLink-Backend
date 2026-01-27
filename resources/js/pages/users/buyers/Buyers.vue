@@ -28,10 +28,21 @@ const buyersSuppliers = ref([]);
 const marketPricesCount = ref<number | undefined>(0);
 const error = ref<string | null>(null);
 const prices = ref<Price[] | null>(null);
+const expandedPriceListings = ref<number[]>([]);
 
 //loaders
 const loadingMetrics = ref(false);
 const loading = ref(false);
+
+//hsandle togglle price listings content
+const togglePriceListing = (buyer_supplier_id: number) => {
+    const index = expandedPriceListings.value.indexOf(buyer_supplier_id);
+    if (index > -1) {
+        expandedPriceListings.value.splice(index, 1);
+    } else {
+        expandedPriceListings.value.push(buyer_supplier_id);
+    }
+};
 
 // fetch all buyers-suppliers
 const fetchBuyersSuppliers = async () => {
@@ -47,6 +58,7 @@ const fetchBuyersSuppliers = async () => {
         console.error('Error fetching buyers-suppliers:', error);
     }
 };
+
 //fetch marketPrices
 
 const fetchPrices = async () => {
@@ -284,7 +296,10 @@ onMounted(() => {
                             class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
                         >
                             <!-- Buyers_Suppliers Header -->
-                            <div class="cursor-pointer p-5" @click="() => {}">
+                            <div
+                                class="cursor-pointer p-5"
+                                @click="togglePriceListing(buyer_supplier.id)"
+                            >
                                 <div class="flex items-start justify-between">
                                     <div class="flex-1">
                                         <div class="flex items-center gap-3">
@@ -389,7 +404,12 @@ onMounted(() => {
                                         <!-- collapse and expand produce_prices -->
                                         <button
                                             class="rounded-lg p-2 text-gray-500 transition-transform duration-200 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700"
-                                            :class="'rotate-180'"
+                                            :class="{
+                                                'rotate-180':
+                                                    expandedPriceListings.includes(
+                                                        buyer_supplier.id,
+                                                    ),
+                                            }"
                                         >
                                             <svg
                                                 class="h-5 w-5"
@@ -410,15 +430,9 @@ onMounted(() => {
                             </div>
 
                             <!-- Market Price Content -->
+
                             <div
-                                v-if="
-                                    prices?.filter((price: Price) => {
-                                        return (
-                                            price.buyers_suppliers_id ===
-                                            buyer_supplier.id
-                                        );
-                                    })
-                                "
+                                v-if="1 !== 1"
                                 class="border-t border-gray-100 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50"
                             >
                                 <div class="p-5">
