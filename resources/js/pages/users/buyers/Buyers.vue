@@ -336,8 +336,8 @@ onMounted(() => {
                                                             buyer_supplier
                                                                 .produce_prices
                                                                 .length == 1
-                                                                ? 'market place listing'
-                                                                : 'market place listings'
+                                                                ? 'market price listing'
+                                                                : 'market price listings'
                                                         }}
                                                     </span>
                                                 </div>
@@ -428,7 +428,7 @@ onMounted(() => {
                                         <h4
                                             class="text-sm font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
                                         >
-                                            Market Prices
+                                            Market Price Listings
                                         </h4>
                                         <!-- add a market place listing inside a buyer_supplier -->
                                         <button
@@ -448,13 +448,18 @@ onMounted(() => {
                                                     d="M12 4v16m8-8H4"
                                                 />
                                             </svg>
-                                            Add Market Price Record
+                                            Add Market Price Listing
                                         </button>
                                     </div>
 
-                                    <div v-if="true" class="space-y-2">
+                                    <div
+                                        v-if="buyer_supplier.produce_prices"
+                                        class="space-y-2"
+                                    >
                                         <div
-                                            v-for="(price, subIndex) in prices"
+                                            v-for="(
+                                                price, subIndex
+                                            ) in buyer_supplier.produce_prices"
                                             :key="price.id"
                                             class="group flex items-center justify-between rounded-md border border-gray-200 bg-white p-3 hover:border-blue-200 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-800"
                                         >
