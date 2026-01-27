@@ -432,7 +432,11 @@ onMounted(() => {
                             <!-- Market Price Content -->
 
                             <div
-                                v-if="1 !== 1"
+                                v-if="
+                                    expandedPriceListings.includes(
+                                        buyer_supplier.id,
+                                    )
+                                "
                                 class="border-t border-gray-100 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50"
                             >
                                 <div class="p-5">
