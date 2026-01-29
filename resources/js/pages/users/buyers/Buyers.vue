@@ -67,7 +67,7 @@ const hasBuyerSupplierChanges = computed(() => {
 
 // Open modal with buyer-supplier data
 const openBuyerSupplierViewModal = async (buyerSupplierId: number) => {
-    console.log('Open Buyer/Supplier ID:', buyersSuppliers.value);
+    // console.log('Open Buyer/Supplier ID:', buyersSuppliers.value);//debug
     showViewBuyerSupplierModal.value = true;
     editBuyerSupplierMode.value = false;
     buyerSupplierError.value = '';
@@ -134,7 +134,7 @@ const cancelBuyerSupplierEditMode = () => {
 };
 
 const editBuyerSupplier = (buyerSupplier: any) => {
-    console.log('Edit Buyer/Supplier ID:', buyerSupplier);
+    // console.log('Edit Buyer/Supplier ID:', buyerSupplier);//debug
     //use angle brackets to get the id
     openBuyerSupplierViewModal(buyerSupplier); //pass the id to the modal
 };
@@ -156,12 +156,13 @@ const saveBuyerSupplierChanges = async () => {
             `buyers-suppliers/${editingBuyerSupplier.value.id}`,
             {
                 name: editingBuyerSupplier.value.name.trim(),
-                description: editingBuyerSupplier.value.description.trim(),
-                email: editingBuyerSupplier.value.email?.trim() || null,
-                phone: editingBuyerSupplier.value.phone?.trim() || null,
-                location: editingBuyerSupplier.value.location?.trim() || null,
+                // description: editingBuyerSupplier.value.description.trim(),
+                // email: editingBuyerSupplier.value.email?.trim() || null,
+                contact: editingBuyerSupplier.value.contact?.trim() || null,
+                address: editingBuyerSupplier.value.address?.trim() || null,
                 type: editingBuyerSupplier.value.type,
-                is_active: editingBuyerSupplier.value.is_active,
+                updated_at: new Date().toISOString(),
+                // is_active: editingBuyerSupplier.value.is_active, //not in db
             },
         );
 
@@ -177,8 +178,8 @@ const saveBuyerSupplierChanges = async () => {
             name: editingBuyerSupplier.value.name,
             description: editingBuyerSupplier.value.description,
             email: editingBuyerSupplier.value.email,
-            phone: editingBuyerSupplier.value.phone,
-            location: editingBuyerSupplier.value.location,
+            contact: editingBuyerSupplier.value.contact,
+            address: editingBuyerSupplier.value.address,
             type: editingBuyerSupplier.value.type,
             is_active: editingBuyerSupplier.value.is_active,
         };

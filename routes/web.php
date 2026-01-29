@@ -100,6 +100,7 @@ Route::prefix('buyers-suppliers')->controller(BuyerSupplierController::class)->g
     Route::get('','render')->name('buyers-suppliers.index');
     Route::get('/all','getAllBuyerSuppliers')->name('buyers-suppliers.all');
     Route::post('','storeWeb')->name('buyers-suppliers.store');
+    Route::put('/{buyerSupplier}','update')->name('buyers-suppliers.update');
 })->middleware(['auth', 'verified']);
 
 require __DIR__.'/settings.php';

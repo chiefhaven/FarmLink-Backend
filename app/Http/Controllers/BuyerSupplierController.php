@@ -103,7 +103,9 @@ class BuyerSupplierController extends Controller
      */
     public function update(UpdateBuyerSupplierRequest $request, BuyerSupplier $buyerSupplier)
     {
-        //
+        //update an existing resource
+        $buyerSupplier->update($request->validated());
+        return new BuyerSupplierResource($buyerSupplier);
     }
 
     /**
