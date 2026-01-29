@@ -29,10 +29,169 @@ const marketPricesCount = ref<number | undefined>(0);
 const error = ref<string | null>(null);
 const prices = ref<Price[] | null>(null);
 const expandedPriceListings = ref<number[]>([]);
+//-> View/Edit Buyer-Supplier Modal
+const showViewBuyerSupplierModal = ref(false);
+const isFetchingBuyerSupplier = ref(false);
+const isSavingBuyerSupplier = ref(false);
+const editBuyerSupplierMode = ref(false);
+const saveBuyerSupplierError = ref('');
+const selectedBuyerSupplier = ref<any>(null);
+const editingBuyerSupplier = ref<any>(null);
+const originalBuyerSupplierData = ref({});
 
 //loaders
 const loadingMetrics = ref(false);
 const loading = ref(false);
+
+// modal
+// Check if there are changes
+const hasBuyerSupplierChanges = computed(() => {
+    if (!selectedBuyerSupplier.value || !editingBuyerSupplier.value)
+        return false;
+
+    return (
+        selectedBuyerSupplier.value.name !== editingBuyerSupplier.value.name ||
+        selectedBuyerSupplier.value.description !==
+            editingBuyerSupplier.value.description ||
+        selectedBuyerSupplier.value.email !==
+            editingBuyerSupplier.value.email ||
+        selectedBuyerSupplier.value.phone !==
+            editingBuyerSupplier.value.phone ||
+        selectedBuyerSupplier.value.location !==
+            editingBuyerSupplier.value.location ||
+        selectedBuyerSupplier.value.type !== editingBuyerSupplier.value.type ||
+        selectedBuyerSupplier.value.is_active !==
+            editingBuyerSupplier.value.is_active
+    );
+});
+
+// Open modal with buyer-supplier data
+const openBuyerSupplierViewModal = async (buyerSupplierId: number) => {
+    console.log('Open Buyer/Supplier ID:', buyersSuppliers.value);
+    showViewBuyerSupplierModal.value = true;
+    editBuyerSupplierMode.value = false;
+    buyerSupplierError.value = '';
+    saveBuyerSupplierError.value = '';
+    selectedBuyerSupplier.value = null;
+    editingBuyerSupplier.value = null;
+    originalBuyerSupplierData.value = {};
+
+    isFetchingBuyerSupplier.value = true;
+
+    try {
+        const { data } = await axios.get(
+            `/api/buyer-suppliers/${buyerSupplierId}`,
+        );
+        selectedBuyerSupplier.value = data.data;
+        editingBuyerSupplier.value = { ...data.data }; // Create a copy for editing
+
+        // Store original data for change detection
+        originalBuyerSupplierData.value = {
+            name: editingBuyerSupplier.value.name,
+            description: editingBuyerSupplier.value.description,
+            email: editingBuyerSupplier.value.email,
+            phone: editingBuyerSupplier.value.phone,
+            location: editingBuyerSupplier.value.location,
+            type: editingBuyerSupplier.value.type,
+            is_active: editingBuyerSupplier.value.is_active,
+        };
+    } catch (error: any) {
+        buyerSupplierError.value =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to load buyer-supplier';
+    } finally {
+        isFetchingBuyerSupplier.value = false;
+    }
+};
+
+// Close modal
+const closeBuyerSupplierViewModal = () => {
+    if (!isSavingBuyerSupplier.value) {
+        showViewBuyerSupplierModal.value = false;
+    }
+};
+
+// Enable edit mode
+const enableBuyerSupplierEditMode = () => {
+    editBuyerSupplierMode.value = true;
+};
+
+// Cancel edit mode
+const cancelBuyerSupplierEditMode = () => {
+    editBuyerSupplierMode.value = false;
+    if (
+        selectedBuyerSupplier.value &&
+        Object.keys(originalBuyerSupplierData.value).length > 0
+    ) {
+        editingBuyerSupplier.value = { ...selectedBuyerSupplier.value };
+        Object.keys(originalBuyerSupplierData.value).forEach((key) => {
+            editingBuyerSupplier.value[key] =
+                originalBuyerSupplierData.value[key];
+        });
+    }
+    saveBuyerSupplierError.value = '';
+};
+
+const editBuyerSupplier = (buyerSupplier: any) => {
+    console.log('Edit Buyer/Supplier ID:', buyerSupplier);
+    //use angle brackets to get the id
+    openBuyerSupplierViewModal(buyerSupplier); //pass the id to the modal
+};
+
+// Save changes
+const saveBuyerSupplierChanges = async () => {
+    if (
+        !editingBuyerSupplier.value ||
+        !hasBuyerSupplierChanges.value ||
+        isSavingBuyerSupplier.value
+    )
+        return;
+
+    isSavingBuyerSupplier.value = true;
+    saveBuyerSupplierError.value = '';
+
+    try {
+        const { data } = await axios.put(
+            `buyers-suppliers/${editingBuyerSupplier.value.id}`,
+            {
+                name: editingBuyerSupplier.value.name.trim(),
+                description: editingBuyerSupplier.value.description.trim(),
+                email: editingBuyerSupplier.value.email?.trim() || null,
+                phone: editingBuyerSupplier.value.phone?.trim() || null,
+                location: editingBuyerSupplier.value.location?.trim() || null,
+                type: editingBuyerSupplier.value.type,
+                is_active: editingBuyerSupplier.value.is_active,
+            },
+        );
+
+        // Update selected buyer-supplier
+        selectedBuyerSupplier.value = data.data;
+        editingBuyerSupplier.value = { ...data.data };
+
+        // Exit edit mode
+        editBuyerSupplierMode.value = false;
+
+        // Update original data
+        originalBuyerSupplierData.value = {
+            name: editingBuyerSupplier.value.name,
+            description: editingBuyerSupplier.value.description,
+            email: editingBuyerSupplier.value.email,
+            phone: editingBuyerSupplier.value.phone,
+            location: editingBuyerSupplier.value.location,
+            type: editingBuyerSupplier.value.type,
+            is_active: editingBuyerSupplier.value.is_active,
+        };
+    } catch (error: any) {
+        saveBuyerSupplierError.value =
+            error.response?.data?.message ||
+            error.response?.data?.errors?.name?.[0] ||
+            error.message ||
+            'Failed to save changes';
+    } finally {
+        isSavingBuyerSupplier.value = false;
+    }
+};
 
 //hsandle togglle price listings content
 const togglePriceListing = (buyer_supplier_id: number) => {
@@ -588,11 +747,16 @@ onMounted(() => {
                                             </div>
                                         </div>
                                     </div>
-                                    <!-- main category actions -->
+                                    <!-- main buyer-suppliers actions -->
                                     <div class="ml-4 flex items-center gap-2">
-                                        <!-- edit category action button -->
+                                        <!-- edit buyer-suppliers action button -->
                                         <button
-                                            @click.stop="() => {}"
+                                            @click.stop="
+                                                () =>
+                                                    editBuyerSupplier(
+                                                        buyer_supplier['id'],
+                                                    )
+                                            "
                                             class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-blue-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-blue-400"
                                             title="Edit Buyer/Supplier"
                                         >
@@ -1576,6 +1740,988 @@ onMounted(() => {
                                 Create Buyer-Supplier
                             </template>
                         </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View/Edit Buyer-Supplier Modal -->
+    <div
+        v-if="showViewBuyerSupplierModal"
+        class="fixed inset-0 z-50 overflow-y-auto"
+    >
+        <!-- Backdrop -->
+        <div
+            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            @click="closeBuyerSupplierViewModal"
+        ></div>
+
+        <!-- Modal Container -->
+        <div class="flex min-h-full items-center justify-center p-4">
+            <!-- Modal Content -->
+            <div
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
+            >
+                <!-- Modal Header -->
+                <div
+                    class="border-b border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <div class="flex items-center justify-between">
+                        <h3
+                            class="text-xl font-semibold text-gray-900 dark:text-white"
+                        >
+                            Buyer-Supplier Details
+                        </h3>
+                        <button
+                            @click="closeBuyerSupplierViewModal"
+                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                        >
+                            <svg
+                                class="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="px-6 py-4">
+                    <!-- Loading State -->
+                    <div
+                        v-if="isFetchingBuyerSupplier"
+                        class="flex h-64 items-center justify-center"
+                    >
+                        <div class="text-center">
+                            <div
+                                class="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent"
+                            ></div>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                Loading buyer-supplier details...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Error State -->
+                    <div
+                        v-else-if="buyerSupplierError"
+                        class="flex h-64 flex-col items-center justify-center p-6"
+                    >
+                        <div
+                            class="mb-4 rounded-full bg-red-100 p-3 dark:bg-red-900/20"
+                        >
+                            <svg
+                                class="h-8 w-8 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                        </div>
+                        <p
+                            class="mb-4 text-center text-red-700 dark:text-red-400"
+                        >
+                            {{ buyerSupplierError }}
+                        </p>
+                    </div>
+
+                    <!-- Success State -->
+                    <div v-else-if="selectedBuyerSupplier" class="space-y-6">
+                        <!-- Buyer-Supplier ID -->
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span
+                                class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                            >
+                                ID: {{ selectedBuyerSupplier.id }}
+                            </span>
+                            <span
+                                :class="[
+                                    'inline-flex items-center rounded-full px-3 py-1 text-sm font-medium',
+                                    getTypeBadgeClass(
+                                        selectedBuyerSupplier.type,
+                                    ),
+                                ]"
+                            >
+                                {{ getTypeLabel(selectedBuyerSupplier.type) }}
+                            </span>
+                            <span
+                                v-if="
+                                    selectedBuyerSupplier.produce_prices &&
+                                    selectedBuyerSupplier.produce_prices
+                                        .length > 0
+                                "
+                                class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
+                            >
+                                {{
+                                    selectedBuyerSupplier.produce_prices.length
+                                }}
+                                Market Listings
+                            </span>
+                        </div>
+
+                        <!-- Name -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Name</label
+                            >
+                            <div
+                                v-if="!editBuyerSupplierMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="text-lg font-semibold text-gray-900 dark:text-white"
+                                >
+                                    {{ selectedBuyerSupplier.name }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <input
+                                    v-model="editingBuyerSupplier!.name"
+                                    type="text"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isSavingBuyerSupplier"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Description</label
+                            >
+                            <div
+                                v-if="!editBuyerSupplierMode"
+                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
+                            >
+                                <p
+                                    class="whitespace-pre-line text-gray-700 dark:text-gray-300"
+                                >
+                                    {{ selectedBuyerSupplier.description }}
+                                </p>
+                            </div>
+                            <div v-else>
+                                <textarea
+                                    v-model="editingBuyerSupplier!.description"
+                                    rows="3"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-base transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    :disabled="isSavingBuyerSupplier"
+                                ></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Contact Information -->
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <!-- Email -->
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Email Address</label
+                                >
+                                <div
+                                    v-if="!editBuyerSupplierMode"
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <div class="flex items-center gap-2">
+                                        <svg
+                                            class="h-5 w-5 text-gray-500 dark:text-gray-400"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                                            />
+                                        </svg>
+                                        <p
+                                            class="text-gray-700 dark:text-gray-300"
+                                        >
+                                            {{
+                                                selectedBuyerSupplier.email ||
+                                                'Not provided'
+                                            }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div v-else>
+                                    <div class="relative">
+                                        <div
+                                            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
+                                        >
+                                            <svg
+                                                class="h-5 w-5 text-gray-400 dark:text-gray-500"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                                                />
+                                            </svg>
+                                        </div>
+                                        <input
+                                            v-model="
+                                                editingBuyerSupplier!.email
+                                            "
+                                            type="email"
+                                            class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                            :disabled="isSavingBuyerSupplier"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Phone -->
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Phone Number</label
+                                >
+                                <div
+                                    v-if="!editBuyerSupplierMode"
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <div class="flex items-center gap-2">
+                                        <svg
+                                            class="h-5 w-5 text-gray-500 dark:text-gray-400"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                                            />
+                                        </svg>
+                                        <p
+                                            class="text-gray-700 dark:text-gray-300"
+                                        >
+                                            {{
+                                                selectedBuyerSupplier.contact ||
+                                                'Not provided'
+                                            }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div v-else>
+                                    <div class="relative">
+                                        <div
+                                            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
+                                        >
+                                            <svg
+                                                class="h-5 w-5 text-gray-400 dark:text-gray-500"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                                                />
+                                            </svg>
+                                        </div>
+                                        <input
+                                            v-model="
+                                                editingBuyerSupplier!.phone
+                                            "
+                                            type="tel"
+                                            class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                            :disabled="isSavingBuyerSupplier"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Location -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Location / Address</label
+                            >
+                            <div
+                                v-if="!editBuyerSupplierMode"
+                                class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                            >
+                                <div class="flex items-center gap-2">
+                                    <svg
+                                        class="h-5 w-5 text-gray-500 dark:text-gray-400"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                                        />
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                                        />
+                                    </svg>
+                                    <p class="text-gray-700 dark:text-gray-300">
+                                        {{
+                                            selectedBuyerSupplier.address ||
+                                            'Not provided'
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                            <div v-else>
+                                <div class="relative">
+                                    <div
+                                        class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
+                                    >
+                                        <svg
+                                            class="h-5 w-5 text-gray-400 dark:text-gray-500"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                                            />
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                                            />
+                                        </svg>
+                                    </div>
+                                    <input
+                                        v-model="editingBuyerSupplier!.location"
+                                        type="text"
+                                        class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                        :disabled="isSavingBuyerSupplier"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Coordinates -->
+                        <div
+                            v-if="
+                                selectedBuyerSupplier.latitude &&
+                                selectedBuyerSupplier.longitude
+                            "
+                        >
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Coordinates</label
+                            >
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div>
+                                    <div
+                                        class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                    >
+                                        <div class="flex items-center gap-2">
+                                            <svg
+                                                class="h-5 w-5 text-gray-500 dark:text-gray-400"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
+                                                />
+                                            </svg>
+                                            <p
+                                                class="text-gray-700 dark:text-gray-300"
+                                            >
+                                                Latitude:
+                                                {{
+                                                    selectedBuyerSupplier.latitude
+                                                }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div
+                                        class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                    >
+                                        <div class="flex items-center gap-2">
+                                            <svg
+                                                class="h-5 w-5 text-gray-500 dark:text-gray-400"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
+                                                />
+                                            </svg>
+                                            <p
+                                                class="text-gray-700 dark:text-gray-300"
+                                            >
+                                                Longitude:
+                                                {{
+                                                    selectedBuyerSupplier.longitude
+                                                }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Type Selection (Edit Mode Only) -->
+                        <div v-if="editBuyerSupplierMode">
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Type</label
+                            >
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                <label
+                                    class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 p-4 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                                    :class="{
+                                        'border-blue-300 bg-blue-50 dark:border-blue-600 dark:bg-blue-900/20':
+                                            editingBuyerSupplier!.type ===
+                                            'buyer',
+                                    }"
+                                >
+                                    <input
+                                        type="radio"
+                                        v-model="editingBuyerSupplier!.type"
+                                        value="buyer"
+                                        class="h-4 w-4 border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-blue-500"
+                                        :disabled="isSavingBuyerSupplier"
+                                    />
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="rounded-full bg-blue-100 p-2 dark:bg-blue-900/30"
+                                        >
+                                            <svg
+                                                class="h-5 w-5 text-blue-600 dark:text-blue-400"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                                                />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <span
+                                                class="font-medium text-gray-900 dark:text-white"
+                                                >Buyer</span
+                                            >
+                                            <p
+                                                class="text-xs text-gray-500 dark:text-gray-400"
+                                            >
+                                                Purchases produce
+                                            </p>
+                                        </div>
+                                    </div>
+                                </label>
+
+                                <label
+                                    class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 p-4 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                                    :class="{
+                                        'border-green-300 bg-green-50 dark:border-green-600 dark:bg-green-900/20':
+                                            editingBuyerSupplier!.type ===
+                                            'supplier',
+                                    }"
+                                >
+                                    <input
+                                        type="radio"
+                                        v-model="editingBuyerSupplier!.type"
+                                        value="supplier"
+                                        class="h-4 w-4 border-gray-300 text-green-600 focus:ring-2 focus:ring-green-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-green-500"
+                                        :disabled="isSavingBuyerSupplier"
+                                    />
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="rounded-full bg-green-100 p-2 dark:bg-green-900/30"
+                                        >
+                                            <svg
+                                                class="h-5 w-5 text-green-600 dark:text-green-400"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                                                />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <span
+                                                class="font-medium text-gray-900 dark:text-white"
+                                                >Supplier</span
+                                            >
+                                            <p
+                                                class="text-xs text-gray-500 dark:text-gray-400"
+                                            >
+                                                Sells produce
+                                            </p>
+                                        </div>
+                                    </div>
+                                </label>
+
+                                <label
+                                    class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 p-4 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                                    :class="{
+                                        'border-purple-300 bg-purple-50 dark:border-purple-600 dark:bg-purple-900/20':
+                                            editingBuyerSupplier!.type ===
+                                            'both',
+                                    }"
+                                >
+                                    <input
+                                        type="radio"
+                                        v-model="editingBuyerSupplier!.type"
+                                        value="both"
+                                        class="h-4 w-4 border-gray-300 text-purple-600 focus:ring-2 focus:ring-purple-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-purple-500"
+                                        :disabled="isSavingBuyerSupplier"
+                                    />
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="rounded-full bg-purple-100 p-2 dark:bg-purple-900/30"
+                                        >
+                                            <svg
+                                                class="h-5 w-5 text-purple-600 dark:text-purple-400"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
+                                                />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <span
+                                                class="font-medium text-gray-900 dark:text-white"
+                                                >Both</span
+                                            >
+                                            <p
+                                                class="text-xs text-gray-500 dark:text-gray-400"
+                                            >
+                                                Buys & sells produce
+                                            </p>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Status -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                >Status</label
+                            >
+                            <div
+                                v-if="!editBuyerSupplierMode"
+                                class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                            >
+                                <div class="flex items-center gap-2">
+                                    <div
+                                        :class="[
+                                            'h-2 w-2 rounded-full',
+                                            selectedBuyerSupplier.is_active
+                                                ? 'bg-green-500'
+                                                : 'bg-gray-400',
+                                        ]"
+                                    ></div>
+                                    <span
+                                        class="font-medium text-gray-900 dark:text-white"
+                                    >
+                                        {{
+                                            selectedBuyerSupplier.is_active
+                                                ? 'Active'
+                                                : 'Inactive'
+                                        }}
+                                    </span>
+                                    <span
+                                        v-if="selectedBuyerSupplier.is_active"
+                                        class="ml-2 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-400"
+                                    >
+                                        Currently Operating
+                                    </span>
+                                </div>
+                            </div>
+                            <div v-else class="grid grid-cols-2 gap-3">
+                                <label
+                                    class="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-gray-200 p-3 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                                    :class="{
+                                        'border-green-300 bg-green-50 dark:border-green-600 dark:bg-green-900/20':
+                                            editingBuyerSupplier!.is_active,
+                                    }"
+                                >
+                                    <input
+                                        type="radio"
+                                        v-model="
+                                            editingBuyerSupplier!.is_active
+                                        "
+                                        :value="true"
+                                        class="h-4 w-4 border-gray-300 text-green-600 focus:ring-2 focus:ring-green-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-green-500"
+                                        :disabled="isSavingBuyerSupplier"
+                                    />
+                                    <div class="flex items-center gap-2">
+                                        <div
+                                            class="h-2 w-2 rounded-full bg-green-500"
+                                        ></div>
+                                        <span
+                                            class="font-medium text-gray-900 dark:text-white"
+                                            >Active</span
+                                        >
+                                    </div>
+                                </label>
+                                <label
+                                    class="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-gray-200 p-3 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/50"
+                                    :class="{
+                                        'border-gray-300 bg-gray-100 dark:border-gray-600 dark:bg-gray-700':
+                                            !editingBuyerSupplier!.is_active,
+                                    }"
+                                >
+                                    <input
+                                        type="radio"
+                                        v-model="
+                                            editingBuyerSupplier!.is_active
+                                        "
+                                        :value="false"
+                                        class="h-4 w-4 border-gray-300 text-gray-600 focus:ring-2 focus:ring-gray-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-gray-500"
+                                        :disabled="isSavingBuyerSupplier"
+                                    />
+                                    <div class="flex items-center gap-2">
+                                        <div
+                                            class="h-2 w-2 rounded-full bg-gray-400"
+                                        ></div>
+                                        <span
+                                            class="font-medium text-gray-900 dark:text-white"
+                                            >Inactive</span
+                                        >
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Market Listings (View Mode Only) -->
+                        <div
+                            v-if="
+                                !editBuyerSupplierMode &&
+                                selectedBuyerSupplier.produce_prices &&
+                                selectedBuyerSupplier.produce_prices.length > 0
+                            "
+                        >
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                            >
+                                Market Price Listings
+                            </label>
+                            <div
+                                class="max-h-60 space-y-2 overflow-y-auto rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                            >
+                                <div
+                                    v-for="price in selectedBuyerSupplier.produce_prices"
+                                    :key="price.id"
+                                    class="flex items-center justify-between rounded-lg bg-gray-50 p-3 hover:bg-gray-100 dark:bg-gray-700/50 dark:hover:bg-gray-700"
+                                >
+                                    <div>
+                                        <p
+                                            class="font-medium text-gray-900 dark:text-white"
+                                        >
+                                            {{ price.market }}
+                                        </p>
+                                        <div
+                                            class="mt-1 flex flex-wrap gap-2 text-xs text-gray-500 dark:text-gray-400"
+                                        >
+                                            <span
+                                                class="rounded bg-blue-100 px-2 py-0.5 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+                                            >
+                                                Price: {{ price.price }}
+                                            </span>
+                                            <span
+                                                class="rounded bg-gray-100 px-2 py-0.5 dark:bg-gray-700"
+                                            >
+                                                Created:
+                                                {{
+                                                    formatDate(price.created_at)
+                                                }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs text-gray-400">
+                                        ID: {{ price.id }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Info -->
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Created</label
+                                >
+                                <div
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <p class="text-gray-700 dark:text-gray-300">
+                                        {{
+                                            formatDate(
+                                                selectedBuyerSupplier.created_at,
+                                            )
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    >Last Updated</label
+                                >
+                                <div
+                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                                >
+                                    <p class="text-gray-700 dark:text-gray-300">
+                                        {{
+                                            formatDate(
+                                                selectedBuyerSupplier.updated_at,
+                                            )
+                                        }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- No Buyer-Supplier Selected -->
+                    <div
+                        v-else
+                        class="flex h-64 flex-col items-center justify-center p-6"
+                    >
+                        <div
+                            class="mb-4 rounded-full bg-gray-100 p-4 dark:bg-gray-700"
+                        >
+                            <svg
+                                class="h-10 w-10 text-gray-400 dark:text-gray-500"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                                />
+                            </svg>
+                        </div>
+                        <p class="text-gray-600 dark:text-gray-400">
+                            No buyer-supplier selected
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div
+                    class="border-t border-gray-200 px-6 py-4 dark:border-gray-700"
+                >
+                    <!-- Save Error Message -->
+                    <div
+                        v-if="editBuyerSupplierMode && saveBuyerSupplierError"
+                        class="mb-4 rounded-lg bg-red-50 p-3 dark:bg-red-900/20"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg
+                                class="h-4 w-4 text-red-600 dark:text-red-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                            <p class="text-sm text-red-700 dark:text-red-400">
+                                {{ saveBuyerSupplierError }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between">
+                        <!-- Left side: Delete button (only in view mode) -->
+                        <button
+                            v-if="
+                                !editBuyerSupplierMode && selectedBuyerSupplier
+                            "
+                            @click="
+                                handleDeleteBuyerSupplier(selectedBuyerSupplier)
+                            "
+                            :disabled="
+                                selectedBuyerSupplier.produce_prices &&
+                                selectedBuyerSupplier.produce_prices.length > 0
+                            "
+                            class="rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
+                            :class="
+                                selectedBuyerSupplier.produce_prices &&
+                                selectedBuyerSupplier.produce_prices.length > 0
+                                    ? 'cursor-not-allowed bg-gray-300 text-gray-500 dark:bg-gray-700 dark:text-gray-400'
+                                    : 'bg-red-600 text-white hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800'
+                            "
+                        >
+                            Delete Buyer-Supplier
+                            <span
+                                v-if="
+                                    selectedBuyerSupplier.produce_prices &&
+                                    selectedBuyerSupplier.produce_prices
+                                        .length > 0
+                                "
+                                class="ml-2 text-xs"
+                            >
+                                ({{
+                                    selectedBuyerSupplier.produce_prices.length
+                                }}
+                                listings exist)
+                            </span>
+                        </button>
+                        <div v-else></div>
+                        <!-- Empty div for spacing -->
+
+                        <!-- Right side: Action buttons -->
+                        <div class="flex gap-3">
+                            <!-- Edit/Cancel button -->
+                            <button
+                                v-if="!editBuyerSupplierMode"
+                                @click="enableBuyerSupplierEditMode"
+                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                    />
+                                </svg>
+                                Edit
+                            </button>
+                            <button
+                                v-else
+                                @click="cancelBuyerSupplierEditMode"
+                                :disabled="isSavingBuyerSupplier"
+                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                <svg
+                                    class="h-4 w-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12"
+                                    />
+                                </svg>
+                                Cancel
+                            </button>
+
+                            <!-- Save button (only in edit mode) -->
+                            <button
+                                v-if="editBuyerSupplierMode"
+                                @click="saveBuyerSupplierChanges"
+                                :disabled="
+                                    !hasBuyerSupplierChanges ||
+                                    isSavingBuyerSupplier
+                                "
+                                class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <template v-if="isSavingBuyerSupplier">
+                                    <div
+                                        class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-t-transparent"
+                                    ></div>
+                                    Saving...
+                                </template>
+                                <template v-else>
+                                    <svg
+                                        class="h-4 w-4"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M5 13l4 4L19 7"
+                                        />
+                                    </svg>
+                                    Save Changes
+                                </template>
+                            </button>
+
+                            <!-- Close button (only in view mode) -->
+                            <button
+                                v-if="!editBuyerSupplierMode"
+                                @click="closeBuyerSupplierViewModal"
+                                class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

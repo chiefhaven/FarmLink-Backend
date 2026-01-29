@@ -73,7 +73,7 @@ Route::prefix('buyer-suppliers')->group(function () {
     Route::get('/', [BuyerSupplierController::class, 'index'])
         ->name('buyer-suppliers.index');
 
-    Route::get('/{buyer-suppliers}', [BuyerSupplierController::class, 'show'])
+    Route::get('/{buyerSupplier}', [BuyerSupplierController::class, 'show'])
         ->name('buyer-suppliers.show');
         Route::get('/type/{type}', [BuyerSupplierController::class, 'getBuyerSuppliersByType'])->name('buyer-suppliers.byType');
 

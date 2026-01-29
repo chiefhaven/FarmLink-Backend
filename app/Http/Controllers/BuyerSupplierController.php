@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateBuyerSupplierRequest;
 use Illuminate\Http\Request;
 use Log;
 use Inertia\Inertia;
+use App\Http\Resources\Api\BuyerSupplierResource;
 
 
 class BuyerSupplierController extends Controller
@@ -84,6 +85,9 @@ class BuyerSupplierController extends Controller
     public function show(BuyerSupplier $buyerSupplier)
     {
         //
+        return response()->json([
+            'data' => new BuyerSupplierResource($buyerSupplier),
+        ]);
     }
 
     /**
