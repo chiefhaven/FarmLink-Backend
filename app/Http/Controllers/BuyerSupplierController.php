@@ -113,7 +113,13 @@ class BuyerSupplierController extends Controller
      */
     public function destroy(BuyerSupplier $buyerSupplier)
     {
-        //
+        //for deleting a resource
+        $data=['status'=>'error', 'message'=>'Failed to delete Buyer/Supplier.'];
+        $buyerSupplier->delete();
+        if($buyerSupplier){
+            $data=['status'=>'success', 'message'=>'Buyer/Supplier deleted successfully.'];
+        }
+        return response()->json($data);
     }
 
     //Gather info for dropdowns

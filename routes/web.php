@@ -101,6 +101,7 @@ Route::prefix('buyers-suppliers')->controller(BuyerSupplierController::class)->g
     Route::get('/all','getAllBuyerSuppliers')->name('buyers-suppliers.all');
     Route::post('','storeWeb')->name('buyers-suppliers.store');
     Route::put('/{buyerSupplier}','update')->name('buyers-suppliers.update');
+    Route::delete('/{buyerSupplier}','destroy')->name('buyers-suppliers.destroy');
 })->middleware(['auth', 'verified']);
 
 require __DIR__.'/settings.php';

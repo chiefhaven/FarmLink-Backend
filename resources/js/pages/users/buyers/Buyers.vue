@@ -26,13 +26,15 @@ const breadcrumbs: BreadcrumbItem[] = [
 //reactive states
 const buyersSuppliers = ref([]);
 const marketPricesCount = ref<number | undefined>(0);
-const error = ref<string | null>(null);
+const error = ref<string | null>('');
 const prices = ref<Price[] | null>(null);
 const expandedPriceListings = ref<number[]>([]);
 //-> View/Edit Buyer-Supplier Modal
 const showViewBuyerSupplierModal = ref(false);
 const isFetchingBuyerSupplier = ref(false);
 const isSavingBuyerSupplier = ref(false);
+const isDeletingBuyerSupplier = ref(false);
+const deletingBuyerSupplierMsg = ref('');
 const editBuyerSupplierMode = ref(false);
 const saveBuyerSupplierError = ref('');
 const selectedBuyerSupplier = ref<any>(null);
@@ -191,6 +193,40 @@ const saveBuyerSupplierChanges = async () => {
             'Failed to save changes';
     } finally {
         isSavingBuyerSupplier.value = false;
+    }
+};
+
+//delete
+const handleDeleteBuyerSupplier = async (buyersSupplier: any) => {
+    try {
+        //some code
+        if (
+            confirm(
+                `Are you sure you want to delete ${
+                    buyersSuppliers.value.filter((bc: any) => {
+                        return bc.id === buyersSupplier;
+                    })[0].name
+                }?`,
+            )
+        ) {
+            // console.log('Deleting Buyer/Supplier ID:', buyersSupplier); //debug
+            const { data } = await axios.delete(
+                `buyers-suppliers/${buyersSupplier}`,
+            );
+            if (data.status === 'success') {
+                confirm(`${data.message}`);
+                //remove from local array
+                buyersSuppliers.value = buyersSuppliers.value.filter(
+                    (bs: any) => bs.id !== buyersSupplier,
+                );
+            }
+        }
+    } catch (error: any) {
+        //throws some warnings
+        if (error.response.data.message) {
+            error.value = error.response.data.message;
+        }
+        console.warn(error.response.data.message);
     }
 };
 
@@ -777,7 +813,12 @@ onMounted(() => {
                                         </button>
                                         <!-- delete buyers suppliers action button -->
                                         <button
-                                            @click.stop="() => {}"
+                                            @click.stop="
+                                                () =>
+                                                    handleDeleteBuyerSupplier(
+                                                        buyer_supplier.id,
+                                                    )
+                                            "
                                             class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-red-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-red-400"
                                             title="Delete Buyer/Supplier"
                                         >
