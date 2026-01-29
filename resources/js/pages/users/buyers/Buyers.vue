@@ -55,10 +55,10 @@ const hasBuyerSupplierChanges = computed(() => {
             editingBuyerSupplier.value.description ||
         selectedBuyerSupplier.value.email !==
             editingBuyerSupplier.value.email ||
-        selectedBuyerSupplier.value.phone !==
-            editingBuyerSupplier.value.phone ||
-        selectedBuyerSupplier.value.location !==
-            editingBuyerSupplier.value.location ||
+        selectedBuyerSupplier.value.contact !==
+            editingBuyerSupplier.value.contact ||
+        selectedBuyerSupplier.value.address !==
+            editingBuyerSupplier.value.address ||
         selectedBuyerSupplier.value.type !== editingBuyerSupplier.value.type ||
         selectedBuyerSupplier.value.is_active !==
             editingBuyerSupplier.value.is_active
@@ -2048,7 +2048,7 @@ onMounted(() => {
                                         </div>
                                         <input
                                             v-model="
-                                                editingBuyerSupplier!.phone
+                                                editingBuyerSupplier!.contact
                                             "
                                             type="tel"
                                             class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
@@ -2123,7 +2123,7 @@ onMounted(() => {
                                         </svg>
                                     </div>
                                     <input
-                                        v-model="editingBuyerSupplier!.location"
+                                        v-model="editingBuyerSupplier!.address"
                                         type="text"
                                         class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
                                         :disabled="isSavingBuyerSupplier"
