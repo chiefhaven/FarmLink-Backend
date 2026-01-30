@@ -6,31 +6,6 @@ import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import { onMounted, ref } from 'vue';
 
-// Shadcn components
-import { Badge } from './../../components/ui/badge';
-import { Button } from './../../components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-} from './../../components/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from './../../components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from './../../components/ui/dropdown-menu';
-
 // Types
 interface FinancialInstitution {
     id: number;
@@ -47,18 +22,17 @@ interface FinancialInstitution {
 const financialInstitutions = ref<FinancialInstitution[]>([]);
 const loading = ref(false);
 const isDrawerOpen = ref(false);
-const isDeleteDialogOpen = ref(false);
-const formMode = ref<'create' | 'edit'>('create');
-const selectedInstitution = ref<FinancialInstitution | null>(null);
-
-// Form data
-const formData = ref({
+const showDeleteModal = ref(false);
+const itemToDelete = ref<FinancialInstitution | null>(null);
+const activeItem = ref({
+    id: null as number | null,
     name: '',
-    address: '',
     contact: '',
+    address: '',
     description: '',
     logo_image: '',
 });
+const isEditMode = ref(false);
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -84,88 +58,80 @@ const fetchFinancialInstitutions = async () => {
     }
 };
 
-// Open create modal
-const openCreateModal = () => {
-    formMode.value = 'create';
-    resetForm();
+// Open drawer for create/edit
+const openDrawer = (item: FinancialInstitution | null = null) => {
+    if (item) {
+        activeItem.value = { ...item };
+        isEditMode.value = true;
+    } else {
+        activeItem.value = {
+            id: null,
+            name: '',
+            contact: '',
+            address: '',
+            description: '',
+            logo_image: '',
+        };
+        isEditMode.value = false;
+    }
     isDrawerOpen.value = true;
 };
 
-// Open edit modal
-const openEditModal = (institution: FinancialInstitution) => {
-    console.log('selected institute :', selectedInstitution.value);
-    formMode.value = 'edit';
-    institution = { ...selectedInstitution.value } as FinancialInstitution;
-    formData.value = {
-        name: institution.name,
-        address: institution.address || '',
-        contact: institution.contact || '',
-        description: institution.description || '',
-        logo_image: institution.logo_image || '',
-    };
-    isDrawerOpen.value = true;
+// Confirm delete
+const confirmDelete = (item: FinancialInstitution) => {
+    itemToDelete.value = item;
+    showDeleteModal.value = true;
 };
 
-// Open delete confirmation
-const openDeleteDialog = (institution: FinancialInstitution) => {
-    selectedInstitution.value = institution;
-    isDeleteDialogOpen.value = true;
-};
+// Execute delete
+const executeDelete = async () => {
+    if (!itemToDelete.value) return;
 
-// Reset form
-const resetForm = () => {
-    formData.value = {
-        name: '',
-        address: '',
-        contact: '',
-        description: '',
-        logo_image: '',
-    };
-    selectedInstitution.value = null;
-};
-
-// Handle form submission
-const handleSubmit = async () => {
     try {
-        if (formMode.value === 'create') {
-            await axios.post('api/financial-institutions', formData.value);
-        } else if (selectedInstitution.value) {
+        await axios.delete(
+            `api/financial-institutions/${itemToDelete.value.id}`,
+        );
+        await fetchFinancialInstitutions();
+        showDeleteModal.value = false;
+        itemToDelete.value = null;
+    } catch (error) {
+        console.error('Error deleting institution:', error);
+    }
+};
+
+// Handle save
+const handleSave = async () => {
+    try {
+        if (isEditMode.value && activeItem.value.id) {
             await axios.put(
-                `api/financial-institutions/${selectedInstitution.value.id}`,
-                formData.value,
+                `api/financial-institutions/${activeItem.value.id}`,
+                activeItem.value,
             );
+        } else {
+            await axios.post('api/financial-institutions', activeItem.value);
         }
 
         await fetchFinancialInstitutions();
         isDrawerOpen.value = false;
-        resetForm();
+        activeItem.value = {
+            id: null,
+            name: '',
+            contact: '',
+            address: '',
+            description: '',
+            logo_image: '',
+        };
     } catch (error) {
         console.error('Error saving institution:', error);
-    }
-};
-
-// Handle delete
-const handleDelete = async () => {
-    if (!selectedInstitution.value) return;
-
-    try {
-        await axios.delete(
-            `api/financial-institutions/${selectedInstitution.value.id}`,
-        );
-        await fetchFinancialInstitutions();
-        isDeleteDialogOpen.value = false;
-        selectedInstitution.value = null;
-    } catch (error) {
-        console.error('Error deleting institution:', error);
     }
 };
 
 // Format date
 const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
-        year: 'numeric',
         month: 'short',
         day: 'numeric',
+        year: 'numeric',
     });
 };
 
@@ -178,96 +144,118 @@ onMounted(() => {
     <Head title="Financial Institutions" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <!-- Header Section -->
-        <div class="mb-8">
-            <div
-                class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center"
-            >
-                <div>
-                    <h1 class="text-3xl font-bold tracking-tight">
-                        Financial Institutions
-                    </h1>
-                    <p class="mt-2 text-muted-foreground">
-                        Manage financial institutions and their information
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Loading State -->
-        <div v-if="loading" class="flex items-center justify-center py-12">
-            <div class="space-y-4 text-center">
-                <div
-                    class="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-primary"
-                ></div>
-                <p class="text-muted-foreground">Loading institutions...</p>
-            </div>
-        </div>
-
-        <!-- Empty State -->
         <div
-            v-else-if="financialInstitutions.length === 0"
-            class="rounded-lg border border-dashed p-8 text-center"
+            class="relative min-h-[calc(100vh-100px)] overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#1e293b] to-[#0F172A]"
         >
-            <div class="mx-auto max-w-md space-y-4">
-                <div
-                    class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-muted"
+            <div class="p-8">
+                <!-- Header -->
+                <header
+                    class="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-center"
                 >
-                    <svg
-                        class="h-10 w-10 text-muted-foreground"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
+                    <div>
+                        <h1
+                            class="text-3xl font-black tracking-tight text-white"
+                        >
+                            Financial Institutions
+                        </h1>
+                        <p class="text-sm text-gray-400">
+                            Manage institutional partners and assets
+                        </p>
+                    </div>
+                    <button
+                        @click="openDrawer()"
+                        class="rounded-2xl bg-gradient-to-r from-[#4299e1] to-[#2c5282] px-8 py-3.5 font-bold text-white shadow-lg shadow-[#4299e1]/20 transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-[#4299e1]/30"
                     >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.5"
-                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                        />
-                    </svg>
+                        + New Institution
+                    </button>
+                </header>
+
+                <!-- Loading State -->
+                <div
+                    v-if="loading"
+                    class="flex items-center justify-center py-20"
+                >
+                    <div class="space-y-4 text-center">
+                        <div
+                            class="mx-auto h-12 w-12 animate-spin rounded-full border-b-2 border-[#4299e1]"
+                        ></div>
+                        <p class="text-gray-400">Loading institutions...</p>
+                    </div>
                 </div>
-                <div>
-                    <h3 class="text-lg font-semibold">No institutions found</h3>
-                    <p class="mt-1 text-muted-foreground">
-                        Get started by adding your first financial institution.
-                    </p>
+
+                <!-- Empty State -->
+                <div
+                    v-else-if="financialInstitutions.length === 0"
+                    class="rounded-[2rem] border border-gray-800/50 bg-gradient-to-br from-gray-900/50 to-gray-900/30 p-12 text-center backdrop-blur-sm"
+                >
+                    <div class="mx-auto max-w-md space-y-6">
+                        <div
+                            class="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-gray-800 to-gray-900"
+                        >
+                            <svg
+                                class="h-12 w-12 text-gray-500"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="1.5"
+                                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                                />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-white">
+                                No institutions found
+                            </h3>
+                            <p class="mt-2 text-gray-400">
+                                Start by adding your first financial institution
+                            </p>
+                        </div>
+                        <button
+                            @click="openDrawer()"
+                            class="mt-4 rounded-2xl bg-gradient-to-r from-[#4299e1] to-[#2c5282] px-8 py-3 font-bold text-white transition-all hover:shadow-lg hover:shadow-[#4299e1]/20"
+                        >
+                            Add Institution
+                        </button>
+                    </div>
                 </div>
-                <Button @click="openCreateModal" class="mt-4">
-                    Add Institution
-                </Button>
-            </div>
-        </div>
 
-        <!-- Institutions Grid -->
-        <div
-            v-else
-            class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
-        >
-            <Card
-                v-for="institution in financialInstitutions"
-                :key="institution.id"
-                class="overflow-hidden"
-            >
-                <CardHeader class="pb-3">
-                    <div class="flex items-start justify-between">
-                        <div class="space-y-1">
-                            <CardTitle class="text-lg">{{
-                                institution.name
-                            }}</CardTitle>
-                            <Badge variant="secondary" class="mt-1">
-                                {{ `${institution.name} PLC` }}
-                            </Badge>
-                        </div>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger as-child>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    class="h-8 w-8"
+                <!-- Institutions Grid -->
+                <div
+                    v-else
+                    class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                >
+                    <div
+                        v-for="institution in financialInstitutions"
+                        :key="institution.id"
+                        class="group rounded-[2rem] border border-gray-800/50 bg-gradient-to-br from-gray-900/50 to-gray-900/30 p-6 backdrop-blur-sm transition-all duration-500 hover:border-gray-700 hover:shadow-2xl hover:shadow-[#4299e1]/10"
+                    >
+                        <!-- Card Header -->
+                        <div class="mb-6 flex items-start justify-between">
+                            <div
+                                class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-gray-800 bg-gradient-to-br from-gray-800 to-gray-900"
+                            >
+                                <img
+                                    :src="institution.logo_image"
+                                    class="h-full w-full bg-white object-contain"
+                                    @error="
+                                        (e) =>
+                                            (e.target.src = `https://ui-avatars.com/api/?name=${institution.name}&background=4299e1&color=fff&bold=true`)
+                                    "
+                                />
+                            </div>
+                            <div
+                                class="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+                            >
+                                <button
+                                    @click="openDrawer(institution)"
+                                    class="rounded-xl p-2 text-gray-400 backdrop-blur-sm hover:bg-gray-800/50 hover:text-[#4299e1]"
                                 >
                                     <svg
-                                        class="h-4 w-4"
+                                        class="h-5 w-5"
                                         fill="none"
                                         stroke="currentColor"
                                         viewBox="0 0 24 24"
@@ -276,17 +264,16 @@ onMounted(() => {
                                             stroke-linecap="round"
                                             stroke-linejoin="round"
                                             stroke-width="2"
-                                            d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
+                                            d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
                                         />
                                     </svg>
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                    @click="openEditModal(institution)"
+                                </button>
+                                <button
+                                    @click="confirmDelete(institution)"
+                                    class="rounded-xl p-2 text-gray-400 backdrop-blur-sm hover:bg-red-900/20 hover:text-red-400"
                                 >
                                     <svg
-                                        class="mr-2 h-4 w-4"
+                                        class="h-5 w-5"
                                         fill="none"
                                         stroke="currentColor"
                                         viewBox="0 0 24 24"
@@ -295,237 +282,318 @@ onMounted(() => {
                                             stroke-linecap="round"
                                             stroke-linejoin="round"
                                             stroke-width="2"
-                                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
                                         />
                                     </svg>
-                                    Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                    @click="openDeleteDialog(institution)"
-                                    class="text-destructive"
-                                >
-                                    <svg
-                                        class="mr-2 h-4 w-4"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                        />
-                                    </svg>
-                                    Delete
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-                </CardHeader>
-                <CardContent class="space-y-4">
-                    <div v-if="institution.address" class="space-y-1">
-                        <div class="flex items-center gap-2 text-sm">
-                            <svg
-                                class="h-4 w-4 text-muted-foreground"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                                />
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                                />
-                            </svg>
-                            <span class="font-medium">Address:</span>
+                                </button>
+                            </div>
                         </div>
-                        <p class="ml-6 text-sm text-muted-foreground">
-                            {{ institution.address || 'No info' }}
-                        </p>
-                    </div>
 
-                    <div v-if="institution.contact" class="space-y-1">
-                        <div class="flex items-center gap-2 text-sm">
-                            <svg
-                                class="h-4 w-4 text-muted-foreground"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                                />
-                            </svg>
-                            <span class="font-medium">Contact:</span>
-                        </div>
-                        <p class="ml-6 text-sm text-muted-foreground">
-                            {{ institution.contact }}
-                        </p>
-                    </div>
-
-                    <div v-if="institution.description" class="space-y-1">
-                        <div class="flex items-center gap-2 text-sm">
-                            <svg
-                                class="h-4 w-4 text-muted-foreground"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                            </svg>
-                            <span class="font-medium">Description:</span>
-                        </div>
+                        <!-- Card Content -->
+                        <h3 class="text-lg font-bold text-white">
+                            {{ institution.name }}
+                        </h3>
                         <p
-                            class="ml-6 line-clamp-2 text-sm text-muted-foreground"
+                            class="mt-1 text-xs font-semibold tracking-widest text-[#4299e1] uppercase"
                         >
-                            {{ institution.description }}
+                            {{ institution.contact || 'No contact info' }}
                         </p>
+                        <p class="mt-3 line-clamp-2 text-sm text-gray-400">
+                            {{ institution.description || institution.name }}
+                        </p>
+
+                        <!-- Additional Info -->
+                        <div class="mt-6 space-y-2">
+                            <div
+                                v-if="institution.address"
+                                class="flex items-center gap-2 text-xs text-gray-500"
+                            >
+                                <svg
+                                    class="h-3.5 w-3.5"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                                    />
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                                    />
+                                </svg>
+                                <span class="truncate">{{
+                                    institution.address
+                                }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Card Footer -->
+                        <div
+                            class="mt-6 flex justify-between border-t border-gray-800/50 pt-4 text-xs text-gray-500"
+                        >
+                            <span
+                                >Created
+                                {{ formatDate(institution.created_at) }}</span
+                            >
+                            <span
+                                >Updated
+                                {{ formatDate(institution.updated_at) }}</span
+                            >
+                        </div>
                     </div>
-                </CardContent>
-                <CardFooter
-                    class="flex justify-between border-t pt-3 text-xs text-muted-foreground"
+                </div>
+            </div>
+
+            <!-- Create/Edit Drawer -->
+            <Transition name="slide">
+                <div
+                    v-if="isDrawerOpen"
+                    class="absolute inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-gray-800/50 bg-gradient-to-b from-[#0F172A] to-[#1e293b] p-10 shadow-[-20px_0_50px_rgba(0,0,0,0.3)] backdrop-blur-xl"
                 >
-                    <span
-                        >Desc :
-                        {{
-                            institution.description || 'No description provided'
-                        }}</span
+                    <button
+                        @click="isDrawerOpen = false"
+                        class="absolute top-8 right-8 text-gray-400 hover:text-white"
                     >
-                </CardFooter>
-            </Card>
-        </div>
+                        <svg
+                            class="h-6 w-6"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12"
+                            />
+                        </svg>
+                    </button>
 
-        <!-- Create/Edit Drawer -->
-        <Drawer>
-            <DrawerContent>
-                <div class="mx-auto w-full max-w-2xl">
-                    <DrawerHeader>
-                        <DrawerTitle>
-                            {{
-                                (formMode === 'create' ? 'Add New ' : 'Edit ') +
-                                'Financial Institution '
-                            }}
-                        </DrawerTitle>
-                        <DrawerDescription>
-                            {{
-                                formMode === 'create'
-                                    ? 'Add a new financial institution to the system'
-                                    : 'Update the institution information'
-                            }}
-                        </DrawerDescription>
-                    </DrawerHeader>
+                    <h2 class="mb-2 text-2xl font-black text-white">
+                        {{ isEditMode ? 'Update' : 'Register' }} Institution
+                    </h2>
+                    <p class="mb-10 text-sm text-gray-400">
+                        Financial institution details
+                    </p>
 
-                    <div class="space-y-6 p-6">
-                        <div class="space-y-4">
-                            <div class="space-y-2">
-                                <Label for="name">Institution Name *</Label>
-                                <Input
-                                    id="name"
-                                    v-model="formData.name"
-                                    placeholder="Enter institution name"
-                                    required
-                                />
-                            </div>
+                    <div class="space-y-8">
+                        <!-- Name -->
+                        <div
+                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
+                        >
+                            <label
+                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
+                            >
+                                Name
+                            </label>
+                            <input
+                                v-model="activeItem.name"
+                                placeholder="Enter institution name"
+                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
+                            />
+                        </div>
 
-                            <div class="space-y-2">
-                                <Label for="address">Address</Label>
-                                <Input
-                                    id="address"
-                                    v-model="formData.address"
-                                    placeholder="Enter physical address"
-                                />
-                            </div>
+                        <!-- Contact -->
+                        <div
+                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
+                        >
+                            <label
+                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
+                            >
+                                Contact
+                            </label>
+                            <input
+                                v-model="activeItem.contact"
+                                placeholder="Phone number or email"
+                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
+                            />
+                        </div>
 
-                            <div class="space-y-2">
-                                <Label for="contact">Contact Information</Label>
-                                <Input
-                                    id="contact"
-                                    v-model="formData.contact"
-                                    placeholder="Phone number or email"
-                                />
-                            </div>
+                        <!-- Address -->
+                        <div
+                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
+                        >
+                            <label
+                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
+                            >
+                                Address
+                            </label>
+                            <input
+                                v-model="activeItem.address"
+                                placeholder="Physical address"
+                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
+                            />
+                        </div>
 
-                            <div class="space-y-2">
-                                <Label for="description">Description</Label>
-                                <Textarea
-                                    id="description"
-                                    v-model="formData.description"
-                                    placeholder="Enter description"
-                                    rows="3"
-                                />
-                            </div>
+                        <!-- Description -->
+                        <div
+                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
+                        >
+                            <label
+                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
+                            >
+                                Description
+                            </label>
+                            <textarea
+                                v-model="activeItem.description"
+                                placeholder="Enter description"
+                                rows="3"
+                                class="w-full resize-none border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
+                            ></textarea>
+                        </div>
 
-                            <div class="space-y-2">
-                                <Label for="logo_image">Logo Image URL</Label>
-                                <Input
-                                    id="logo_image"
-                                    v-model="formData.logo_image"
-                                    placeholder="https://example.com/logo.png"
-                                    type="url"
-                                />
-                            </div>
+                        <!-- Logo URL -->
+                        <div
+                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
+                        >
+                            <label
+                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
+                            >
+                                Logo URL
+                            </label>
+                            <input
+                                v-model="activeItem.logo_image"
+                                placeholder="https://example.com/logo.png"
+                                type="url"
+                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
+                            />
                         </div>
                     </div>
 
-                    <DrawerFooter class="gap-3">
-                        <Button @click="handleSubmit" class="w-full">
-                            {{
-                                formMode === 'create'
-                                    ? 'Create Institution'
-                                    : 'Save Changes'
-                            }}
-                        </Button>
-                        <Button
-                            variant="outline"
-                            @click="isDrawerOpen = false"
-                            class="w-full"
-                        >
-                            Cancel
-                        </Button>
-                    </DrawerFooter>
-                </div>
-            </DrawerContent>
-        </Drawer>
-
-        <!-- Delete Confirmation Dialog -->
-        <Dialog v-model:open="isDeleteDialogOpen">
-            <DialogContent class="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>Delete Institution</DialogTitle>
-                    <DialogDescription>
-                        Are you sure you want to delete
-                        <strong>{{ selectedInstitution?.name }}</strong
-                        >? This action cannot be undone.
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter class="gap-2">
-                    <Button
-                        variant="outline"
-                        @click="isDeleteDialogOpen = false"
+                    <button
+                        @click="handleSave"
+                        class="mt-auto rounded-2xl bg-gradient-to-r from-[#4299e1] to-[#2c5282] py-4 font-bold text-white transition-all hover:shadow-lg hover:shadow-[#4299e1]/20"
                     >
-                        Cancel
-                    </Button>
-                    <Button variant="destructive" @click="handleDelete">
-                        Delete
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                        {{
+                            isEditMode ? 'Save Changes' : 'Complete Onboarding'
+                        }}
+                    </button>
+                </div>
+            </Transition>
+
+            <!-- Delete Confirmation Modal -->
+            <Transition name="fade">
+                <div
+                    v-if="showDeleteModal"
+                    class="absolute inset-0 z-50 flex items-center justify-center bg-black/60 p-6 backdrop-blur-md"
+                >
+                    <div
+                        class="w-full max-w-sm rounded-[2.5rem] border border-gray-800/50 bg-gradient-to-br from-gray-900 to-gray-900/90 p-10 text-center shadow-2xl backdrop-blur-xl"
+                    >
+                        <div
+                            class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-red-900/20 text-red-400"
+                        >
+                            <svg
+                                class="h-10 w-10"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                />
+                            </svg>
+                        </div>
+                        <h3 class="mb-2 text-2xl font-black text-white">
+                            Are you sure?
+                        </h3>
+                        <p class="mb-8 text-sm text-gray-400">
+                            This action is permanent. <br /><b
+                                class="text-[#4299e1]"
+                                >{{ itemToDelete?.name }}</b
+                            >
+                            will be removed.
+                        </p>
+                        <div class="flex gap-3">
+                            <button
+                                @click="showDeleteModal = false"
+                                class="flex-1 rounded-2xl border border-gray-700/50 bg-gray-800/50 py-4 font-bold text-gray-300 transition-all hover:bg-gray-800"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                @click="executeDelete"
+                                class="flex-1 rounded-2xl border border-red-700/50 bg-gradient-to-r from-red-600 to-red-700 py-4 font-bold text-white transition-all hover:shadow-lg hover:shadow-red-600/20"
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </Transition>
+        </div>
     </AppLayout>
 </template>
+
+<style scoped>
+/* Smooth slide transition for drawer */
+.slide-enter-active,
+.slide-leave-active {
+    transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.slide-enter-from,
+.slide-leave-to {
+    transform: translateX(100%);
+    opacity: 0;
+}
+
+/* Fade transition for modal */
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.3s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Line clamp utility */
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Glassmorphism effect */
+.backdrop-blur-xl {
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+}
+
+/* Gradient text utility */
+.gradient-text {
+    background: linear-gradient(135deg, #4299e1 0%, #2c5282 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+</style>
