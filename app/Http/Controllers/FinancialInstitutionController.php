@@ -13,6 +13,9 @@ class FinancialInstitutionController extends Controller
     /**
      * Display a listing of the resource.
      */
+    public function render(){
+        return Inertia::render('financial-institutions/FinancialInstitutions');
+    }
     public function index()
     {
         $financialInstitutions = FinancialInstitution::latest()->get();

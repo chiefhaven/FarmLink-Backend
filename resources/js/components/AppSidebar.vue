@@ -15,7 +15,14 @@ import {
 import { dashboard } from '@/routes';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, LayoutGrid, PcCase, User, UsersIcon } from 'lucide-vue-next';
+import {
+    BookOpen,
+    Landmark,
+    LayoutGrid,
+    PcCase,
+    User,
+    UsersIcon,
+} from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 const mainNavItems: NavItem[] = [
@@ -76,6 +83,17 @@ const mainNavItems: NavItem[] = [
             },
         ],
         href: '',
+    },
+    {
+        title: 'StakeHolders',
+        href: '',
+        icon: Landmark,
+        children: [
+            {
+                title: 'Financial Institutions',
+                href: 'financial-institutions',
+            },
+        ],
     },
 ];
 
