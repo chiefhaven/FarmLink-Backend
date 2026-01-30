@@ -7,7 +7,6 @@ import axios from 'axios';
 import { onMounted, ref } from 'vue';
 
 // Shadcn components
-import { Textarea } from '@/components/ui/textarea';
 import { Badge } from './../../components/ui/badge';
 import { Button } from './../../components/ui/button';
 import {
@@ -26,21 +25,11 @@ import {
     DialogTitle,
 } from './../../components/ui/dialog';
 import {
-    Drawer,
-    DrawerContent,
-    DrawerDescription,
-    DrawerFooter,
-    DrawerHeader,
-    DrawerTitle,
-} from './../../components/ui/drawer';
-import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from './../../components/ui/dropdown-menu';
-import { Input } from './../../components/ui/input';
-import { Label } from './../../components/ui/label';
 
 // Types
 interface FinancialInstitution {
@@ -104,8 +93,9 @@ const openCreateModal = () => {
 
 // Open edit modal
 const openEditModal = (institution: FinancialInstitution) => {
+    console.log('selected institute :', selectedInstitution.value);
     formMode.value = 'edit';
-    selectedInstitution.value = institution;
+    institution = { ...selectedInstitution.value } as FinancialInstitution;
     formData.value = {
         name: institution.name,
         address: institution.address || '',
@@ -201,10 +191,6 @@ onMounted(() => {
                         Manage financial institutions and their information
                     </p>
                 </div>
-                <Button @click="openCreateModal" class="gap-2">
-                    <span class="text-lg">+</span>
-                    Add Institution
-                </Button>
             </div>
         </div>
 
@@ -426,15 +412,14 @@ onMounted(() => {
         </div>
 
         <!-- Create/Edit Drawer -->
-        <Drawer v-model:open="isDrawerOpen">
+        <Drawer>
             <DrawerContent>
                 <div class="mx-auto w-full max-w-2xl">
                     <DrawerHeader>
                         <DrawerTitle>
                             {{
-                                formMode === 'create'
-                                    ? 'Add New Financial Institution'
-                                    : 'Edit Financial Institution'
+                                (formMode === 'create' ? 'Add New ' : 'Edit ') +
+                                'Financial Institution '
                             }}
                         </DrawerTitle>
                         <DrawerDescription>
@@ -544,12 +529,3 @@ onMounted(() => {
         </Dialog>
     </AppLayout>
 </template>
-
-<style scoped>
-.line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-</style>
