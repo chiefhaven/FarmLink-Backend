@@ -3,7 +3,13 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
-import PlaceholderPattern from '../../components/PlaceholderPattern.vue';
+import axios from 'axios';
+import { ref } from 'vue';
+
+import { onMounted } from 'vue';
+
+// Reactive states
+const financialInstitutions = ref<FinancialInstitution[]>([]);
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -15,37 +21,39 @@ const breadcrumbs: BreadcrumbItem[] = [
         href: '',
     },
 ];
+
+const fetchFinancialInstitutions = async () => {
+    const res = await axios.get('api/financial-institutions');
+    financialInstitutions.value.push(...res.data.data);
+    console.log(financialInstitutions.value);
+};
+
+onMounted(() => {
+    fetchFinancialInstitutions();
+});
 </script>
 
 <template>
     <Head title="Financial institutions" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div
-            class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4"
-        >
-            <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-                <div
-                    class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-                >
-                    <PlaceholderPattern />
-                </div>
-                <div
-                    class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-                >
-                    <PlaceholderPattern />
-                </div>
-                <div
-                    class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-                >
-                    <PlaceholderPattern />
-                </div>
-            </div>
-            <div
-                class="relative min-h-[100vh] flex-1 rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
-            </div>
+        <div class="" v-for="fin in financialInstitutions">
+            <img :src="fin.logo_image" />
+            {{ fin.name }}->{{ fin.address || 'No address info' }}->{{
+                fin.logo_image
+            }}
         </div>
     </AppLayout>
 </template>
+
+<script lang="ts">
+export interface FinancialInstitution {
+    id: number;
+    name: string;
+    address: string;
+    contact: string;
+    logo_image: string;
+    created_at: string;
+    updated_at: string;
+}
+</script>
