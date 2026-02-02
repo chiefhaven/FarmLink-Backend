@@ -19,7 +19,7 @@ import {
     BookOpen,
     Landmark,
     LayoutGrid,
-    Mail,
+    MessageSquare,
     PcCase,
     User,
     UsersIcon,
@@ -99,7 +99,7 @@ const mainNavItems: NavItem[] = [
     {
         title: 'Interactions',
         href: '',
-        icon: Mail,
+        icon: MessageSquare,
         children: [
             {
                 title: 'Expert Questions',

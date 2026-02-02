@@ -94,4 +94,9 @@ class ExpertQuestionController extends Controller
     {
         //
     }
+
+    //WEBS
+    public function forWebAdmin(Request $request){
+        return ExpertQuestion::all();
+    }
 }
