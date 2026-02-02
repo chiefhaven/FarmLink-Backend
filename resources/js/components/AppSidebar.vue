@@ -19,6 +19,7 @@ import {
     BookOpen,
     Landmark,
     LayoutGrid,
+    Mail,
     PcCase,
     User,
     UsersIcon,
@@ -92,6 +93,17 @@ const mainNavItems: NavItem[] = [
             {
                 title: 'Financial Institutions',
                 href: 'financial-institutions',
+            },
+        ],
+    },
+    {
+        title: 'Interactions',
+        href: '',
+        icon: Mail,
+        children: [
+            {
+                title: 'Expert Questions',
+                href: 'expert-questions',
             },
         ],
     },

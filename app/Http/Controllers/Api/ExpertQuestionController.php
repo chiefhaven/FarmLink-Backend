@@ -7,9 +7,14 @@ use App\Models\ExpertQuestion;
 use App\Http\Requests\StoreExpertQuestionRequest;
 use App\Http\Requests\UpdateExpertQuestionRequest;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class ExpertQuestionController extends Controller
 {
+    // render the initial page
+    public function render(Request $request){
+        return Inertia::render('expert-questions/ExpertQuestions');
+    }
     /**
      * Display a listing of the resource.
      */
