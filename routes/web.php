@@ -87,7 +87,7 @@ Route::prefix('/financial-institutions')->controller(FinancialInstitutionControl
     Route::get('','render')->name('finInst.render');
     Route::post('/', 'store');
     Route::put('/{id}', 'update')->name('finInst.update');
-    Route::delete('/{id}', 'destroy');
+    Route::delete('/{financialInstitution}', 'destroy');
 });
 
 Route::get('administrators', function () {
