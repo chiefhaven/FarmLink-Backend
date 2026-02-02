@@ -102,26 +102,19 @@ const handleSave = async () => {
     try {
         if (isEditMode.value && activeItem.value.id) {
             //remove unwanted data for the update
-            delete activeItem.value.created_at;
             //copy the id before deleting it
-            const id = activeItem.value.id;
-            delete activeItem.value.id;
             //update the Updated_at value
             activeItem.value.updated_at = new Date().toISOString();
-
-            await axios.put(
-                `api/financial-institutions/${id}`,
-                activeItem.value,
-            );
-        } else {
-            (console.log('Creating data :', {
+            // console.log('Updating', { ...activeItem.value });//use this line for debug only
+            await axios.put(`financial-institutions/${activeItem.value.id}`, {
                 ...activeItem.value,
-            }),
-                await axios.post('financial-institutions', {
-                    ...activeItem.value,
-                    created_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString(),
-                }));
+            });
+        } else {
+            await axios.post('financial-institutions', {
+                ...activeItem.value, //to capture single attributes
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+            });
         }
 
         await fetchFinancialInstitutions();
@@ -392,11 +385,8 @@ onMounted(() => {
                         {{ isEditMode ? 'Update' : 'Register' }} Institution
                     </h2>
                     <p class="mb-10 text-sm text-gray-400">
-                        {{
-                            isEditMode
-                                ? activeItem.name.toUpperCase()
-                                : 'Financial Institution Details'
-                        }}
+                        {{ isEditMode ? 'Edit ' : 'Register ' }}Financial
+                        Institution Details
                     </p>
 
                     <div class="space-y-8">

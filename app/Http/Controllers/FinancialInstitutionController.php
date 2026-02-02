@@ -7,6 +7,7 @@ use App\Http\Requests\StorefinancialInstitutionRequest;
 use App\Http\Requests\UpdatefinancialInstitutionRequest;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use App\Http\Resources\FinancialInstitutionResource;
 
 class FinancialInstitutionController extends Controller
 {
@@ -103,9 +104,10 @@ class FinancialInstitutionController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdatefinancialInstitutionRequest $request, financialInstitution $financialInstitution)
+    public function update(UpdatefinancialInstitutionRequest $request, FinancialInstitution $id)
     {
         $institution = FinancialInstitution::find($id);
+        $id->update($request->validated());
 
         if (!$institution) {
             return response()->json([
@@ -114,16 +116,11 @@ class FinancialInstitutionController extends Controller
             ], 404);
         }
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-        ]);
-
-        $institution->update($validated);
 
         return response()->json([
             'success' => true,
             'message' => 'Updated successfully',
-            'data' => $institution
+            'data' => new FinancialInstitutionResource($id)
         ]);
     }
 
