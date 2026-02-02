@@ -406,6 +406,22 @@ onMounted(() => {
                             />
                         </div>
 
+                        <!-- Email -->
+                        <div
+                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
+                        >
+                            <label
+                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
+                            >
+                                Email
+                            </label>
+                            <input
+                                type="email"
+                                v-model="activeItem.email"
+                                placeholder="Company email address"
+                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
+                            />
+                        </div>
                         <!-- Contact -->
                         <div
                             class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
@@ -455,6 +471,24 @@ onMounted(() => {
                             ></textarea>
                         </div>
 
+                        <!-- Website URL -->
+                        <div
+                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
+                        >
+                            <label
+                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
+                            >
+                                Website URL
+                            </label>
+                            <input
+                                v-model="activeItem.website"
+                                :placeholder="
+                                    'https://' + activeItem.name + '.com'
+                                "
+                                type="url"
+                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
+                            />
+                        </div>
                         <!-- Logo URL -->
                         <div
                             class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"

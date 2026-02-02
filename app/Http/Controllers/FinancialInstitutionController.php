@@ -26,9 +26,11 @@ class FinancialInstitutionController extends Controller
             return [
                 'id' => $fi->id,
                 'name' => $fi->name,
-                'address' => $fi->address,
+                'address' => $fi->address,//for web
+                'email' => $fi->email,//for web
+                'website' => $fi->website,//for web
                 'contact' => $fi->contact,
-                'description' => $fi->description,
+                'description' => $fi->description,//for web
                 'logo_image' => $fi->logo_image
                     ? asset('storage/financialinstitutions/' . $fi->logo_image)
                     : asset('images/default-bank.png'),
