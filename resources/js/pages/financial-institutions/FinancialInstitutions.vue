@@ -88,9 +88,7 @@ const executeDelete = async () => {
     if (!itemToDelete.value) return;
 
     try {
-        await axios.delete(
-            `api/financial-institutions/${itemToDelete.value.id}`,
-        );
+        await axios.delete(`financial-institutions/${itemToDelete.value.id}`);
         await fetchFinancialInstitutions();
         showDeleteModal.value = false;
         itemToDelete.value = null;
@@ -99,16 +97,31 @@ const executeDelete = async () => {
     }
 };
 
-// Handle save
+// Handle save::Note this handles both create and Edit
 const handleSave = async () => {
     try {
         if (isEditMode.value && activeItem.value.id) {
+            //remove unwanted data for the update
+            delete activeItem.value.created_at;
+            //copy the id before deleting it
+            const id = activeItem.value.id;
+            delete activeItem.value.id;
+            //update the Updated_at value
+            activeItem.value.updated_at = new Date().toISOString();
+
             await axios.put(
-                `api/financial-institutions/${activeItem.value.id}`,
+                `api/financial-institutions/${id}`,
                 activeItem.value,
             );
         } else {
-            await axios.post('api/financial-institutions', activeItem.value);
+            (console.log('Creating data :', {
+                ...activeItem.value,
+            }),
+                await axios.post('financial-institutions', {
+                    ...activeItem.value,
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString(),
+                }));
         }
 
         await fetchFinancialInstitutions();
@@ -379,7 +392,11 @@ onMounted(() => {
                         {{ isEditMode ? 'Update' : 'Register' }} Institution
                     </h2>
                     <p class="mb-10 text-sm text-gray-400">
-                        Financial institution details
+                        {{
+                            isEditMode
+                                ? activeItem.name.toUpperCase()
+                                : 'Financial Institution Details'
+                        }}
                     </p>
 
                     <div class="space-y-8">
@@ -442,7 +459,7 @@ onMounted(() => {
                             </label>
                             <textarea
                                 v-model="activeItem.description"
-                                placeholder="Enter description"
+                                placeholder="enter description"
                                 rows="3"
                                 class="w-full resize-none border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
                             ></textarea>

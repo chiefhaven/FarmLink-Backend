@@ -85,6 +85,9 @@ Route::get('farmers', function () {
 
 Route::prefix('/financial-institutions')->controller(FinancialInstitutionController::class)->group(function(){
     Route::get('','render')->name('finInst.render');
+    Route::post('/', 'store');
+    Route::put('/{id}', 'update');
+    Route::delete('/{id}', 'destroy');
 });
 
 Route::get('administrators', function () {

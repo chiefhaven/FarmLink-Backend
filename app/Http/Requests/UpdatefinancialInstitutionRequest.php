@@ -11,6 +11,9 @@ class UpdatefinancialInstitutionRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        if($this->user()){//consider implementation based on access permissions and roles
+            return true;
+        }
         return false;
     }
 

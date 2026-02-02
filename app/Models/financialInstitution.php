@@ -14,7 +14,7 @@ class financialInstitution extends Model
     protected $keyType = 'string';
     public $incrementing = false;
 
-    protected $fillable = ['name', 'logo_image'];
+    protected $fillable = ['name', 'logo_image','address','description','contact','email','website'];
 
     protected $appends = ['logo_url'];
 

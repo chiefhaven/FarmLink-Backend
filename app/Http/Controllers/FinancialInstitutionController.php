@@ -27,6 +27,7 @@ class FinancialInstitutionController extends Controller
                 'name' => $fi->name,
                 'address' => $fi->address,
                 'contact' => $fi->contact,
+                'description' => $fi->description,
                 'logo_image' => $fi->logo_image
                     ? asset('storage/financialinstitutions/' . $fi->logo_image)
                     : asset('images/default-bank.png'),
@@ -56,11 +57,7 @@ class FinancialInstitutionController extends Controller
      */
     public function store(StorefinancialInstitutionRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-        ]);
-
-        $institution = FinancialInstitution::create($validated);
+        $institution = FinancialInstitution::create($request->validated());
 
         return response()->json([
             'success' => true,
