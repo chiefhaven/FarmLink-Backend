@@ -170,15 +170,12 @@ const submitAnswer = async (questionId: number) => {
     submittingAnswerId.value = questionId;
 
     try {
-        const response = await axios.put(
-            `/expert-questions/${questionId}/answer`,
-            {
-                answer: answerForm.answer.trim(),
-                answered_by: answerForm.answered_by.trim(),
-                answered_at: new Date().toISOString(),
-                open: false, // Close the question after answering
-            },
-        );
+        const response = await axios.put(`/expert-questions/${questionId}`, {
+            answer: answerForm.answer.trim(),
+            answered_by: answerForm.answered_by.trim(),
+            answered_at: new Date().toISOString(),
+            open: false, // Close the question after answering
+        });
 
         // Update the question in local state
         const updatedQuestion = response.data as ExpertQuestion;

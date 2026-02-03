@@ -102,6 +102,7 @@ Route::get('experts', function () {
 Route::prefix('expert-questions')->controller(ExpertQuestionController::class)->group(function () {
     Route::get('','render');
     Route::get('all', 'forWebAdmin');
+    Route::put('/{expertQuestion}','update');
 })->middleware(['auth', 'verified']);
 
 //change signature to buyers_suppliers

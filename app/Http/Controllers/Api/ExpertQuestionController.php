@@ -8,6 +8,7 @@ use App\Http\Requests\StoreExpertQuestionRequest;
 use App\Http\Requests\UpdateExpertQuestionRequest;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Http\Resources\Api\ExpertQuestionResource;
 
 class ExpertQuestionController extends Controller
 {
@@ -85,6 +86,8 @@ class ExpertQuestionController extends Controller
     public function update(UpdateExpertQuestionRequest $request, ExpertQuestion $expertQuestion)
     {
         //
+        $expertQuestion->update($request->validated());
+        return new ExpertQuestionResource($expertQuestion);
     }
 
     /**
