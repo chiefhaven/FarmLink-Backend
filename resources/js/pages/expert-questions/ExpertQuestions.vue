@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDate } from '@/lib/functions';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
@@ -32,6 +33,7 @@ const fetchExpertQuestions = async () => {
     questions.value = data;
     console.log(questions.value);
 };
+const ret = ref<ExpertQuestion[]>([]);
 onMounted(() => {
     fetchExpertQuestions();
 });
@@ -39,15 +41,23 @@ onMounted(() => {
 <template lang="html">
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Questions" />
-        <div class="" v-for="question in questions">
+        <div class="" v-for="(question, index) in questions">
             <p class="flex">
-                <MessageCircleQuestionIcon />{{ question.title }}
+                {{ index + 1 }} <MessageCircleQuestionIcon />{{
+                    question.title
+                }}
+                : : {{ formatDate(question.created_at) + ' ' }}({{
+                    formatDate(question.updated_at)
+                }})
             </p>
             <p class="flex">
                 <ArrowBigRightDash />{{ question.answer }} ({{
                     question.answered_by
                 }})
             </p>
+        </div>
+        <div class="extracts">
+            {{}}
         </div>
     </AppLayout>
 </template>
