@@ -19,6 +19,7 @@ import {
     BookOpen,
     Landmark,
     LayoutGrid,
+    MessageCircleQuestionIcon,
     MessageSquare,
     PcCase,
     User,
@@ -102,6 +103,7 @@ const mainNavItems: NavItem[] = [
         icon: MessageSquare,
         children: [
             {
+                icon: MessageCircleQuestionIcon,
                 title: 'Expert Questions',
                 href: 'expert-questions',
             },
