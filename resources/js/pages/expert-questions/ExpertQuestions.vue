@@ -55,6 +55,7 @@ const filters = ref<QuestionFilters>({
     public: null,
 });
 const expandedIds = ref<Set<number>>(new Set());
+const submittingAnswerId = ref<number | null>(null);
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Interactions', href: dashboard().url },
@@ -163,17 +164,48 @@ const toggleExpand = (id: number) => {
     expandedIds.value = newSet;
 };
 
-const submitAnswer = (questionId: number) => {
+const submitAnswer = async (questionId: number) => {
     if (!answerForm.answer.trim() || !answerForm.answered_by.trim()) return;
 
-    answerForm.put(`/expert-questions/${questionId}/answer`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            fetchExpertQuestions(); // Refresh local state
-            answerForm.reset('answer', 'answered_by');
-            expandedIds.value.delete(questionId);
-        },
-    });
+    submittingAnswerId.value = questionId;
+
+    try {
+        const response = await axios.put(
+            `/expert-questions/${questionId}/answer`,
+            {
+                answer: answerForm.answer.trim(),
+                answered_by: answerForm.answered_by.trim(),
+                answered_at: new Date().toISOString(),
+                open: false, // Close the question after answering
+            },
+        );
+
+        // Update the question in local state
+        const updatedQuestion = response.data as ExpertQuestion;
+        const index = questions.value.findIndex((q) => q.id === questionId);
+        if (index !== -1) {
+            questions.value[index] = updatedQuestion;
+        }
+
+        // Reset form and UI state
+        answerForm.reset('answer', 'answered_by');
+        expandedIds.value.delete(questionId);
+
+        // Optional: Show success message
+        // You could add a toast notification here
+        console.log('Answer submitted successfully:', updatedQuestion);
+    } catch (error) {
+        console.error('Failed to submit answer:', error);
+
+        // Optional: Show error message to user
+        // You could add an error state or toast notification here
+        alert('Failed to submit answer. Please try again.');
+
+        // Re-expand the question so user doesn't lose their work
+        expandedIds.value.add(questionId);
+    } finally {
+        submittingAnswerId.value = null;
+    }
 };
 
 const toggleFilter = (key: 'open' | 'public') => {
@@ -213,7 +245,7 @@ onMounted(fetchExpertQuestions);
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Expert Q&A" />
+        <Head title="Expert Q&A Management" />
 
         <div class="mx-auto max-w-7xl space-y-8 px-4 pb-20 md:px-6">
             <!-- Header -->
@@ -223,7 +255,7 @@ onMounted(fetchExpertQuestions);
                         <h1
                             class="text-3xl font-bold tracking-tight text-white"
                         >
-                            Expert Questions & Answers
+                            Expert Q&A Management
                         </h1>
                         <p class="text-slate-400">
                             Review and respond to expert questions
@@ -569,14 +601,16 @@ onMounted(fetchExpertQuestions);
                                             <button
                                                 @click="submitAnswer(q.id)"
                                                 :disabled="
-                                                    answerForm.processing ||
-                                                    !answerForm.answer.trim()
+                                                    !answerForm.answer.trim() ||
+                                                    !answerForm.answered_by.trim() ||
+                                                    submittingAnswerId === q.id
                                                 "
                                                 class="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-3.5 font-bold text-white shadow-lg shadow-blue-900/30 transition-all hover:from-blue-500 hover:to-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
                                             >
                                                 <Send
                                                     v-if="
-                                                        !answerForm.processing
+                                                        submittingAnswerId !==
+                                                        q.id
                                                     "
                                                     class="h-4 w-4"
                                                 />
@@ -585,7 +619,7 @@ onMounted(fetchExpertQuestions);
                                                     class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
                                                 />
                                                 {{
-                                                    answerForm.processing
+                                                    submittingAnswerId === q.id
                                                         ? 'Saving...'
                                                         : 'Submit Answer'
                                                 }}
