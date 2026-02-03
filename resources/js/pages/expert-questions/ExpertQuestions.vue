@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDate } from '@/lib/functions';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
@@ -218,17 +219,6 @@ const resetFilters = () => {
         open: null,
         public: null,
     };
-};
-
-const formatDate = (date: string | null) => {
-    if (!date) return 'N/A';
-    return new Date(date).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
 };
 
 const getStatusBadgeClass = (question: ExpertQuestion) => {
@@ -494,7 +484,12 @@ onMounted(fetchExpertQuestions);
                                                 class="flex items-center gap-1"
                                             >
                                                 <Calendar class="h-4 w-4" />
-                                                {{ formatDate(q.created_at) }}
+                                                {{
+                                                    formatDate(
+                                                        q.created_at,
+                                                        true,
+                                                    )
+                                                }}
                                             </span>
                                             <span
                                                 v-if="q.answered_at"
@@ -675,6 +670,7 @@ onMounted(fetchExpertQuestions);
                                                         {{
                                                             formatDate(
                                                                 q.answered_at,
+                                                                true,
                                                             )
                                                         }}
                                                     </p>
