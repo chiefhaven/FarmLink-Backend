@@ -93,4 +93,10 @@ class ProducePriceController extends Controller
     public function getMarkets(){
         return ProducePrice::select('market')->distinct()->get();
     }
+
+    //getAll the prices
+    public function getAll(){
+        $prices=ProducePrice::with('distributor')->get()->count();
+        return response()->json($prices,200);
+    }
 }

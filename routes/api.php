@@ -51,7 +51,10 @@ Route::get('/produces',[ProduceController::class,'index']);
 // Route::resource('/',[ProduceController::class],'produceDash');
 
 
-Route::get('/market-prices', [ProducePriceController::class, 'indexJson']);
+Route::prefix('/market-prices')->controller(ProducePriceController::class)->group(function(){
+    Route::get('', 'indexJson')->name('market-prices.indexJson');
+    Route::get('/all', 'getAll')->name('market-prices.getAll');
+})->middleware(['auth','verified']);
 
 Route::get('/farming-activities', [FarmingActivityController::class, 'index']);
 
@@ -70,7 +73,7 @@ Route::prefix('buyer-suppliers')->group(function () {
     Route::get('/', [BuyerSupplierController::class, 'index'])
         ->name('buyer-suppliers.index');
 
-    Route::get('/{buyer-suppliers}', [BuyerSupplierController::class, 'show'])
+    Route::get('/{buyerSupplier}', [BuyerSupplierController::class, 'show'])
         ->name('buyer-suppliers.show');
         Route::get('/type/{type}', [BuyerSupplierController::class, 'getBuyerSuppliersByType'])->name('buyer-suppliers.byType');
 

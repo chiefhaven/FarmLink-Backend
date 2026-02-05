@@ -7,9 +7,16 @@ use App\Http\Requests\StoreBuyerSupplierRequest;
 use App\Http\Requests\UpdateBuyerSupplierRequest;
 use Illuminate\Http\Request;
 use Log;
+use Inertia\Inertia;
+use App\Http\Resources\Api\BuyerSupplierResource;
+
 
 class BuyerSupplierController extends Controller
 {
+    // for rendering the page
+    public function render(Request $request){
+        return Inertia::render('users/buyers/Buyers');
+    }
     /**
      * Display a listing of the resource.
      */
@@ -63,12 +70,24 @@ class BuyerSupplierController extends Controller
         $buyerSupplier->save();
     }
 
+    public function storeWeb(StoreBuyerSupplierRequest $request)
+    {
+        $buyer_supplier = BuyerSupplier::create($request->validated());
+
+
+        return redirect()->route('buyers-suppliers.index')
+            ->with('success', 'Buyer/Supplier created successfully.');
+    }
+
     /**
      * Display the specified resource.
      */
     public function show(BuyerSupplier $buyerSupplier)
     {
         //
+        return response()->json([
+            'data' => new BuyerSupplierResource($buyerSupplier),
+        ]);
     }
 
     /**
@@ -84,7 +103,9 @@ class BuyerSupplierController extends Controller
      */
     public function update(UpdateBuyerSupplierRequest $request, BuyerSupplier $buyerSupplier)
     {
-        //
+        //update an existing resource
+        $buyerSupplier->update($request->validated());
+        return new BuyerSupplierResource($buyerSupplier);
     }
 
     /**
@@ -92,18 +113,30 @@ class BuyerSupplierController extends Controller
      */
     public function destroy(BuyerSupplier $buyerSupplier)
     {
-        //
+        //for deleting a resource
+        $data=['status'=>'error', 'message'=>'Failed to delete Buyer/Supplier.'];
+        $buyerSupplier->delete();
+        if($buyerSupplier){
+            $data=['status'=>'success', 'message'=>'Buyer/Supplier deleted successfully.'];
+        }
+        return response()->json($data);
     }
 
     //Gather info for dropdowns
     public function getBuyerSuppliersByType($type){
         //Consider adding those whose type are 'both'
-        $allSuppliers = BuyerSupplier::where('type',$type)->pluck('id','name')->map(function($key,$item){
+        $allSuppliers = BuyerSupplier::where('type',$type)->orWhere('type','both')->pluck('id','name')->map(function($key,$item){
             return ['id'=>$key,'name'=>$item];
         })->values();
 
         return response()->json(
             $allSuppliers
         );
+    }
+
+    //Get all buyerSuppliers for admin dash management
+    public function getAllBuyerSuppliers(){
+        $allBuyerSuppliers = BuyerSupplier::with('producePrices')->get();  
+        return $allBuyerSuppliers;
     }
 }

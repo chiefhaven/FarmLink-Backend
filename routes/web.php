@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\TopicController;
 use App\Http\Controllers\Api\ProduceController;
 use App\Http\Controllers\Api\ProducePriceController;
 use App\Http\Controllers\Api\SubTopicController;
+use App\Http\Controllers\BuyerSupplierController;
 
 //web Controllers
 use App\Http\Controllers\CategoryController;
@@ -89,9 +90,19 @@ Route::get('experts', function () {
     return Inertia::render('users/experts/Experts');
 })->middleware(['auth', 'verified'])->name('experts');
 
-Route::get('buyers', function () {
-    return Inertia::render('users/buyers/Buyers');
-})->middleware(['auth', 'verified'])->name('buyers');
+//change signature to buyers_suppliers
+// Route::get('buyers', function () {
+//     return Inertia::render('users/buyers/Buyers');
+// })->middleware(['auth', 'verified'])->name('buyers');
+
+// new signature
+Route::prefix('buyers-suppliers')->controller(BuyerSupplierController::class)->group(function(){
+    Route::get('','render')->name('buyers-suppliers.index');
+    Route::get('/all','getAllBuyerSuppliers')->name('buyers-suppliers.all');
+    Route::post('','storeWeb')->name('buyers-suppliers.store');
+    Route::put('/{buyerSupplier}','update')->name('buyers-suppliers.update');
+    Route::delete('/{buyerSupplier}','destroy')->name('buyers-suppliers.destroy');
+})->middleware(['auth', 'verified']);
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';

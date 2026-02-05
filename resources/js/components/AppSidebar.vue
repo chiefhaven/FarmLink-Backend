@@ -59,8 +59,8 @@ const mainNavItems: NavItem[] = [
         icon: UsersIcon,
         children: [
             {
-                title: 'Buyers',
-                href: '/buyers',
+                title: 'Buyers-Suppliers',
+                href: '/buyers-suppliers',
             },
             {
                 title: 'Experts',

@@ -11,6 +11,9 @@ class StoreBuyerSupplierRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        if($this->user()){
+            return true;
+        }
         return false;
     }
 
@@ -22,7 +25,16 @@ class StoreBuyerSupplierRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            //on Creation
+            'name'=>'required|string|max:255',
+            'contact'=>'nullable|string|max:100',
+            'address'=>'nullable|string|max:500',
+            'type'=>'required|in:buyer,supplier,both',
+            'preferred_crops'=>'nullable|string|max:500',
+            'latitude'=>'required|numeric|between:-90,90',
+            'longitude'=>'required|numeric|between:-180,180',
+            'created_at'=>'required|nullable|date',
+            'updated_at'=>'required|nullable|date',
         ];
     }
 }
