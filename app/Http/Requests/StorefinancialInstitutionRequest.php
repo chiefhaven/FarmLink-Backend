@@ -11,6 +11,9 @@ class StorefinancialInstitutionRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        if($this->user()){//For now test if the user is authenticated::consider user roles and permissions later
+            return true;
+        }
         return false;
     }
 
@@ -23,6 +26,15 @@ class StorefinancialInstitutionRequest extends FormRequest
     {
         return [
             //
+            'name'=>'required|string|max:255',
+            'address'=>'nullable|string|max:255',
+            'description'=>'nullable|string',
+            'logo_image'=>'required|string|max:255',
+            'contact'=>'nullable|string|max:13',//assuming +265999888999
+            'email'=>'nullable|string',
+            'website'=>'nullable|string',
+            'created_at'=>'nullable|required|string',
+            'updated_at'=>'nullable|required|string',
         ];
     }
 }

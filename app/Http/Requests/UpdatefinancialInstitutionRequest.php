@@ -11,6 +11,9 @@ class UpdatefinancialInstitutionRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        if($this->user()){//consider implementation based on access permissions and roles
+            return true;
+        }
         return false;
     }
 
@@ -23,6 +26,14 @@ class UpdatefinancialInstitutionRequest extends FormRequest
     {
         return [
             //
+             'name'=>'sometimes|required|string|max:255',
+            'address'=>'sometimes|nullable|string|max:255',
+            'description'=>'sometimes|nullable|string',
+            'logo_image'=>'sometimes|required|string|max:255',
+            'contact'=>'sometimes|nullable|string|max:13',//assuming +265999888999
+            'email'=>'sometimes|nullable|string',
+            'website'=>'sometimes|nullable|string',
+            'updated_at'=>'required|string',
         ];
     }
 }

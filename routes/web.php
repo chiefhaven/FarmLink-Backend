@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\ProduceController;
 use App\Http\Controllers\Api\ProducePriceController;
 use App\Http\Controllers\Api\SubTopicController;
 use App\Http\Controllers\BuyerSupplierController;
+use App\Http\Controllers\FinancialInstitutionController;
 
 //web Controllers
 use App\Http\Controllers\CategoryController;
@@ -81,6 +82,13 @@ Route::prefix('categories')->controller(CategoryController::class)->group(functi
 Route::get('farmers', function () {
     return Inertia::render('users/farmers/Farmers');
 })->middleware(['auth', 'verified'])->name('farmers');
+
+Route::prefix('/financial-institutions')->controller(FinancialInstitutionController::class)->group(function(){
+    Route::get('','render')->name('finInst.render');
+    Route::post('/', 'store');
+    Route::put('/{id}', 'update')->name('finInst.update');
+    Route::delete('/{financialInstitution}', 'destroy');
+});
 
 Route::get('administrators', function () {
     return Inertia::render('users/administrators/Administrators');

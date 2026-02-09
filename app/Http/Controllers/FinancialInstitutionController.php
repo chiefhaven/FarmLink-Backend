@@ -7,12 +7,16 @@ use App\Http\Requests\StorefinancialInstitutionRequest;
 use App\Http\Requests\UpdatefinancialInstitutionRequest;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use App\Http\Resources\FinancialInstitutionResource;
 
 class FinancialInstitutionController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
+    public function render(){
+        return Inertia::render('financial-institutions/FinancialInstitutions');
+    }
     public function index()
     {
         $financialInstitutions = FinancialInstitution::latest()->get();
@@ -22,8 +26,11 @@ class FinancialInstitutionController extends Controller
             return [
                 'id' => $fi->id,
                 'name' => $fi->name,
-                'address' => $fi->address,
+                'address' => $fi->address,//for web
+                'email' => $fi->email,//for web
+                'website' => $fi->website,//for web
                 'contact' => $fi->contact,
+                'description' => $fi->description,//for web
                 'logo_image' => $fi->logo_image
                     ? asset('storage/financialinstitutions/' . $fi->logo_image)
                     : asset('images/default-bank.png'),
@@ -53,11 +60,7 @@ class FinancialInstitutionController extends Controller
      */
     public function store(StorefinancialInstitutionRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-        ]);
-
-        $institution = FinancialInstitution::create($validated);
+        $institution = FinancialInstitution::create($request->validated());
 
         return response()->json([
             'success' => true,
@@ -103,9 +106,10 @@ class FinancialInstitutionController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdatefinancialInstitutionRequest $request, financialInstitution $financialInstitution)
+    public function update(UpdatefinancialInstitutionRequest $request, FinancialInstitution $id)
     {
         $institution = FinancialInstitution::find($id);
+        $id->update($request->validated());
 
         if (!$institution) {
             return response()->json([
@@ -114,16 +118,11 @@ class FinancialInstitutionController extends Controller
             ], 404);
         }
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-        ]);
-
-        $institution->update($validated);
 
         return response()->json([
             'success' => true,
             'message' => 'Updated successfully',
-            'data' => $institution
+            'data' => new FinancialInstitutionResource($id)
         ]);
     }
 
