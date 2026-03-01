@@ -11,6 +11,9 @@ class UpdateExpertQuestionRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        if($this->user()){
+            return true;
+        }
         return false;
     }
 
@@ -23,6 +26,9 @@ class UpdateExpertQuestionRequest extends FormRequest
     {
         return [
             //
+            'answer'=>'sometimes|string|max:255',
+            'answered_by'=>'sometimes|string|max:255',
+            'answered_at'=>'sometimes|string|max:255',
         ];
     }
 }

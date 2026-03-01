@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ProducePriceController;
 use App\Http\Controllers\Api\SubTopicController;
 use App\Http\Controllers\BuyerSupplierController;
 use App\Http\Controllers\FinancialInstitutionController;
+use App\Http\Controllers\Api\ExpertQuestionController;
 
 //web Controllers
 use App\Http\Controllers\CategoryController;
@@ -97,6 +98,12 @@ Route::get('administrators', function () {
 Route::get('experts', function () {
     return Inertia::render('users/experts/Experts');
 })->middleware(['auth', 'verified'])->name('experts');
+
+Route::prefix('expert-questions')->controller(ExpertQuestionController::class)->group(function () {
+    Route::get('','render');
+    Route::get('all', 'forWebAdmin');
+    Route::put('/{expertQuestion}','update');
+})->middleware(['auth', 'verified']);
 
 //change signature to buyers_suppliers
 // Route::get('buyers', function () {
