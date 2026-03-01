@@ -12,8 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('produce_prices', function (Blueprint $table) {
-           //dropForeignKey(distributors_id)
-           $table->dropForeign(['distributor_id']);
+
            //renameColumn(distributors_id, buyers_suppliers_id)
            $table->renameColumn('distributor_id', 'buyers_suppliers_id');
            //create a newFk
