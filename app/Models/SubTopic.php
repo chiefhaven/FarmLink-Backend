@@ -2,18 +2,21 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class SubTopic extends Model
 {
     /** @use HasFactory<\Database\Factories\LessonsFactory> */
-    use HasFactory;
+    use HasFactory, HasUuids;
 
-    protected $table = 'subtopic';
+    protected $keyType = 'string';
+    public $incrementing = false;
+    protected $table = 'sub_topics';
 
     // 🔹 Mass assignable fields
-    protected $fillable = [ 
+    protected $fillable = [
         'topic_id',
         'title',
         'content',
@@ -21,7 +24,7 @@ class SubTopic extends Model
         'order',
     ];
 
-    public function topic()
+    public function topics()
     {
         return $this->belongsTo(Topic::class);
     }

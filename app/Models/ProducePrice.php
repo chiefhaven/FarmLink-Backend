@@ -12,10 +12,20 @@ class ProducePrice extends Model
 
     protected $table = 'produce_prices';
 
-    protected $fillable = ['produce_id', 'market', 'price', 'price_date'];
+    protected $fillable = ['produce_id', 'market', 'price', 'price_date','buyers_suppliers_id'];
 
     public function produce()
     {
         return $this->belongsTo(Produce::class, 'produce_id');
+    }
+
+    public function distributor()
+    {
+        return $this->belongsTo(Distributor::class);
+    }
+    //relationship with BuyerSupplier
+    public function buyersSuppliers()
+    {
+        return $this->belongsTo(BuyerSupplier::class);
     }
 }

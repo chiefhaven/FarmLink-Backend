@@ -11,6 +11,9 @@ class UpdateProducePriceRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        if($this->user()){
+            return true;
+        }
         return false;
     }
 
@@ -23,6 +26,10 @@ class UpdateProducePriceRequest extends FormRequest
     {
         return [
             //
+            'buyers_suppliers_id'=>'sometimes|required|numeric',
+            'market'=>'sometimes|required|string|max:255',
+            'price'=>'sometimes|required',
+            'updated_at'=>'required|date',
         ];
     }
 }

@@ -9,7 +9,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\TopicResource;
 use Inertia\Inertia;
 
-
 class TopicController extends Controller
 {
     /**
@@ -94,7 +93,7 @@ class TopicController extends Controller
         //
         $topic->update($request->validated());
         return new TopicResource($topic);
-        
+
     }
 
     /**
@@ -110,7 +109,7 @@ class TopicController extends Controller
     //web based access
     public function topicDetails(){
         //
-            $topics=Topic::with('subtopics')->get();
+        $topics=Topic::with('subtopics')->get();
         return Inertia::render('topics/ViewTopic',[
             'topics'=>$topics,
         ]);
