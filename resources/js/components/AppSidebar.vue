@@ -19,6 +19,8 @@ import {
     BookOpen,
     Landmark,
     LayoutGrid,
+    MessageCircleQuestionIcon,
+    MessageSquare,
     PcCase,
     User,
     UsersIcon,
@@ -92,6 +94,18 @@ const mainNavItems: NavItem[] = [
             {
                 title: 'Financial Institutions',
                 href: 'financial-institutions',
+            },
+        ],
+    },
+    {
+        title: 'Interactions',
+        href: '',
+        icon: MessageSquare,
+        children: [
+            {
+                icon: MessageCircleQuestionIcon,
+                title: 'Expert Questions',
+                href: 'expert-questions',
             },
         ],
     },

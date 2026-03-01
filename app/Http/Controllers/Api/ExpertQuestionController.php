@@ -7,9 +7,15 @@ use App\Models\ExpertQuestion;
 use App\Http\Requests\StoreExpertQuestionRequest;
 use App\Http\Requests\UpdateExpertQuestionRequest;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Http\Resources\Api\ExpertQuestionResource;
 
 class ExpertQuestionController extends Controller
 {
+    // render the initial page
+    public function render(Request $request){
+        return Inertia::render('expert-questions/ExpertQuestions');
+    }
     /**
      * Display a listing of the resource.
      */
@@ -80,6 +86,8 @@ class ExpertQuestionController extends Controller
     public function update(UpdateExpertQuestionRequest $request, ExpertQuestion $expertQuestion)
     {
         //
+        $expertQuestion->update($request->validated());
+        return new ExpertQuestionResource($expertQuestion);
     }
 
     /**
@@ -88,5 +96,10 @@ class ExpertQuestionController extends Controller
     public function destroy(ExpertQuestion $expertQuestion)
     {
         //
+    }
+
+    //WEBS
+    public function forWebAdmin(Request $request){
+        return ExpertQuestion::all();
     }
 }
