@@ -11,12 +11,20 @@ import {
 } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { FolderTreeIcon, X } from 'lucide-vue-next';
+import {
+    CircleArrowLeftIcon,
+    CircleArrowRightIcon,
+    FolderTreeIcon,
+    X,
+} from 'lucide-vue-next';
 import { computed, onMounted, ref } from 'vue';
 
 //Props
 const page = usePage();
-const topics = ref(page.props.topics as Topic);
+const topics = ref(page.props.topics.data as Topic);
+const topics_real = ref(page.props.topics as Topic);
+
+console.log('Topics', topics_real);
 
 const isLoading = ref(false);
 const fetchErrors = ref([]);
@@ -678,7 +686,7 @@ onMounted(() => {
                 description="Visualize and manage topics with their subtopics"
                 label-plural="Topics"
                 sub-label-plural="Subtopics"
-                :items="topics"
+                :items="topics_real"
                 :loading="isLoading"
                 :errors="fetchErrors"
             />
@@ -1161,11 +1169,29 @@ onMounted(() => {
                         </div>
                     </div>
 
+                    <div class="flex flex-row-reverse justify-between">
+                        <a
+                            class="mt-5 flex gap-2 p-1 text-brand-yellow"
+                            v-if="
+                                topics_real.current_page < topics_real.last_page
+                            "
+                            :href="page.props.topics.next_page_url"
+                            >Next <CircleArrowRightIcon />
+                        </a>
+                        <a
+                            v-if="topics_real.from > 1"
+                            class="mt-5 flex gap-2 p-1 text-brand-yellow"
+                            :href="page.props.topics.first_page_url"
+                        >
+                            <CircleArrowLeftIcon />
+                            Prev</a
+                        >
+                    </div>
                     <!-- Add Topic Button -->
                     <div class="mt-6 flex justify-center">
                         <button
                             @click="addNewTopic"
-                            class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-medium text-white shadow-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-gray-800"
+                            class="inline-flex items-center gap-2 rounded-lg bg-brand-green px-6 py-3 font-medium text-white shadow-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-gray-800"
                         >
                             <svg
                                 class="h-5 w-5"

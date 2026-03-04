@@ -109,7 +109,7 @@ class TopicController extends Controller
     //web based access
     public function topicDetails(){
         //
-        $topics=Topic::with('subtopics')->get();
+        $topics=Topic::with('subtopics')->paginate(5);
         return Inertia::render('topics/ViewTopic',[
             'topics'=>$topics,
         ]);

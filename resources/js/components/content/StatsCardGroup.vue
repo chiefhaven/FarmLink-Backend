@@ -25,15 +25,16 @@ const props = withDefaults(defineProps<Props>(), {
 defineEmits(['retry']);
 
 const totalSubItems = computed(() => {
-    return props.items.reduce(
+    return props.items.data.reduce(
         (acc, item) => acc + (item[props.childrenKey]?.length || 0),
         0,
     );
 });
 
 const activeItemsCount = computed(() => {
-    return props.items.filter((item) => item[props.childrenKey]?.length > 0)
-        .length;
+    return props.items.data.filter(
+        (item) => item[props.childrenKey]?.length > 0,
+    ).length;
 });
 </script>
 
@@ -83,13 +84,13 @@ const activeItemsCount = computed(() => {
                         Total {{ labelPlural }}
                     </div>
                     <div class="mt-1 text-2xl font-semibold text-brand-green">
-                        {{ items.length }}
+                        {{ items.total }}
                     </div>
                 </div>
 
                 <div class="rounded-lg p-4 shadow-sm dark:bg-green-900/20">
                     <div class="text-sm font-medium text-brand-green">
-                        Total {{ subLabelPlural }}
+                        {{ subLabelPlural }} (on this page)
                     </div>
                     <div class="mt-1 text-2xl font-semibold text-brand-green">
                         {{ totalSubItems }}
@@ -98,7 +99,8 @@ const activeItemsCount = computed(() => {
 
                 <div class="rounded-lg p-4 shadow-sm">
                     <div class="text-sm font-medium text-brand-green">
-                        {{ labelPlural }} with {{ subLabelPlural }}
+                        {{ labelPlural }} with {{ subLabelPlural }} (on this
+                        page)
                     </div>
                     <div class="mt-1 text-2xl font-semibold text-brand-green">
                         {{ activeItemsCount }}
