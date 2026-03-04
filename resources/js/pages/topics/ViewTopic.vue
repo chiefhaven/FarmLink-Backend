@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import StatsCardGroup from '@/components/content/StatsCardGroup.vue';
+import ViewTopicModal from '@/components/modals/ViewTopicModal.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
 import {
@@ -9,10 +11,15 @@ import {
 } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
+import { X } from 'lucide-vue-next';
 import { computed, onMounted, ref } from 'vue';
+
 //Props
 const page = usePage();
 const topics = ref(page.props.topics as Topic);
+
+const isLoading = ref(false);
+const fetchErrors = ref([]);
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -666,72 +673,15 @@ onMounted(() => {
         <!-- Main Content Container -->
         <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
             <!-- Header Section -->
-            <div
-                class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:border-sidebar-border dark:bg-gray-800"
-            >
-                <div class="mb-2">
-                    <h1
-                        class="text-2xl font-bold text-gray-800 dark:text-white"
-                    >
-                        Topics Management
-                    </h1>
-                    <p class="text-gray-600 dark:text-gray-300">
-                        Visualize and manage topics with their subtopics
-                    </p>
-                </div>
-
-                <!-- Stats Overview -->
-                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div class="rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
-                        <div
-                            class="text-sm font-medium text-blue-600 dark:text-blue-400"
-                        >
-                            Total Topics
-                        </div>
-                        <div
-                            class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
-                        >
-                            {{ topics!.length }}
-                        </div>
-                    </div>
-                    <div
-                        class="rounded-lg bg-green-50 p-4 dark:bg-green-900/20"
-                    >
-                        <div
-                            class="text-sm font-medium text-green-600 dark:text-green-400"
-                        >
-                            Total Subtopics
-                        </div>
-                        <div
-                            class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
-                        >
-                            {{
-                                topics.reduce(
-                                    (acc: any, topic: any) =>
-                                        acc + (topic.subtopics?.length || 0),
-                                    0,
-                                )
-                            }}
-                        </div>
-                    </div>
-                    <div
-                        class="rounded-lg bg-purple-50 p-4 dark:bg-purple-900/20"
-                    >
-                        <div
-                            class="text-sm font-medium text-purple-600 dark:text-purple-400"
-                        >
-                            Active Topics (topics with Valid Subtopics)
-                        </div>
-                        <div
-                            class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
-                        >
-                            {{
-                                topics.filter((t) => t.subtopics?.length).length
-                            }}
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <StatsCardGroup
+                title="Topics Management"
+                description="Visualize and manage topics with their subtopics"
+                label-plural="Topics"
+                sub-label-plural="Subtopics"
+                :items="topics"
+                :loading="isLoading"
+                :errors="fetchErrors"
+            />
 
             <!-- Loading State -->
             <div
@@ -1251,350 +1201,22 @@ onMounted(() => {
     <!-- ==================== TOPIC MODALS ==================== -->
 
     <!-- Topic View/Edit Modal -->
-    <div v-if="showTopicViewModal" class="fixed inset-0 z-50 overflow-y-auto">
-        <!-- Backdrop -->
-        <div
-            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
-            @click="closeTopicViewModal"
-        ></div>
-
-        <!-- Modal Container -->
-        <div class="flex min-h-full items-center justify-center p-4">
-            <!-- Modal Content -->
-            <div
-                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
-            >
-                <!-- Modal Header -->
-                <div
-                    class="border-b border-gray-200 px-6 py-4 dark:border-gray-700"
-                >
-                    <div class="flex items-center justify-between">
-                        <h3
-                            class="text-xl font-semibold text-gray-900 dark:text-white"
-                        >
-                            Topic Details
-                        </h3>
-                        <button
-                            @click="closeTopicViewModal"
-                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
-                        >
-                            <svg
-                                class="h-5 w-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Modal Body -->
-                <div class="px-6 py-4">
-                    <!-- Loading State -->
-                    <div
-                        v-if="isFetchingTopic"
-                        class="flex h-64 items-center justify-center"
-                    >
-                        <div class="text-center">
-                            <div
-                                class="mb-4 inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent"
-                            ></div>
-                            <p class="text-gray-600 dark:text-gray-400">
-                                Loading topic details...
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Success State -->
-                    <div v-else-if="selectedTopic" class="space-y-6">
-                        <!-- Topic ID -->
-                        <div class="flex items-center gap-3">
-                            <span
-                                class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
-                            >
-                                Topic ID: {{ selectedTopic.id }}
-                            </span>
-                            <span
-                                class="inline-flex items-center rounded-full bg-purple-100 px-3 py-1 text-sm font-medium text-purple-800 dark:bg-purple-900/30 dark:text-purple-300"
-                            >
-                                Subtopics:
-                                {{ selectedTopic.subtopics?.length || 0 }}
-                            </span>
-                            <span
-                                class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800 dark:bg-green-900/30 dark:text-green-300"
-                            >
-                                {{
-                                    selectedTopic.produce_id
-                                        ? produces.find(
-                                              (p: any) =>
-                                                  p.id ===
-                                                  selectedTopic.produce_id,
-                                          )?.name
-                                        : 'unknown produce'
-                                }}
-                            </span>
-                        </div>
-
-                        <!-- Image -->
-                        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                            <div>
-                                <label
-                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                    >Image</label
-                                >
-                                <div
-                                    v-if="!topicEditMode"
-                                    class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
-                                >
-                                    <p class="">
-                                        {{
-                                            selectedTopic.image_url ||
-                                            'https://default-image.png'
-                                        }}
-                                    </p>
-                                </div>
-                                <div v-else>
-                                    <input
-                                        v-model="editingTopic!.image_url"
-                                        type="text"
-                                        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-center text-3xl transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
-                                        :disabled="isSavingTopic"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Title -->
-                        <div>
-                            <label
-                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                >Title</label
-                            >
-                            <div
-                                v-if="!topicEditMode"
-                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
-                            >
-                                <p
-                                    class="text-lg font-semibold text-gray-900 dark:text-white"
-                                >
-                                    {{ selectedTopic.title }}
-                                </p>
-                            </div>
-                            <div v-else>
-                                <input
-                                    v-model="editingTopic!.title"
-                                    type="text"
-                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
-                                    :disabled="isSavingTopic"
-                                />
-                            </div>
-                        </div>
-
-                        <!-- Body -->
-                        <div>
-                            <label
-                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                >Body</label
-                            >
-                            <div
-                                v-if="!topicEditMode"
-                                class="rounded-lg bg-gray-50 p-4 dark:bg-gray-700/50"
-                            >
-                                <p
-                                    class="whitespace-pre-line text-gray-700 dark:text-gray-300"
-                                >
-                                    {{
-                                        selectedTopic.body || 'No body provided'
-                                    }}
-                                </p>
-                            </div>
-                            <div v-else>
-                                <textarea
-                                    v-model="editingTopic!.body"
-                                    rows="4"
-                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
-                                    :disabled="isSavingTopic"
-                                ></textarea>
-                            </div>
-                        </div>
-
-                        <!-- Additional Info -->
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                                <label
-                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                    >Created</label
-                                >
-                                <div
-                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
-                                >
-                                    <p class="text-gray-700 dark:text-gray-300">
-                                        {{
-                                            new Date(
-                                                selectedTopic.created_at,
-                                            ).toLocaleDateString()
-                                        }}
-                                    </p>
-                                </div>
-                            </div>
-                            <div>
-                                <label
-                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                    >Last Updated</label
-                                >
-                                <div
-                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
-                                >
-                                    <p class="text-gray-700 dark:text-gray-300">
-                                        {{
-                                            new Date(
-                                                selectedTopic.updated_at,
-                                            ).toLocaleString()
-                                        }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Modal Footer -->
-                <div
-                    class="border-t border-gray-200 px-6 py-4 dark:border-gray-700"
-                >
-                    <!-- Save Error Message -->
-                    <div
-                        v-if="topicEditMode && topicSaveError"
-                        class="mb-4 rounded-lg bg-red-50 p-3 dark:bg-red-900/20"
-                    >
-                        <div class="flex items-center gap-2">
-                            <svg
-                                class="h-4 w-4 text-red-600 dark:text-red-400"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                            </svg>
-                            <p class="text-sm text-red-700 dark:text-red-400">
-                                {{ topicSaveError }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="flex justify-between">
-                        <!-- Left side: Delete button (only in view mode) -->
-                        <button
-                            v-if="!topicEditMode && selectedTopic"
-                            @click="handleDeleteTopic(selectedTopic)"
-                            class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800"
-                        >
-                            Delete Topic
-                        </button>
-                        <div v-else></div>
-
-                        <!-- Right side: Action buttons -->
-                        <div class="flex gap-3">
-                            <!-- Edit/Cancel button -->
-                            <button
-                                v-if="!topicEditMode"
-                                @click="enableTopicEditMode"
-                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
-                            >
-                                <svg
-                                    class="h-4 w-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                                    />
-                                </svg>
-                                Edit
-                            </button>
-                            <button
-                                v-else
-                                @click="cancelTopicEditMode"
-                                :disabled="isSavingTopic"
-                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
-                            >
-                                <svg
-                                    class="h-4 w-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M6 18L18 6M6 6l12 12"
-                                    />
-                                </svg>
-                                Cancel
-                            </button>
-
-                            <!-- Save button (only in edit mode) -->
-                            <button
-                                v-if="topicEditMode"
-                                @click="saveTopicChanges"
-                                :disabled="!hasTopicChanges || isSavingTopic"
-                                class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <template v-if="isSavingTopic">
-                                    <div
-                                        class="h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-t-transparent"
-                                    ></div>
-                                    Saving...
-                                </template>
-                                <template v-else>
-                                    <svg
-                                        class="h-4 w-4"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M5 13l4 4L19 7"
-                                        />
-                                    </svg>
-                                    Save Changes
-                                </template>
-                            </button>
-
-                            <!-- Close button (only in view mode) -->
-                            <button
-                                v-if="!topicEditMode"
-                                @click="closeTopicViewModal"
-                                class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
-                            >
-                                Close
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <ViewTopicModal
+        :show="showTopicViewModal"
+        :topic="selectedTopic"
+        :editingTopic="editingTopic"
+        :editMode="topicEditMode"
+        :isFetching="isFetchingTopic"
+        :isSaving="isSavingTopic"
+        :saveError="topicSaveError"
+        :hasChanges="hasTopicChanges"
+        :produces="produces"
+        @close="closeTopicViewModal"
+        @edit="enableTopicEditMode"
+        @cancel="cancelTopicEditMode"
+        @save="saveTopicChanges"
+        @delete="handleDeleteTopic"
+    />
 
     <!-- Create Topic Modal -->
     <div v-if="showCreateTopicModal" class="fixed inset-0 z-50 overflow-y-auto">
@@ -1624,19 +1246,7 @@ onMounted(() => {
                             @click="closeCreateTopicModal"
                             class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
                         >
-                            <svg
-                                class="h-5 w-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
+                            <X />
                         </button>
                     </div>
                 </div>
