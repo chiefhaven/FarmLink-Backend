@@ -86,7 +86,9 @@ const activeItemsCount = computed(() => {
                     >
                         Total {{ labelPlural }}
                     </div>
-                    <div class="text-brand-white mt-1 text-2xl font-semibold">
+                    <div
+                        class="text-brand-white mt-1 text-2xl font-semibold text-brand-yellow"
+                    >
                         {{ items.total }}
                     </div>
                 </div>
@@ -99,7 +101,9 @@ const activeItemsCount = computed(() => {
                     >
                         {{ subLabelPlural }} (on this page)
                     </div>
-                    <div class="mt-1 text-2xl font-semibold text-white">
+                    <div
+                        class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
+                    >
                         {{ totalSubItems }}
                     </div>
                 </div>
@@ -113,7 +117,9 @@ const activeItemsCount = computed(() => {
                         {{ labelPlural }} with {{ subLabelPlural }} (on this
                         page)
                     </div>
-                    <div class="mt-1 text-2xl font-semibold text-white">
+                    <div
+                        class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
+                    >
                         {{ activeItemsCount }}
                     </div>
                 </div>
