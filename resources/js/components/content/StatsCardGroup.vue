@@ -78,41 +78,29 @@ const activeItemsCount = computed(() => {
             </div>
 
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div class="rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
-                    <div
-                        class="text-sm font-medium text-blue-600 dark:text-blue-400"
-                    >
+                <div class="rounded-lg p-4 shadow-sm">
+                    <div class="text-sm font-medium text-brand-green">
                         Total {{ labelPlural }}
                     </div>
-                    <div
-                        class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
-                    >
+                    <div class="mt-1 text-2xl font-semibold text-brand-green">
                         {{ items.length }}
                     </div>
                 </div>
 
-                <div class="rounded-lg bg-green-50 p-4 dark:bg-green-900/20">
-                    <div
-                        class="text-sm font-medium text-green-600 dark:text-green-400"
-                    >
+                <div class="rounded-lg p-4 shadow-sm dark:bg-green-900/20">
+                    <div class="text-sm font-medium text-brand-green">
                         Total {{ subLabelPlural }}
                     </div>
-                    <div
-                        class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
-                    >
+                    <div class="mt-1 text-2xl font-semibold text-brand-green">
                         {{ totalSubItems }}
                     </div>
                 </div>
 
-                <div class="rounded-lg bg-purple-50 p-4 dark:bg-purple-900/20">
-                    <div
-                        class="text-sm font-medium text-purple-600 dark:text-purple-400"
-                    >
-                        Active {{ labelPlural }}
+                <div class="rounded-lg p-4 shadow-sm">
+                    <div class="text-sm font-medium text-brand-green">
+                        {{ labelPlural }} with {{ subLabelPlural }}
                     </div>
-                    <div
-                        class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
-                    >
+                    <div class="mt-1 text-2xl font-semibold text-brand-green">
                         {{ activeItemsCount }}
                     </div>
                 </div>

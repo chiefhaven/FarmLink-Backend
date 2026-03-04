@@ -11,7 +11,7 @@ import {
 } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { X } from 'lucide-vue-next';
+import { FolderTreeIcon, X } from 'lucide-vue-next';
 import { computed, onMounted, ref } from 'vue';
 
 //Props
@@ -804,7 +804,7 @@ onMounted(() => {
                                     <div class="flex-1">
                                         <div class="flex items-center gap-3">
                                             <span
-                                                class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600 dark:bg-blue-900/30 dark:text-blue-400"
+                                                class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 text-sm font-semibold text-brand-green"
                                             >
                                                 {{ index + 1 }}
                                             </span>
@@ -820,19 +820,9 @@ onMounted(() => {
                                                     <span
                                                         class="inline-flex items-center gap-1"
                                                     >
-                                                        <svg
-                                                            class="h-4 w-4"
-                                                            fill="none"
-                                                            stroke="currentColor"
-                                                            viewBox="0 0 24 24"
-                                                        >
-                                                            <path
-                                                                stroke-linecap="round"
-                                                                stroke-linejoin="round"
-                                                                stroke-width="2"
-                                                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                                                            />
-                                                        </svg>
+                                                        <FolderTreeIcon
+                                                            class="text-brand-green-lighter"
+                                                        />
                                                         {{
                                                             topic.subtopics
                                                                 ?.length || 0
