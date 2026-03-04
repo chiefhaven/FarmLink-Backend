@@ -17,6 +17,7 @@ import {
     CircleArrowRightIcon,
     FolderTreeIcon,
     InfoIcon,
+    PlusIcon,
     Trash2Icon,
     X,
 } from 'lucide-vue-next';
@@ -1158,21 +1159,9 @@ onMounted(() => {
                     <div class="mt-6 flex justify-center">
                         <button
                             @click="addNewTopic"
-                            class="inline-flex items-center gap-2 rounded-lg bg-brand-green px-6 py-3 font-medium text-white shadow-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-gray-800"
+                            class="inline-flex items-center gap-2 rounded-lg bg-brand-green/80 px-6 py-3 font-medium text-white shadow-md hover:bg-brand-green focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-gray-800"
                         >
-                            <svg
-                                class="h-5 w-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M12 4v16m8-8H4"
-                                />
-                            </svg>
+                            <PlusIcon />
                             Add New Topic
                         </button>
                     </div>
