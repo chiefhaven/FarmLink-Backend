@@ -48,61 +48,72 @@ const activeItemsCount = computed(() => {
 
         <div
             v-if="loading"
-            class="animate-pulse rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800"
+            class="animate-pulse rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700"
         >
-            <div
-                class="mb-2 h-7 w-1/4 rounded bg-gray-200 dark:bg-gray-700"
-            ></div>
-            <div
-                class="mb-6 h-4 w-1/3 rounded bg-gray-100 dark:bg-gray-700/50"
-            ></div>
+            <div class="mb-2 h-7 w-1/4 rounded bg-gray-200"></div>
+            <div class="mb-6 h-4 w-1/3 rounded bg-gray-100"></div>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div
                     v-for="i in 3"
                     :key="i"
-                    class="h-24 rounded-lg bg-gray-50 dark:bg-gray-700/30"
+                    class="h-24 rounded-lg bg-gray-50"
                 ></div>
             </div>
         </div>
 
         <div
             v-else
-            class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:border-sidebar-border dark:bg-gray-800"
+            class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:bg-background"
         >
             <div class="mb-2">
                 <h1 class="text-2xl font-bold text-gray-800 dark:text-white">
                     {{ title }}
                 </h1>
-                <p v-if="description" class="text-gray-600 dark:text-gray-300">
+                <p
+                    v-if="description"
+                    class="text-gray-600 dark:text-brand-yellow-lighter"
+                >
                     {{ description }}
                 </p>
             </div>
 
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div class="rounded-lg p-4 shadow-sm">
-                    <div class="text-sm font-medium text-brand-green">
+                <div
+                    class="border-gray rounded-lg border-1 p-4 shadow-sm dark:border dark:border-white"
+                >
+                    <div
+                        class="text-sm font-medium text-brand-green dark:text-white"
+                    >
                         Total {{ labelPlural }}
                     </div>
-                    <div class="mt-1 text-2xl font-semibold text-brand-green">
+                    <div class="text-brand-white mt-1 text-2xl font-semibold">
                         {{ items.total }}
                     </div>
                 </div>
 
-                <div class="rounded-lg p-4 shadow-sm dark:bg-green-900/20">
-                    <div class="text-sm font-medium text-brand-green">
+                <div
+                    class="border-gray rounded-lg border-1 p-4 shadow-sm dark:border dark:border-white"
+                >
+                    <div
+                        class="text-sm font-medium text-brand-green dark:text-white"
+                    >
                         {{ subLabelPlural }} (on this page)
                     </div>
-                    <div class="mt-1 text-2xl font-semibold text-brand-green">
+                    <div class="mt-1 text-2xl font-semibold text-white">
                         {{ totalSubItems }}
                     </div>
                 </div>
 
-                <div class="rounded-lg p-4 shadow-sm">
-                    <div class="text-sm font-medium text-brand-green">
+                <div
+                    class="border-gray rounded-lg border-1 p-4 shadow-sm dark:border dark:border-white"
+                >
+                    <div
+                        class="text-sm font-medium text-brand-green dark:text-white"
+                    >
                         {{ labelPlural }} with {{ subLabelPlural }} (on this
                         page)
                     </div>
-                    <div class="mt-1 text-2xl font-semibold text-brand-green">
+                    <div class="mt-1 text-2xl font-semibold text-white">
                         {{ activeItemsCount }}
                     </div>
                 </div>

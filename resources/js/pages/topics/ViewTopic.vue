@@ -741,7 +741,7 @@ onMounted(() => {
             <!-- Main Content - Topics List -->
             <div
                 v-else
-                class="flex-1 rounded-xl border border-sidebar-border/70 bg-white dark:border-sidebar-border dark:bg-gray-800"
+                class="flex-1 rounded-xl border border-sidebar-border/70 bg-white dark:border-brand-yellow-lighter dark:bg-background"
             >
                 <div class="p-6">
                     <!-- Topics List -->
@@ -801,7 +801,7 @@ onMounted(() => {
                         <div
                             v-for="(topic, index) in topics"
                             :key="topic.id"
-                            class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
+                            class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-background"
                         >
                             <!-- Topic Header -->
                             <div
@@ -812,7 +812,7 @@ onMounted(() => {
                                     <div class="flex-1">
                                         <div class="flex items-center gap-3">
                                             <span
-                                                class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 text-sm font-semibold text-brand-green"
+                                                class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 text-sm font-semibold text-brand-green dark:text-brand-yellow-lighter"
                                             >
                                                 {{ index + 1 }}
                                             </span>
