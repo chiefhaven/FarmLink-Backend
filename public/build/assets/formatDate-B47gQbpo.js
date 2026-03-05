@@ -1,0 +1,1 @@
+const o=(e,r)=>{const t=new Date(e),n=` @ ${t.getHours()+":"+t.getMinutes()+":"+t.getSeconds()} hrs`;return r?t.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})+n:t.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})};export{o as f};

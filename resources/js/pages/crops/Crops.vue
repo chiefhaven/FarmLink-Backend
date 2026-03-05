@@ -1,10 +1,26 @@
 <script setup lang="ts">
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate, formatPrice, getCategoryColor } from '@/lib/functions';
 import { dashboard } from '@/routes';
 import { Crop, Price, type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
+import {
+    ChartLine,
+    Eye,
+    MoreHorizontal,
+    Sprout,
+    Trash2,
+} from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 //props
@@ -285,7 +301,7 @@ const openPriceModal = (crop: Crop) => {
 
             <!-- Crops Table -->
             <div
-                class="dark: flex-1 rounded-xl border border-sidebar-border/70 bg-gray-800"
+                class="flex-1 rounded-xl border border-sidebar-border/70 bg-gray-800"
             >
                 <div class="p-6">
                     <!-- Table -->
@@ -306,11 +322,6 @@ const openPriceModal = (crop: Crop) => {
                                     <th
                                         class="px-4 py-3 text-left text-sm font-semibold text-gray-300"
                                     >
-                                        Unit
-                                    </th>
-                                    <th
-                                        class="px-4 py-3 text-left text-sm font-semibold text-gray-300"
-                                    >
                                         Latest Price
                                     </th>
                                     <th
@@ -327,25 +338,22 @@ const openPriceModal = (crop: Crop) => {
                                     class="border-b border-gray-100 hover:bg-blue-900/20"
                                 >
                                     <td class="px-4 py-4">
-                                        <div class="flex items-start">
+                                        <div class="flex items-center">
                                             <div
-                                                class="mr-3 flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600"
+                                                class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600"
                                             >
                                                 {{ index + 1 }}
                                             </div>
-                                            <div>
+                                            <div class="ml-3">
                                                 <div
                                                     class="font-semibold text-gray-400"
                                                 >
                                                     {{ crop.name }}
                                                 </div>
                                                 <div
-                                                    class="mt-1 max-w-xs truncate text-sm text-gray-400"
+                                                    class="text-xs text-gray-500"
                                                 >
-                                                    {{
-                                                        crop.description ||
-                                                        'No description available'
-                                                    }}
+                                                    {{ crop.unit }}
                                                 </div>
                                             </div>
                                         </div>
@@ -361,15 +369,9 @@ const openPriceModal = (crop: Crop) => {
                                         >
                                             {{
                                                 crop.categories.name ||
-                                                'Unkown Category'
+                                                'Unknown Category'
                                             }}
                                         </span>
-                                    </td>
-                                    <td class="px-4 py-4">
-                                        <div class="text-gray-400">
-                                            {{ crop.unit }}
-                                        </div>
-                                        <!-- <div class="text-xs text-gray-500">per unit</div> -->
                                     </td>
                                     <td class="px-4 py-4">
                                         <div v-if="crop.prices.length > 0">
@@ -411,75 +413,66 @@ const openPriceModal = (crop: Crop) => {
                                         </div>
                                     </td>
                                     <td class="px-4 py-4">
-                                        <div class="flex gap-2">
-                                            <button
-                                                @click="openCropDetails(crop)"
-                                                class="rounded-md p-2 text-gray-400 hover:cursor-pointer hover:bg-blue-50 hover:text-blue-600"
-                                                title="View crop details"
-                                            >
-                                                <svg
-                                                    class="h-5 w-5"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger as-child>
+                                                <Button
+                                                    variant="ghost"
+                                                    class="h-8 w-8 p-0"
                                                 >
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                                    <span class="sr-only"
+                                                        >Open menu</span
+                                                    >
+                                                    <MoreHorizontal
+                                                        class="h-4 w-4"
                                                     />
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                                                    />
-                                                </svg>
-                                            </button>
-                                            <button
-                                                @click="openPriceModal(crop)"
-                                                class="rounded-md p-2 text-gray-400 hover:cursor-pointer hover:bg-green-50 hover:text-green-600"
-                                                title="View price history"
-                                            >
-                                                <svg
-                                                    class="h-5 w-5"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuLabel
+                                                    >Actions</DropdownMenuLabel
                                                 >
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                                                <DropdownMenuItem
+                                                    @click="
+                                                        openCropDetails(crop)
+                                                    "
+                                                >
+                                                    <Eye class="mr-2 h-4 w-4" />
+                                                    <span>View Details</span>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    @click="
+                                                        openPriceModal(crop)
+                                                    "
+                                                >
+                                                    <ChartLine
+                                                        class="mr-2 h-4 w-4"
                                                     />
-                                                </svg>
-                                            </button>
-                                        </div>
+                                                    <span>Price History</span>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    class="text-red-600"
+                                                >
+                                                    <Trash2
+                                                        class="mr-2 h-4 w-4"
+                                                    />
+                                                    <span>Delete</span>
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </td>
                                 </tr>
 
                                 <!-- Empty State -->
                                 <tr v-if="filteredCrops.length === 0">
                                     <td
-                                        colspan="5"
+                                        colspan="4"
                                         class="px-4 py-12 text-center"
                                     >
                                         <div class="text-gray-500">
-                                            <svg
+                                            <Sprout
                                                 class="mx-auto mb-3 h-12 w-12 text-gray-300"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="1.5"
-                                                    d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"
-                                                />
-                                            </svg>
+                                            />
                                             <div
                                                 class="mb-2 text-lg font-medium text-gray-700"
                                             >
