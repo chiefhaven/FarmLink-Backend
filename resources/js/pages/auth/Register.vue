@@ -101,7 +101,7 @@ import { LoaderCircle } from 'lucide-vue-next';
                 </Button>
             </div>
 
-            <div class="text-center text-sm text-muted-foreground text-white">
+            <div class="text-center text-sm text-white">
                 Already have an account?
                 <TextLink
                     :href="login()"
