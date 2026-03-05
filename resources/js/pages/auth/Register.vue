@@ -36,6 +36,7 @@ import { LoaderCircle } from 'lucide-vue-next';
                         autocomplete="name"
                         name="name"
                         placeholder="Full name"
+                        class="placeholder:text-white"
                     />
                     <InputError :message="errors.name" />
                 </div>
@@ -50,6 +51,7 @@ import { LoaderCircle } from 'lucide-vue-next';
                         autocomplete="email"
                         name="email"
                         placeholder="email@example.com"
+                        class="placeholder:text-white"
                     />
                     <InputError :message="errors.email" />
                 </div>
@@ -64,6 +66,7 @@ import { LoaderCircle } from 'lucide-vue-next';
                         autocomplete="new-password"
                         name="password"
                         placeholder="Password"
+                        class="placeholder:text-white"
                     />
                     <InputError :message="errors.password" />
                 </div>
@@ -78,6 +81,7 @@ import { LoaderCircle } from 'lucide-vue-next';
                         autocomplete="new-password"
                         name="password_confirmation"
                         placeholder="Confirm password"
+                        class="placeholder:text-white"
                     />
                     <InputError :message="errors.password_confirmation" />
                 </div>

@@ -36,7 +36,7 @@ defineProps<{
             v-bind="store.form()"
             :reset-on-success="['password']"
             v-slot="{ errors, processing }"
-            class="flex flex-col gap-6"
+            class="Placeholder:text-white flex flex-col gap-6 text-white"
         >
             <div class="grid gap-6">
                 <div class="grid gap-2">
@@ -50,7 +50,7 @@ defineProps<{
                         :tabindex="1"
                         autocomplete="email"
                         placeholder="email@example.com"
-                        class="text-white"
+                        class="placeholder:text-white"
                     />
                     <InputError :message="errors.email" />
                 </div>
@@ -77,14 +77,19 @@ defineProps<{
                         :tabindex="2"
                         autocomplete="current-password"
                         placeholder="Password"
-                        class="text-white"
+                        class="placeholder:text-white"
                     />
                     <InputError :message="errors.password" />
                 </div>
 
                 <div class="flex items-center justify-between">
                     <Label for="remember" class="flex items-center space-x-3">
-                        <Checkbox id="remember" name="remember" :tabindex="3" />
+                        <Checkbox
+                            id="remember"
+                            name="remember"
+                            :tabindex="3"
+                            class="data-[state=checked]:border-brand-yellow data-[state=checked]:bg-brand-yellow"
+                        />
                         <span class="text-white">Remember me</span>
                     </Label>
                 </div>
