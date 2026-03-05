@@ -25,11 +25,13 @@ defineProps<{
                         >
                             <AppLogoIcon class="size-9 dark:text-white" />
                         </div>
-                        <span class="sr-only">{{ title }}</span>
+                        <span class="sr-only text-white">{{ title }}</span>
                     </Link>
                     <div class="space-y-2 text-center">
-                        <h1 class="text-xl font-medium">{{ title }}</h1>
-                        <p class="text-center text-sm text-muted-foreground">
+                        <h1 class="text-2xl font-medium text-white">
+                            {{ title }}
+                        </h1>
+                        <p class="text-center text-sm text-white">
                             {{ description }}
                         </p>
                     </div>
