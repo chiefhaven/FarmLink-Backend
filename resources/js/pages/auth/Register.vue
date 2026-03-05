@@ -22,7 +22,7 @@ import { LoaderCircle } from 'lucide-vue-next';
             v-bind="RegisteredUserController.store.form()"
             :reset-on-success="['password', 'password_confirmation']"
             v-slot="{ errors, processing }"
-            class="flex flex-col gap-6"
+            class="flex flex-col gap-6 text-white"
         >
             <div class="grid gap-6">
                 <div class="grid gap-2">
@@ -84,7 +84,7 @@ import { LoaderCircle } from 'lucide-vue-next';
 
                 <Button
                     type="submit"
-                    class="mt-2 w-full"
+                    class="mt-2 w-full bg-brand-green hover:bg-brand-yellow hover:text-brand-green"
                     tabindex="5"
                     :disabled="processing"
                     data-test="register-user-button"
@@ -97,13 +97,15 @@ import { LoaderCircle } from 'lucide-vue-next';
                 </Button>
             </div>
 
-            <div class="text-center text-sm text-muted-foreground">
+            <div class="text-center text-sm text-muted-foreground text-white">
                 Already have an account?
                 <TextLink
                     :href="login()"
                     class="underline underline-offset-4"
                     :tabindex="6"
-                    >Log in</TextLink
+                    ><span class="font-bold text-white hover:text-brand-yellow"
+                        >Log in</span
+                    ></TextLink
                 >
             </div>
         </Form>
