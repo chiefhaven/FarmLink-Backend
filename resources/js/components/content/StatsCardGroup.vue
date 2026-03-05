@@ -26,14 +26,14 @@ defineEmits(['retry']);
 
 const totalSubItems = computed(() => {
     return props.items.data.reduce(
-        (acc, item) => acc + (item[props.childrenKey]?.length || 0),
+        (acc: any, item: any) => acc + (item[props.childrenKey]?.length || 0),
         0,
     );
 });
 
 const activeItemsCount = computed(() => {
     return props.items.data.filter(
-        (item) => item[props.childrenKey]?.length > 0,
+        (item: any) => item[props.childrenKey]?.length > 0,
     ).length;
 });
 </script>

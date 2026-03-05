@@ -13,5 +13,5 @@ defineProps<Props>();
 </script>
 
 <template>
-    <img src="./../../../public/images/FarmLin.png" alt="app_logo" />
+    <img src="./../../../public/images/farmlink.png" alt="app_logo" />
 </template>
