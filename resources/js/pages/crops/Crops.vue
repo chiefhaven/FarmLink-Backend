@@ -285,32 +285,32 @@ const openPriceModal = (crop: Crop) => {
             </div>
 
             <!-- Crops Table -->
-            <div
-                class="flex-1 rounded-xl border border-sidebar-border/70 bg-gray-800"
-            >
+            <div class="flex-1 rounded-xl border border-sidebar-border/70">
                 <div class="p-6">
                     <!-- Table -->
                     <div class="overflow-x-auto">
                         <table class="w-full">
                             <thead>
-                                <tr class="border-b border-gray-200">
+                                <tr
+                                    class="border-b border-gray-200 text-brand-green"
+                                >
                                     <th
-                                        class="px-4 py-3 text-left text-sm font-semibold text-gray-300"
+                                        class="text-md px-4 py-3 text-left font-bold"
                                     >
                                         Crop Name
                                     </th>
                                     <th
-                                        class="px-4 py-3 text-left text-sm font-semibold text-gray-300"
+                                        class="text-md px-4 py-3 text-left font-bold"
                                     >
                                         Category
                                     </th>
                                     <th
-                                        class="px-4 py-3 text-left text-sm font-semibold text-gray-300"
+                                        class="text-md px-4 py-3 text-left font-bold"
                                     >
                                         Latest Price
                                     </th>
                                     <th
-                                        class="px-4 py-3 text-left text-sm font-semibold text-gray-300"
+                                        class="text-md px-4 py-3 text-left font-bold"
                                     >
                                         Actions
                                     </th>
@@ -320,12 +320,12 @@ const openPriceModal = (crop: Crop) => {
                                 <tr
                                     v-for="(crop, index) in filteredCrops"
                                     :key="crop.id"
-                                    class="border-b border-gray-100 hover:bg-blue-900/20"
+                                    class="border-b border-gray-100 hover:bg-brand-green/5"
                                 >
                                     <td class="px-4 py-4">
                                         <div class="flex items-center">
                                             <div
-                                                class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600"
+                                                class="font-semibol flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 font-bold text-brand-green"
                                             >
                                                 {{ index + 1 }}
                                             </div>
@@ -361,7 +361,7 @@ const openPriceModal = (crop: Crop) => {
                                     <td class="px-4 py-4">
                                         <div v-if="crop.prices.length > 0">
                                             <div
-                                                class="font-bold text-green-300"
+                                                class="font-bold text-brand-yellow"
                                             >
                                                 {{
                                                     formatPrice(
