@@ -152,7 +152,9 @@ const openPriceModal = (crop: Crop) => {
                 class="rounded-xl border border-sidebar-border/70 p-6 shadow-sm dark:bg-gray-800"
             >
                 <div class="mb-2">
-                    <h1 class="text-2xl font-bold text-white/80">
+                    <h1
+                        class="text-2xl font-bold text-brand-green dark:text-white/80"
+                    >
                         Crops Management
                     </h1>
                     <p class="text-gray-400">

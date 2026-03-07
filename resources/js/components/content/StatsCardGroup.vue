@@ -66,7 +66,7 @@ const activeItemsCount = computed(() => {
             class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:bg-background"
         >
             <div class="mb-2">
-                <h1 class="text-2xl font-bold text-gray-800 dark:text-white">
+                <h1 class="text-2xl font-bold text-brand-green dark:text-white">
                     {{ title }}
                 </h1>
                 <p
