@@ -509,12 +509,14 @@ const openPriceModal = (crop: Crop) => {
         <div class="flex min-h-full items-center justify-center p-4">
             <!-- Modal Content -->
             <div
-                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl"
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-800"
             >
                 <!-- Modal Header -->
                 <div class="border-b border-gray-200 px-6 py-4">
                     <div class="flex items-center justify-between">
-                        <h3 class="text-xl font-semibold text-brand-green">
+                        <h3
+                            class="text-xl font-semibold text-brand-green dark:text-white"
+                        >
                             Crop Details
                         </h3>
                         <button
@@ -535,7 +537,7 @@ const openPriceModal = (crop: Crop) => {
                         <!-- Crop ID and Category -->
                         <div class="flex items-center gap-3">
                             <span
-                                class="inline-flex items-center rounded-full bg-brand-green/20 px-3 py-1 text-sm font-medium text-gray-600"
+                                class="inline-flex items-center rounded-full bg-brand-green/20 px-3 py-1 text-sm font-medium text-gray-600 dark:text-white"
                             >
                                 Crop ID: {{ selectedCrop.id }}
                             </span>
@@ -554,7 +556,7 @@ const openPriceModal = (crop: Crop) => {
                         <!-- Name -->
                         <div>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-600"
+                                class="mb-2 block text-sm font-medium text-gray-600 dark:text-white"
                             >
                                 Crop Name
                             </label>
@@ -568,12 +570,14 @@ const openPriceModal = (crop: Crop) => {
                         <!-- Description -->
                         <div>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-600"
+                                class="mb-2 block text-sm font-medium text-gray-600 dark:text-white"
                             >
                                 Description
                             </label>
                             <div class="rounded-lg bg-gray-50 p-4">
-                                <p class="whitespace-pre-line text-gray-700">
+                                <p
+                                    class="whitespace-pre-line text-gray-700 dark:text-white"
+                                >
                                     {{
                                         selectedCrop.description ||
                                         'No description provided'
@@ -586,12 +590,12 @@ const openPriceModal = (crop: Crop) => {
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
                                 <label
-                                    class="mb-2 block text-sm font-medium text-gray-600"
+                                    class="mb-2 block text-sm font-medium text-gray-600 dark:text-white"
                                 >
                                     Unit
                                 </label>
                                 <div
-                                    class="rounded-lg border border-gray-200 p-3"
+                                    class="rounded-lg border border-gray-200 p-3 dark:text-brand-yellow"
                                 >
                                     <p class="">
                                         {{ selectedCrop.unit }}
@@ -600,7 +604,7 @@ const openPriceModal = (crop: Crop) => {
                             </div>
                             <div>
                                 <label
-                                    class="mb-2 block text-sm font-medium text-gray-600"
+                                    class="mb-2 block text-sm font-medium text-gray-600 dark:text-white"
                                 >
                                     Growing Season
                                 </label>
@@ -619,7 +623,7 @@ const openPriceModal = (crop: Crop) => {
                         <!-- Latest Price -->
                         <div v-if="selectedCrop.prices.length > 0">
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-600"
+                                class="mb-2 block text-sm font-medium text-gray-600 dark:text-white"
                             >
                                 Latest Market Price
                             </label>
