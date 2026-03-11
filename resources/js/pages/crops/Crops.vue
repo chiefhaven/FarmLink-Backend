@@ -228,7 +228,7 @@ const openPriceModal = (crop: Crop) => {
 
             <!-- Filters Section -->
             <div
-                class="rounded-xl border border-sidebar-border/7 p-6 text-brand-green shadow-sm dark:bg-gray-800"
+                class="rounded-xl border border-sidebar-border/7 p-6 text-brand-green shadow-sm dark:border dark:border-gray-600 dark:text-white"
             >
                 <div class="flex flex-col items-end gap-4 md:flex-row">
                     <div class="flex-1">
@@ -305,7 +305,7 @@ const openPriceModal = (crop: Crop) => {
                         <table class="w-full">
                             <thead>
                                 <tr
-                                    class="border-b border-gray-200 text-brand-green"
+                                    class="border-b border-gray-200 text-brand-green dark:text-brand-yellow"
                                 >
                                     <th
                                         class="text-md px-4 py-3 text-left font-bold"
@@ -338,13 +338,13 @@ const openPriceModal = (crop: Crop) => {
                                     <td class="px-4 py-4">
                                         <div class="flex items-center">
                                             <div
-                                                class="font-semibol flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 font-bold text-brand-green"
+                                                class="font-semibol flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 font-bold text-brand-green dark:text-brand-yellow-lighter"
                                             >
                                                 {{ index + 1 }}
                                             </div>
                                             <div class="ml-3">
                                                 <div
-                                                    class="font-semibold text-gray-600"
+                                                    class="font-semibold text-gray-600 dark:text-white"
                                                 >
                                                     {{ crop.name }}
                                                 </div>
