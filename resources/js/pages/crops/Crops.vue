@@ -152,7 +152,7 @@ const openPriceModal = (crop: Crop) => {
         <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
             <!-- Header Section -->
             <div
-                class="rounded-xl border border-sidebar-border/70 p-6 shadow-sm dark:bg-gray-800"
+                class="rounded-xl border border-sidebar-border/70 p-6 shadow-sm"
             >
                 <div class="mb-2">
                     <h1
@@ -160,29 +160,37 @@ const openPriceModal = (crop: Crop) => {
                     >
                         Crops Management
                     </h1>
-                    <p class="text-gray-600">
+                    <p class="text-gray-600 dark:text-brand-yellow-lighter">
                         Monitor and manage agricultural crops and market prices
                     </p>
                 </div>
 
                 <!-- Stats Overview -->
                 <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div class="rounded-lg p-4 shadow-md">
-                        <div class="text-sm font-medium text-brand-green">
+                    <div
+                        class="rounded-lg p-4 shadow-md dark:border dark:border-white"
+                    >
+                        <div
+                            class="text-sm font-medium text-brand-green dark:text-white"
+                        >
                             Total Crops
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-brand-yellow"
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
                         >
                             {{ crops.length }}
                         </div>
                     </div>
-                    <div class="rounded-lg p-4 shadow-md">
-                        <div class="text-sm font-medium text-brand-green">
+                    <div
+                        class="rounded-lg p-4 shadow-md dark:border dark:border-white"
+                    >
+                        <div
+                            class="text-sm font-medium text-brand-green dark:text-white"
+                        >
                             Total Price Records
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-brand-yellow"
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
                         >
                             {{
                                 crops.reduce(
@@ -193,12 +201,16 @@ const openPriceModal = (crop: Crop) => {
                             }}
                         </div>
                     </div>
-                    <div class="rounded-lg p-4 shadow-md">
-                        <div class="text-sm font-medium text-brand-green">
+                    <div
+                        class="rounded-lg p-4 shadow-md dark:border dark:border-white"
+                    >
+                        <div
+                            class="text-sm font-medium text-brand-green dark:text-white"
+                        >
                             Active Markets
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-brand-yellow"
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
                         >
                             {{
                                 new Set(
