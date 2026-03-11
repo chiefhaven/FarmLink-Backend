@@ -605,7 +605,7 @@ const createCategory = async () => {
         <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
             <!-- Header Section -->
             <div
-                class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:border-sidebar-border dark:bg-gray-800"
+                class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:border-sidebar-border dark:bg-background"
             >
                 <div class="mb-2">
                     <h1
@@ -613,29 +613,29 @@ const createCategory = async () => {
                     >
                         Categories
                     </h1>
-                    <p class="text-gray-600 dark:text-gray-300">
+                    <p class="text-gray-600 dark:text-brand-yellow-lighter">
                         Manage product categories and their produces
                     </p>
                 </div>
 
                 <!-- Stats Overview -->
                 <div
-                    class="mt-4 grid grid-cols-1 gap-4 text-brand-green sm:grid-cols-3"
+                    class="mt-4 grid grid-cols-1 gap-4 text-brand-green sm:grid-cols-3 dark:text-white"
                 >
-                    <div class="rounded-lg p-4 shadow dark:bg-blue-900/20">
-                        <div class="text-sm font-medium dark:text-blue-400">
-                            Total Categories
-                        </div>
+                    <div
+                        class="rounded-lg p-4 shadow dark:border dark:border-gray-300 dark:bg-background"
+                    >
+                        <div class="text-sm font-medium">Total Categories</div>
                         <div
                             class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
                         >
                             {{ categories.length }}
                         </div>
                     </div>
-                    <div class="rounded-lg p-4 shadow dark:bg-green-900/20">
-                        <div class="text-sm font-medium dark:text-green-400">
-                            Total Produces
-                        </div>
+                    <div
+                        class="rounded-lg p-4 shadow dark:border dark:border-gray-300 dark:bg-background"
+                    >
+                        <div class="text-sm font-medium">Total Produces</div>
                         <div
                             class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
                         >
@@ -648,8 +648,10 @@ const createCategory = async () => {
                             }}
                         </div>
                     </div>
-                    <div class="rounded-lg p-4 shadow dark:bg-purple-900/20">
-                        <div class="text-sm font-medium dark:text-purple-400">
+                    <div
+                        class="rounded-lg p-4 shadow dark:border dark:border-gray-300 dark:bg-background"
+                    >
+                        <div class="text-sm font-medium">
                             Active Categories (with Produces)
                         </div>
                         <div
@@ -704,7 +706,7 @@ const createCategory = async () => {
             <!-- Main Content - Categories List -->
             <div
                 v-else
-                class="flex-1 rounded-xl border border-sidebar-border/70 bg-white dark:border-sidebar-border dark:bg-gray-800"
+                class="flex-1 rounded-xl border border-sidebar-border/70 bg-white dark:border-sidebar-border dark:bg-background"
             >
                 <div class="p-6">
                     <!-- Categories List -->
@@ -742,7 +744,7 @@ const createCategory = async () => {
                         <div
                             v-for="(category, index) in categories"
                             :key="category.id"
-                            class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
+                            class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-background"
                         >
                             <!-- Category Header -->
                             <div
@@ -753,7 +755,7 @@ const createCategory = async () => {
                                     <div class="flex-1">
                                         <div class="flex items-center gap-3">
                                             <span
-                                                class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 text-sm font-semibold text-brand-green dark:bg-blue-900/30 dark:text-blue-400"
+                                                class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 text-sm font-semibold text-brand-green dark:text-brand-yellow-lighter"
                                             >
                                                 {{ index + 1 }}
                                             </span>
