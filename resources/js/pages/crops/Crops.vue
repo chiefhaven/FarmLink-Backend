@@ -761,16 +761,20 @@ const openPriceModal = (crop: Crop) => {
                 <div class="border-b border-gray-200 px-6 py-4">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h3 class="text-xl font-semibold text-brand-green">
+                            <h3
+                                class="text-xl font-semibold text-brand-green dark:text-white"
+                            >
                                 {{ selectedCrop?.name }} Price History
                             </h3>
-                            <p class="mt-1 text-gray-600">
+                            <p
+                                class="mt-1 text-gray-600 dark:text-brand-yellow-lighter"
+                            >
                                 Market price records across different markets
                             </p>
                         </div>
                         <button
                             @click="showPriceModal = false"
-                            class="rounded-lg p-1.5 text-gray-600 hover:cursor-pointer hover:bg-brand-green-lighter/40 hover:text-gray-900"
+                            class="rounded-lg p-1.5 text-gray-600 hover:cursor-pointer hover:bg-brand-green-lighter/40 hover:text-gray-900 dark:text-red-300"
                         >
                             <XIcon />
                         </button>
@@ -787,8 +791,12 @@ const openPriceModal = (crop: Crop) => {
                     >
                         <!-- Stats -->
                         <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <div class="rounded-lg p-4 shadow">
-                                <div class="text-sm font-medium text-gray-600">
+                            <div
+                                class="rounded-lg p-4 shadow dark:border dark:border-gray-300"
+                            >
+                                <div
+                                    class="text-sm font-medium text-gray-600 dark:text-white"
+                                >
                                     Total Records
                                 </div>
                                 <div
@@ -797,8 +805,12 @@ const openPriceModal = (crop: Crop) => {
                                     {{ selectedCrop.prices.length }}
                                 </div>
                             </div>
-                            <div class="rounded-lg p-4 shadow">
-                                <div class="text-sm font-medium text-gray-600">
+                            <div
+                                class="rounded-lg p-4 shadow dark:border dark:border-gray-300"
+                            >
+                                <div
+                                    class="text-sm font-medium text-gray-600 dark:text-white"
+                                >
                                     Markets Covered
                                 </div>
                                 <div
@@ -813,8 +825,12 @@ const openPriceModal = (crop: Crop) => {
                                     }}
                                 </div>
                             </div>
-                            <div class="rounded-lg p-4 shadow">
-                                <div class="text-sm font-medium text-gray-600">
+                            <div
+                                class="rounded-lg p-4 shadow dark:border dark:border-gray-300"
+                            >
+                                <div
+                                    class="text-sm font-medium text-gray-600 dark:text-white"
+                                >
                                     Regions
                                 </div>
                                 <div
@@ -866,7 +882,9 @@ const openPriceModal = (crop: Crop) => {
                                         :key="price.id"
                                         class="border-t border-gray-300 hover:bg-gray-900/20"
                                     >
-                                        <td class="px-4 py-3 text-gray-600">
+                                        <td
+                                            class="px-4 py-3 text-gray-600 dark:text-white"
+                                        >
                                             <div class="font-medium">
                                                 {{
                                                     formatDate(price.updated_at)
@@ -875,14 +893,14 @@ const openPriceModal = (crop: Crop) => {
                                         </td>
                                         <td class="px-4 py-3">
                                             <div
-                                                class="font-medium text-gray-600"
+                                                class="font-medium text-gray-600 dark:text-white"
                                             >
                                                 {{ price.market }}
                                             </div>
                                         </td>
                                         <td class="px-4 py-3">
                                             <span
-                                                class="text-sm text-gray-600"
+                                                class="text-sm text-gray-600 dark:text-white"
                                                 >{{
                                                     price.buyers_suppliers_id
                                                         ?.selling_as ||
@@ -894,7 +912,7 @@ const openPriceModal = (crop: Crop) => {
                                         </td>
                                         <td class="px-4 py-3">
                                             <span
-                                                class="font-bold text-green-700"
+                                                class="font-bold text-green-700 dark:text-brand-yellow"
                                                 >{{
                                                     formatPrice(price.price)
                                                 }}</span
