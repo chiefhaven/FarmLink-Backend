@@ -761,7 +761,7 @@ const openPriceModal = (crop: Crop) => {
                 <div class="border-b border-gray-200 px-6 py-4">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h3 class="text-xl font-semibold text-gray-200">
+                            <h3 class="text-xl font-semibold text-brand-green">
                                 {{ selectedCrop?.name }} Price History
                             </h3>
                             <p class="mt-1 text-gray-600">
@@ -770,21 +770,9 @@ const openPriceModal = (crop: Crop) => {
                         </div>
                         <button
                             @click="showPriceModal = false"
-                            class="rounded-lg p-1.5 text-gray-600 hover:cursor-pointer hover:bg-red-100 hover:text-gray-900"
+                            class="rounded-lg p-1.5 text-gray-600 hover:cursor-pointer hover:bg-brand-green-lighter/40 hover:text-gray-900"
                         >
-                            <svg
-                                class="h-5 w-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
+                            <XIcon />
                         </button>
                     </div>
                 </div>
@@ -799,22 +787,22 @@ const openPriceModal = (crop: Crop) => {
                     >
                         <!-- Stats -->
                         <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <div class="rounded-lg bg-blue-900/20 p-4">
-                                <div class="text-sm font-medium text-blue-600">
+                            <div class="rounded-lg p-4 shadow">
+                                <div class="text-sm font-medium text-gray-600">
                                     Total Records
                                 </div>
                                 <div
-                                    class="mt-1 text-2xl font-semibold text-gray-300"
+                                    class="mt-1 text-2xl font-semibold text-brand-green-lighter"
                                 >
                                     {{ selectedCrop.prices.length }}
                                 </div>
                             </div>
-                            <div class="rounded-lg bg-green-900/20 p-4">
-                                <div class="text-sm font-medium text-green-600">
+                            <div class="rounded-lg p-4 shadow">
+                                <div class="text-sm font-medium text-gray-600">
                                     Markets Covered
                                 </div>
                                 <div
-                                    class="mt-1 text-2xl font-semibold text-gray-300"
+                                    class="mt-1 text-2xl font-semibold text-brand-green-lighter"
                                 >
                                     {{
                                         new Set(
@@ -825,14 +813,12 @@ const openPriceModal = (crop: Crop) => {
                                     }}
                                 </div>
                             </div>
-                            <div class="rounded-lg bg-purple-900/20 p-4">
-                                <div
-                                    class="text-sm font-medium text-purple-600"
-                                >
+                            <div class="rounded-lg p-4 shadow">
+                                <div class="text-sm font-medium text-gray-600">
                                     Regions
                                 </div>
                                 <div
-                                    class="mt-1 text-2xl font-semibold text-gray-300"
+                                    class="mt-1 text-2xl font-semibold text-brand-green-lighter"
                                 >
                                     {{
                                         new Set(
@@ -851,24 +837,24 @@ const openPriceModal = (crop: Crop) => {
                         >
                             <table class="w-full">
                                 <thead class="bg-gray-50">
-                                    <tr>
+                                    <tr class="text-brand-green">
                                         <th
-                                            class="px-4 py-3 text-left text-sm font-semibold text-gray-700"
+                                            class="px-4 py-3 text-left text-sm font-semibold"
                                         >
                                             Date
                                         </th>
                                         <th
-                                            class="px-4 py-3 text-left text-sm font-semibold text-gray-700"
+                                            class="px-4 py-3 text-left text-sm font-semibold"
                                         >
                                             Market
                                         </th>
                                         <th
-                                            class="px-4 py-3 text-left text-sm font-semibold text-gray-700"
+                                            class="px-4 py-3 text-left text-sm font-semibold"
                                         >
                                             Distributor
                                         </th>
                                         <th
-                                            class="px-4 py-3 text-left text-sm font-semibold text-gray-700"
+                                            class="px-4 py-3 text-left text-sm font-semibold"
                                         >
                                             Price (MWK)
                                         </th>
