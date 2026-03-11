@@ -87,7 +87,7 @@ const activeItemsCount = computed(() => {
                         Total {{ labelPlural }}
                     </div>
                     <div
-                        class="text-brand-white mt-1 text-2xl font-semibold text-brand-yellow"
+                        class="text-brand-white mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
                     >
                         {{ items.total }}
                     </div>
