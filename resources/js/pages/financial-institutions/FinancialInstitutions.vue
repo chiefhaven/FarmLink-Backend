@@ -1,9 +1,21 @@
 <script setup lang="ts">
+// Add these imports
+
+// Icons
+
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
+import {
+    Calendar,
+    Clock4Icon,
+    MapPinIcon,
+    PenSquareIcon,
+    PlusIcon,
+    Trash2Icon,
+} from 'lucide-vue-next';
 import { onMounted, ref } from 'vue';
 
 // Types
@@ -150,9 +162,7 @@ onMounted(() => {
     <Head title="Financial Institutions" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div
-            class="relative min-h-[calc(100vh-100px)] overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#1e293b] to-[#0F172A]"
-        >
+        <div class="relative min-h-[calc(100vh-100px)] overflow-hidden">
             <div class="p-8">
                 <!-- Header -->
                 <header
@@ -160,19 +170,19 @@ onMounted(() => {
                 >
                     <div>
                         <h1
-                            class="text-3xl font-black tracking-tight text-white"
+                            class="text-3xl font-black tracking-tight text-gray-900"
                         >
                             Financial Institutions
                         </h1>
-                        <p class="text-sm text-gray-400">
+                        <p class="text-sm text-gray-600">
                             Manage institutional partners and assets
                         </p>
                     </div>
                     <button
                         @click="openDrawer()"
-                        class="rounded-2xl bg-gradient-to-r from-[#4299e1] to-[#2c5282] px-8 py-3.5 font-bold text-white shadow-lg shadow-[#4299e1]/20 transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-[#4299e1]/30"
+                        class="flex items-center rounded-2xl bg-brand-green/60 px-8 py-3.5 font-bold text-white hover:cursor-pointer hover:bg-brand-green"
                     >
-                        + New Institution
+                        <PlusIcon class="h-5 w-5" /> New Institution
                     </button>
                 </header>
 
@@ -228,131 +238,251 @@ onMounted(() => {
                         </button>
                     </div>
                 </div>
-
-                <!-- Institutions Grid -->
+                <!-- Financial Institutions Table -->
                 <div
                     v-else
-                    class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                    class="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
                 >
-                    <div
-                        v-for="institution in financialInstitutions"
-                        :key="institution.id"
-                        class="group rounded-[2rem] border border-gray-800/50 bg-gradient-to-br from-gray-900/50 to-gray-900/30 p-6 backdrop-blur-sm transition-all duration-500 hover:border-gray-700 hover:shadow-2xl hover:shadow-[#4299e1]/10"
+                    <table
+                        class="w-full min-w-full divide-y divide-gray-200 dark:divide-gray-700"
                     >
-                        <!-- Card Header -->
-                        <div class="mb-6 flex items-start justify-between">
-                            <div
-                                class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-gray-800 bg-gradient-to-br from-gray-800 to-gray-900"
-                            >
-                                <img
-                                    :src="institution.logo_image"
-                                    class="h-full w-full bg-white object-contain"
-                                    @error="
-                                        (e) =>
-                                            (e.target.src = `https://ui-avatars.com/api/?name=${institution.name}&background=4299e1&color=fff&bold=true`)
-                                    "
-                                />
-                            </div>
-                            <div
-                                class="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100"
-                            >
-                                <button
-                                    @click="openDrawer(institution)"
-                                    class="rounded-xl p-2 text-gray-400 backdrop-blur-sm hover:bg-gray-800/50 hover:text-[#4299e1]"
+                        <thead class="bg-gray-50 dark:bg-gray-900/50">
+                            <tr>
+                                <th
+                                    scope="col"
+                                    class="w-16 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
                                 >
-                                    <svg
-                                        class="h-5 w-5"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                                        />
-                                    </svg>
-                                </button>
-                                <button
-                                    @click="confirmDelete(institution)"
-                                    class="rounded-xl p-2 text-gray-400 backdrop-blur-sm hover:bg-red-900/20 hover:text-red-400"
+                                    #
+                                </th>
+                                <th
+                                    scope="col"
+                                    class="w-24 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
                                 >
-                                    <svg
-                                        class="h-5 w-5"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                        />
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Card Content -->
-                        <h3 class="text-lg font-bold text-white">
-                            {{ institution.name }}
-                        </h3>
-                        <p
-                            class="mt-1 text-xs font-semibold tracking-widest text-[#4299e1] uppercase"
+                                    Logo
+                                </th>
+                                <th
+                                    scope="col"
+                                    class="w-48 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                                >
+                                    Institution
+                                </th>
+                                <th
+                                    scope="col"
+                                    class="w-40 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                                >
+                                    Contact
+                                </th>
+                                <th
+                                    scope="col"
+                                    class="px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                                >
+                                    Description
+                                </th>
+                                <th
+                                    scope="col"
+                                    class="w-48 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                                >
+                                    Address
+                                </th>
+                                <th
+                                    scope="col"
+                                    class="w-32 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                                >
+                                    Created
+                                </th>
+                                <th
+                                    scope="col"
+                                    class="w-32 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                                >
+                                    Updated
+                                </th>
+                                <th
+                                    scope="col"
+                                    class="w-24 px-4 py-3 text-right text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
+                                >
+                                    Actions
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody
+                            class="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800"
                         >
-                            {{ institution.contact || 'No contact info' }}
-                        </p>
-                        <p class="mt-3 line-clamp-2 text-sm text-gray-400">
-                            {{ institution.description || institution.name }}
-                        </p>
-
-                        <!-- Additional Info -->
-                        <div class="mt-6 space-y-2">
-                            <div
-                                v-if="institution.address"
-                                class="flex items-center gap-2 text-xs text-gray-500"
+                            <tr
+                                v-for="(
+                                    institution, index
+                                ) in financialInstitutions"
+                                :key="institution.id"
+                                class="group transition-colors hover:bg-gray-50 dark:hover:bg-gray-900/50"
                             >
-                                <svg
-                                    class="h-3.5 w-3.5"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
+                                <!-- Row Number -->
+                                <td
+                                    class="px-4 py-4 align-top whitespace-nowrap"
                                 >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                                    />
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                                    />
-                                </svg>
-                                <span class="truncate">{{
-                                    institution.address
-                                }}</span>
-                            </div>
-                        </div>
+                                    <span
+                                        class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 text-sm font-semibold text-brand-green dark:bg-blue-900/30 dark:text-blue-400"
+                                    >
+                                        {{ index + 1 }}
+                                    </span>
+                                </td>
 
-                        <!-- Card Footer -->
-                        <div
-                            class="mt-6 flex justify-between border-t border-gray-800/50 pt-4 text-xs text-gray-500"
-                        >
-                            <span
-                                >Created
-                                {{ formatDate(institution.created_at) }}</span
-                            >
-                            <span
-                                >Updated
-                                {{ formatDate(institution.updated_at) }}</span
-                            >
-                        </div>
-                    </div>
+                                <!-- Logo -->
+                                <td
+                                    class="px-4 py-4 align-top whitespace-nowrap"
+                                >
+                                    <div
+                                        class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+                                    >
+                                        <img
+                                            :src="institution.logo_image"
+                                            class="h-full w-full object-contain"
+                                            @error="
+                                                (e) =>
+                                                    (e.target.src = `https://ui-avatars.com/api/?name=${institution.name}&background=4299e1&color=fff&bold=true&size=48`)
+                                            "
+                                        />
+                                    </div>
+                                </td>
+
+                                <!-- Institution Name -->
+                                <td class="px-4 py-4 align-top">
+                                    <div class="flex flex-col">
+                                        <span
+                                            class="font-medium text-gray-900 dark:text-white"
+                                        >
+                                            {{ institution.name }}
+                                        </span>
+                                    </div>
+                                </td>
+
+                                <!-- Contact -->
+                                <td class="px-4 py-4 align-top">
+                                    <span
+                                        class="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-300"
+                                    >
+                                        {{
+                                            institution.contact || 'No contact'
+                                        }}
+                                    </span>
+                                </td>
+
+                                <!-- Description -->
+                                <td class="max-w-xs px-4 py-4 align-top">
+                                    <p
+                                        class="line-clamp-2 text-sm text-gray-600 dark:text-gray-300"
+                                    >
+                                        {{
+                                            institution.description ||
+                                            institution.name
+                                        }}
+                                    </p>
+                                </td>
+
+                                <!-- Address -->
+                                <td class="px-4 py-4 align-top">
+                                    <div
+                                        v-if="institution.address"
+                                        class="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300"
+                                    >
+                                        <MapPinIcon
+                                            class="mt-0.5 h-4 w-4 flex-shrink-0 text-gray-400"
+                                        />
+                                        <span
+                                            class="max-w-[150px] truncate"
+                                            :title="institution.address"
+                                        >
+                                            {{ institution.address }}
+                                        </span>
+                                    </div>
+                                    <span v-else class="text-sm text-gray-400"
+                                        >No address</span
+                                    >
+                                </td>
+
+                                <!-- Created Date -->
+                                <td
+                                    class="px-4 py-4 align-top whitespace-nowrap"
+                                >
+                                    <div
+                                        class="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300"
+                                    >
+                                        <Calendar
+                                            class="h-3.5 w-3.5 text-gray-400"
+                                        />
+                                        {{ formatDate(institution.created_at) }}
+                                    </div>
+                                </td>
+
+                                <!-- Updated Date -->
+                                <td
+                                    class="px-4 py-4 align-top whitespace-nowrap"
+                                >
+                                    <div
+                                        class="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300"
+                                    >
+                                        <Clock4Icon
+                                            class="h-3.5 w-3.5 text-gray-400"
+                                        />
+                                        {{ formatDate(institution.updated_at) }}
+                                    </div>
+                                </td>
+
+                                <!-- Actions -->
+                                <td
+                                    class="px-4 py-4 text-right align-top whitespace-nowrap"
+                                >
+                                    <div
+                                        class="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+                                    >
+                                        <button
+                                            @click="openDrawer(institution)"
+                                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-[#4299e1] dark:hover:bg-gray-700"
+                                            title="View/Edit"
+                                        >
+                                            <PenSquareIcon class="h-4 w-4" />
+                                        </button>
+                                        <button
+                                            @click="confirmDelete(institution)"
+                                            class="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
+                                            title="Delete"
+                                        >
+                                            <Trash2Icon class="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- Empty State -->
+                            <tr v-if="financialInstitutions.length === 0">
+                                <td colspan="9" class="px-4 py-12 text-center">
+                                    <div
+                                        class="flex flex-col items-center justify-center gap-3"
+                                    >
+                                        <BookOpenIcon
+                                            class="h-12 w-12 text-gray-400"
+                                        />
+                                        <h3
+                                            class="text-lg font-medium text-gray-900 dark:text-white"
+                                        >
+                                            No institutions found
+                                        </h3>
+                                        <p
+                                            class="text-sm text-gray-500 dark:text-gray-400"
+                                        >
+                                            Get started by adding your first
+                                            financial institution.
+                                        </p>
+                                        <button
+                                            @click="openCreateModal"
+                                            class="mt-2 inline-flex items-center gap-2 rounded-lg bg-[#4299e1] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#3182ce]"
+                                        >
+                                            <PlusIcon class="h-4 w-4" />
+                                            Add Institution
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
