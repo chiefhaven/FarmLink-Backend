@@ -170,11 +170,13 @@ onMounted(() => {
                 >
                     <div>
                         <h1
-                            class="text-3xl font-black tracking-tight text-gray-900"
+                            class="text-3xl font-black tracking-tight text-gray-900 dark:text-white"
                         >
                             Financial Institutions
                         </h1>
-                        <p class="text-sm text-gray-600">
+                        <p
+                            class="text-sm text-gray-600 dark:text-brand-yellow-lighter"
+                        >
                             Manage institutional partners and assets
                         </p>
                     </div>
@@ -319,7 +321,7 @@ onMounted(() => {
                                     class="px-4 py-4 align-top whitespace-nowrap"
                                 >
                                     <span
-                                        class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 text-sm font-semibold text-brand-green dark:bg-blue-900/30 dark:text-blue-400"
+                                        class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 text-sm font-semibold text-brand-green dark:text-brand-yellow-lighter"
                                     >
                                         {{ index + 1 }}
                                     </span>
