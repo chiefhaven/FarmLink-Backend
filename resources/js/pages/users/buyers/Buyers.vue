@@ -545,7 +545,7 @@ onMounted(() => {
         <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
             <!-- Header Section -->
             <div
-                class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:border-sidebar-border dark:bg-gray-800"
+                class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:border-sidebar-border dark:bg-background"
             >
                 <div class="mb-2">
                     <h1
@@ -553,7 +553,7 @@ onMounted(() => {
                     >
                         Buyers-Suppliers
                     </h1>
-                    <p class="text-gray-600 dark:text-gray-300">
+                    <p class="text-gray-600 dark:text-brand-yellow-lighter">
                         Manage buyers and suppliers and their market listings
                     </p>
                 </div>
@@ -578,12 +578,12 @@ onMounted(() => {
                 <!-- Success State -->
                 <div
                     v-if="!loadingMetrics"
-                    class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3"
+                    class="mt-4 grid grid-cols-1 gap-4 text-brand-green sm:grid-cols-3 dark:text-white"
                 >
                     <div
-                        class="rounded-lg p-4 text-brand-green shadow dark:bg-blue-900/20"
+                        class="rounded-lg p-4 shadow dark:border dark:border-white"
                     >
-                        <div class="text-sm font-medium dark:text-blue-400">
+                        <div class="text-sm font-medium">
                             Total Buyers-Suppliers
                         </div>
                         <div
@@ -592,7 +592,9 @@ onMounted(() => {
                             {{ buyersSuppliers.length }}
                         </div>
                     </div>
-                    <div class="rounded-lg p-4 shadow dark:bg-background">
+                    <div
+                        class="rounded-lg p-4 shadow dark:border dark:border-white"
+                    >
                         <div
                             class="text-sm font-medium text-brand-green dark:text-white"
                         >
@@ -604,7 +606,9 @@ onMounted(() => {
                             {{ marketPricesCount }}
                         </div>
                     </div>
-                    <div class="rounded-lg p-4 shadow dark:bg-purple-900/20">
+                    <div
+                        class="rounded-lg p-4 shadow dark:border dark:border-white"
+                    >
                         <div
                             class="text-sm font-medium text-brand-green dark:text-white"
                         >
@@ -665,7 +669,7 @@ onMounted(() => {
             <!-- Buyers-Suppliers List -->
             <div
                 v-else-if="loading === false"
-                class="flex-1 rounded-xl border border-sidebar-border/70 bg-white dark:border-sidebar-border dark:bg-gray-800"
+                class="flex-1 rounded-xl border border-sidebar-border/70 bg-white dark:border-brand-yellow dark:bg-background"
             >
                 <div class="p-6">
                     <!-- Buyers Suppliers List -->
@@ -704,7 +708,7 @@ onMounted(() => {
                         <div
                             v-for="(buyer_supplier, index) in buyersSuppliers"
                             :key="buyer_supplier.id"
-                            class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
+                            class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-background"
                         >
                             <!-- Buyers_Suppliers Header -->
                             <div
