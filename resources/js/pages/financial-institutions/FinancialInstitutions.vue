@@ -490,7 +490,7 @@ onMounted(() => {
             <Transition name="slide">
                 <div
                     v-if="isDrawerOpen"
-                    class="absolute inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-gray-800/50 bg-gradient-to-b from-[#0F172A] to-[#1e293b] p-10 shadow-[-20px_0_50px_rgba(0,0,0,0.3)] backdrop-blur-xl"
+                    class="absolute inset-y-0 right-0 z-40 flex w-full max-w-md flex-col overflow-scroll border-l border-gray-800/50 bg-gradient-to-b from-[#0F172A] to-[#1e293b] p-10 shadow-[-20px_0_50px_rgba(0,0,0,0.3)] backdrop-blur-xl"
                 >
                     <button
                         @click="isDrawerOpen = false"
