@@ -5,6 +5,16 @@ import { dashboard } from '@/routes';
 import { Crop, type BreadcrumbItem, type Price } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
+import {
+    BookOpenIcon,
+    ChartNoAxesCombinedIcon,
+    ChevronDownIcon,
+    GalleryVerticalEnd,
+    PlusIcon,
+    ScaleIcon,
+    SquarePenIcon,
+    Trash2Icon,
+} from 'lucide-vue-next';
 import { computed, nextTick, onMounted, ref } from 'vue';
 
 //props
@@ -426,45 +436,43 @@ const toggleCrop = (cropId: any) => {
         <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
             <!-- Header Section -->
             <div
-                class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:border-sidebar-border dark:bg-gray-800"
+                class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:border-sidebar-border dark:bg-background"
             >
                 <div class="mb-2">
                     <h1
-                        class="text-2xl font-bold text-gray-900 dark:text-white/80"
+                        class="text-2xl font-bold text-brand-green dark:text-white/80"
                     >
                         Price & Markets Management
                     </h1>
-                    <p class="text-gray-600 dark:text-gray-400">
+                    <p class="text-gray-600 dark:text-brand-yellow-lighter">
                         Monitor and manage agricultural crops and market prices
                     </p>
                 </div>
 
                 <!-- Stats Overview -->
-                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div
+                    class="mt-4 grid grid-cols-1 gap-4 text-brand-green sm:grid-cols-3"
+                >
                     <div
-                        class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-blue-900/20"
+                        class="rounded-lg border border-gray-200 bg-white p-4 shadow dark:border-white dark:bg-background"
                     >
-                        <div
-                            class="text-sm font-medium text-blue-600 dark:text-blue-400"
-                        >
+                        <div class="text-sm font-medium dark:text-white">
                             Total Crops
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-gray-900 dark:text-gray-300"
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
                         >
                             {{ prices.length }}
                         </div>
                     </div>
                     <div
-                        class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-green-900/20"
+                        class="rounded-lg border border-gray-200 bg-white p-4 shadow dark:border-white dark:bg-background"
                     >
-                        <div
-                            class="text-sm font-medium text-green-600 dark:text-green-400"
-                        >
+                        <div class="text-sm font-medium dark:text-white">
                             Total Price Records
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-gray-900 dark:text-gray-300"
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-gray-300"
                         >
                             {{
                                 prices.reduce(
@@ -476,15 +484,13 @@ const toggleCrop = (cropId: any) => {
                         </div>
                     </div>
                     <div
-                        class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-purple-900/20"
+                        class="rounded-lg border border-gray-200 bg-white p-4 shadow dark:border-white dark:bg-background"
                     >
-                        <div
-                            class="text-sm font-medium text-purple-600 dark:text-purple-400"
-                        >
+                        <div class="text-sm font-medium dark:text-white">
                             Active Markets
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-gray-900 dark:text-gray-300"
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-gray-300"
                         >
                             {{
                                 new Set(
@@ -509,19 +515,9 @@ const toggleCrop = (cropId: any) => {
                 <div
                     class="rounded-lg border-2 border-dashed border-gray-300 p-8 text-center dark:border-gray-600"
                 >
-                    <svg
+                    <BookOpenIcon
                         class="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="1.5"
-                            d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-                        />
-                    </svg>
+                    />
                     <h3
                         class="mt-2 text-sm font-medium text-gray-900 dark:text-white"
                     >
@@ -536,19 +532,7 @@ const toggleCrop = (cropId: any) => {
                             @click="addNewCrop"
                             class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                         >
-                            <svg
-                                class="mr-1.5 -ml-0.5 h-5 w-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M12 4v16m8-8H4"
-                                />
-                            </svg>
+                            <PlusIcon />
                             Add New Crop
                         </button>
                     </div>
@@ -560,7 +544,7 @@ const toggleCrop = (cropId: any) => {
                 <div
                     v-for="(crop, index) in prices"
                     :key="crop.id"
-                    class="overflow-hidden rounded-xl border border-sidebar-border/70 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-sidebar-border dark:bg-gray-800"
+                    class="overflow-hidden rounded-xl border border-sidebar-border/70 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-sidebar-border dark:bg-background"
                 >
                     <!-- Crop Header -->
                     <div
@@ -571,7 +555,7 @@ const toggleCrop = (cropId: any) => {
                             <div class="flex-1">
                                 <div class="flex items-center gap-3">
                                     <span
-                                        class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600 dark:bg-blue-900/30 dark:text-blue-400"
+                                        class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 text-sm font-semibold text-gray-600 dark:bg-brand-yellow/40 dark:text-brand-yellow-lighter"
                                     >
                                         {{ index + 1 }}
                                     </span>
@@ -587,19 +571,9 @@ const toggleCrop = (cropId: any) => {
                                             <span
                                                 class="inline-flex items-center gap-1"
                                             >
-                                                <svg
-                                                    class="h-4 w-4"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                >
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
-                                                    />
-                                                </svg>
+                                                <GalleryVerticalEnd
+                                                    :size="16"
+                                                />
                                                 {{ crop.prices?.length || 0 }}
                                                 price records
                                             </span>
@@ -607,37 +581,15 @@ const toggleCrop = (cropId: any) => {
                                                 v-if="crop.unit"
                                                 class="inline-flex items-center gap-1"
                                             >
-                                                <svg
-                                                    class="h-4 w-4"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                >
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-                                                    />
-                                                </svg>
+                                                <ScaleIcon :size="16" />
                                                 Unit: {{ crop.unit }}
                                             </span>
                                             <span
                                                 class="inline-flex items-center gap-1"
                                             >
-                                                <svg
-                                                    class="h-4 w-4"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                >
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                                                    />
-                                                </svg>
+                                                <ChartNoAxesCombinedIcon
+                                                    :size="16"
+                                                />
                                                 {{
                                                     new Set(
                                                         crop.prices?.map(
@@ -662,19 +614,7 @@ const toggleCrop = (cropId: any) => {
                                         ),
                                     }"
                                 >
-                                    <svg
-                                        class="h-5 w-5"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M19 9l-7 7-7-7"
-                                        />
-                                    </svg>
+                                    <ChevronDownIcon />
                                 </button>
                             </div>
                         </div>
@@ -697,19 +637,7 @@ const toggleCrop = (cropId: any) => {
                                     @click="addPriceRecord(crop.id)"
                                     class="inline-flex items-center gap-1 rounded-md bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50"
                                 >
-                                    <svg
-                                        class="h-4 w-4"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M12 4v16m8-8H4"
-                                        />
-                                    </svg>
+                                    <PlusIcon />
                                     Add Price Record
                                 </button>
                             </div>
@@ -836,19 +764,9 @@ const toggleCrop = (cropId: any) => {
                                                         class="rounded-md p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-500 dark:hover:bg-blue-900/30 dark:hover:text-blue-400"
                                                         title="Edit price"
                                                     >
-                                                        <svg
-                                                            class="h-4 w-4"
-                                                            fill="none"
-                                                            stroke="currentColor"
-                                                            viewBox="0 0 24 24"
-                                                        >
-                                                            <path
-                                                                stroke-linecap="round"
-                                                                stroke-linejoin="round"
-                                                                stroke-width="2"
-                                                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                                                            />
-                                                        </svg>
+                                                        <SquarePenIcon
+                                                            :size="16"
+                                                        />
                                                     </button>
                                                     <!-- Delete -->
                                                     <button
@@ -860,19 +778,9 @@ const toggleCrop = (cropId: any) => {
                                                         class="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:text-gray-500 dark:hover:bg-red-900/30 dark:hover:text-red-400"
                                                         title="Delete price"
                                                     >
-                                                        <svg
-                                                            class="h-4 w-4"
-                                                            fill="none"
-                                                            stroke="currentColor"
-                                                            viewBox="0 0 24 24"
-                                                        >
-                                                            <path
-                                                                stroke-linecap="round"
-                                                                stroke-linejoin="round"
-                                                                stroke-width="2"
-                                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                                            />
-                                                        </svg>
+                                                        <Trash2Icon
+                                                            :size="16"
+                                                        />
                                                     </button>
                                                 </div>
                                             </td>
@@ -885,19 +793,9 @@ const toggleCrop = (cropId: any) => {
                                 v-else
                                 class="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center dark:border-gray-600"
                             >
-                                <svg
+                                <BookOpenIcon
                                     class="mx-auto h-10 w-10 text-gray-400 dark:text-gray-500"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="1.5"
-                                        d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-                                    />
-                                </svg>
+                                />
                                 <p
                                     class="mt-2 text-sm text-gray-500 dark:text-gray-400"
                                 >
