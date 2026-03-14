@@ -36,11 +36,11 @@ defineProps<{
             v-bind="store.form()"
             :reset-on-success="['password']"
             v-slot="{ errors, processing }"
-            class="flex flex-col gap-6"
+            class="Placeholder:text-white flex flex-col gap-6 text-white"
         >
             <div class="grid gap-6">
                 <div class="grid gap-2">
-                    <Label for="email">Email address</Label>
+                    <Label for="email" class="text-white">Email address</Label>
                     <Input
                         id="email"
                         type="email"
@@ -50,13 +50,16 @@ defineProps<{
                         :tabindex="1"
                         autocomplete="email"
                         placeholder="email@example.com"
+                        class="placeholder:text-white"
                     />
                     <InputError :message="errors.email" />
                 </div>
 
                 <div class="grid gap-2">
                     <div class="flex items-center justify-between">
-                        <Label for="password">Password</Label>
+                        <Label for="password" class="text-white"
+                            >Password</Label
+                        >
                         <TextLink
                             v-if="canResetPassword"
                             :href="request()"
@@ -74,20 +77,26 @@ defineProps<{
                         :tabindex="2"
                         autocomplete="current-password"
                         placeholder="Password"
+                        class="placeholder:text-white"
                     />
                     <InputError :message="errors.password" />
                 </div>
 
                 <div class="flex items-center justify-between">
                     <Label for="remember" class="flex items-center space-x-3">
-                        <Checkbox id="remember" name="remember" :tabindex="3" />
-                        <span>Remember me</span>
+                        <Checkbox
+                            id="remember"
+                            name="remember"
+                            :tabindex="3"
+                            class="data-[state=checked]:border-brand-yellow data-[state=checked]:bg-brand-yellow"
+                        />
+                        <span class="text-white">Remember me</span>
                     </Label>
                 </div>
 
                 <Button
                     type="submit"
-                    class="mt-4 w-full"
+                    class="mt-4 w-full bg-brand-green hover:bg-brand-yellow hover:font-medium hover:text-brand-green"
                     :tabindex="4"
                     :disabled="processing"
                     data-test="login-button"
@@ -100,9 +109,11 @@ defineProps<{
                 </Button>
             </div>
 
-            <div class="text-center text-sm text-muted-foreground">
+            <div class="text-center text-sm text-white/80">
                 Don't have an account?
-                <TextLink :href="register()" :tabindex="5">Sign up</TextLink>
+                <TextLink :href="register()" :tabindex="5"
+                    ><span class="font-bold text-white">Sign up</span></TextLink
+                >
             </div>
         </Form>
     </AuthBase>

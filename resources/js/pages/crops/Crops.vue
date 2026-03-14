@@ -1,10 +1,29 @@
 <script setup lang="ts">
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate, formatPrice, getCategoryColor } from '@/lib/functions';
 import { dashboard } from '@/routes';
 import { Crop, Price, type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
+import {
+    ChartLine,
+    Eye,
+    MoreHorizontal,
+    PlusIcon,
+    SearchIcon,
+    Sprout,
+    Trash2,
+    XIcon,
+} from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 //props
@@ -133,32 +152,46 @@ const openPriceModal = (crop: Crop) => {
         <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
             <!-- Header Section -->
             <div
-                class="rounded-xl border border-sidebar-border/70 p-6 shadow-sm dark:bg-gray-800"
+                class="rounded-xl border border-sidebar-border/70 p-6 shadow-sm"
             >
                 <div class="mb-2">
-                    <h1 class="text-2xl font-bold text-white/80">
+                    <h1
+                        class="text-2xl font-bold text-brand-green dark:text-white/80"
+                    >
                         Crops Management
                     </h1>
-                    <p class="text-gray-400">
+                    <p class="text-gray-600 dark:text-brand-yellow-lighter">
                         Monitor and manage agricultural crops and market prices
                     </p>
                 </div>
 
                 <!-- Stats Overview -->
                 <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div class="rounded-lg p-4 dark:bg-blue-900/20">
-                        <div class="text-sm font-medium text-blue-600">
+                    <div
+                        class="rounded-lg p-4 shadow-md dark:border dark:border-white"
+                    >
+                        <div
+                            class="text-sm font-medium text-brand-green dark:text-white"
+                        >
                             Total Crops
                         </div>
-                        <div class="mt-1 text-2xl font-semibold text-gray-300">
+                        <div
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
+                        >
                             {{ crops.length }}
                         </div>
                     </div>
-                    <div class="rounded-lg bg-green-900/20 p-4">
-                        <div class="text-sm font-medium text-green-600">
+                    <div
+                        class="rounded-lg p-4 shadow-md dark:border dark:border-white"
+                    >
+                        <div
+                            class="text-sm font-medium text-brand-green dark:text-white"
+                        >
                             Total Price Records
                         </div>
-                        <div class="mt-1 text-2xl font-semibold text-gray-300">
+                        <div
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
+                        >
                             {{
                                 crops.reduce(
                                     (acc, crop) =>
@@ -168,11 +201,17 @@ const openPriceModal = (crop: Crop) => {
                             }}
                         </div>
                     </div>
-                    <div class="rounded-lg bg-purple-900/20 p-4">
-                        <div class="text-sm font-medium text-purple-600">
+                    <div
+                        class="rounded-lg p-4 shadow-md dark:border dark:border-white"
+                    >
+                        <div
+                            class="text-sm font-medium text-brand-green dark:text-white"
+                        >
                             Active Markets
                         </div>
-                        <div class="mt-1 text-2xl font-semibold text-gray-300">
+                        <div
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
+                        >
                             {{
                                 new Set(
                                     crops.flatMap(
@@ -189,13 +228,11 @@ const openPriceModal = (crop: Crop) => {
 
             <!-- Filters Section -->
             <div
-                class="rounded-xl border border-sidebar-border/7 p-6 shadow-sm dark:bg-gray-800"
+                class="rounded-xl border border-sidebar-border/7 p-6 text-brand-green shadow-sm dark:border dark:border-gray-600 dark:text-white"
             >
                 <div class="flex flex-col items-end gap-4 md:flex-row">
                     <div class="flex-1">
-                        <label
-                            class="mb-2 block text-sm font-medium text-gray-300"
-                        >
+                        <label class="mb-2 block text-sm font-bold">
                             Search Crops
                         </label>
                         <div class="relative">
@@ -203,28 +240,16 @@ const openPriceModal = (crop: Crop) => {
                                 v-model="searchQuery"
                                 type="text"
                                 placeholder="Type crop name or description..."
-                                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 pl-10 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                                class="w-full rounded-lg border border-gray-400 px-4 py-2.5 pl-10 outline-0 focus:border-brand-yellow focus:ring-2 focus:ring-brand-yellow"
                             />
-                            <svg
-                                class="absolute top-3 left-3 h-5 w-5 text-gray-400"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                                />
-                            </svg>
+                            <SearchIcon
+                                class="absolute top-3 left-3 h-5 w-5 text-gray-600"
+                            />
                         </div>
                     </div>
 
                     <div class="w-full md:w-auto">
-                        <label
-                            class="mb-2 block text-sm font-medium text-gray-300"
-                        >
+                        <label class="mb-2 block text-sm font-bold">
                             Category
                         </label>
                         <div class="flex flex-wrap gap-2">
@@ -235,7 +260,7 @@ const openPriceModal = (crop: Crop) => {
                                 :class="[
                                     'rounded-lg px-4 py-2 text-sm font-medium transition',
                                     selectedCategory === category
-                                        ? 'bg-blue-600 text-white shadow-sm'
+                                        ? 'bg-brand-green text-white shadow-sm'
                                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
                                 ]"
                             >
@@ -252,10 +277,11 @@ const openPriceModal = (crop: Crop) => {
                 <div
                     class="mt-4 flex items-center justify-between border-t border-gray-300 pt-4"
                 >
-                    <div class="text-sm text-gray-300">
-                        <span class="font-medium text-white">{{
-                            filteredCrops.length
-                        }}</span>
+                    <div class="text-sm text-gray-400">
+                        <span
+                            class="mx-0.5 px-0.5 font-medium text-brand-yellow"
+                            >{{ filteredCrops.length }}</span
+                        >
                         <span v-if="filteredCrops.length == 1">
                             crop found</span
                         >
@@ -263,58 +289,41 @@ const openPriceModal = (crop: Crop) => {
                     </div>
                     <button
                         @click="addNewCrop"
-                        class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-500"
+                        class="inline-flex items-center gap-2 rounded-lg bg-brand-green/60 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:cursor-pointer hover:bg-brand-green"
                     >
-                        <svg
-                            class="h-5 w-5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M12 4v16m8-8H4"
-                            />
-                        </svg>
+                        <PlusIcon />
                         Add New Crop
                     </button>
                 </div>
             </div>
 
             <!-- Crops Table -->
-            <div
-                class="dark: flex-1 rounded-xl border border-sidebar-border/70 bg-gray-800"
-            >
+            <div class="flex-1 rounded-xl border border-sidebar-border/70">
                 <div class="p-6">
                     <!-- Table -->
                     <div class="overflow-x-auto">
                         <table class="w-full">
                             <thead>
-                                <tr class="border-b border-gray-200">
+                                <tr
+                                    class="border-b border-gray-200 text-brand-green dark:text-brand-yellow"
+                                >
                                     <th
-                                        class="px-4 py-3 text-left text-sm font-semibold text-gray-300"
+                                        class="text-md px-4 py-3 text-left font-bold"
                                     >
                                         Crop Name
                                     </th>
                                     <th
-                                        class="px-4 py-3 text-left text-sm font-semibold text-gray-300"
+                                        class="text-md px-4 py-3 text-left font-bold"
                                     >
                                         Category
                                     </th>
                                     <th
-                                        class="px-4 py-3 text-left text-sm font-semibold text-gray-300"
-                                    >
-                                        Unit
-                                    </th>
-                                    <th
-                                        class="px-4 py-3 text-left text-sm font-semibold text-gray-300"
+                                        class="text-md px-4 py-3 text-left font-bold"
                                     >
                                         Latest Price
                                     </th>
                                     <th
-                                        class="px-4 py-3 text-left text-sm font-semibold text-gray-300"
+                                        class="text-md px-4 py-3 text-left font-bold"
                                     >
                                         Actions
                                     </th>
@@ -324,28 +333,25 @@ const openPriceModal = (crop: Crop) => {
                                 <tr
                                     v-for="(crop, index) in filteredCrops"
                                     :key="crop.id"
-                                    class="border-b border-gray-100 hover:bg-blue-900/20"
+                                    class="border-b border-gray-100 hover:bg-brand-green/5"
                                 >
                                     <td class="px-4 py-4">
-                                        <div class="flex items-start">
+                                        <div class="flex items-center">
                                             <div
-                                                class="mr-3 flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600"
+                                                class="font-semibol flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 font-bold text-brand-green dark:text-brand-yellow-lighter"
                                             >
                                                 {{ index + 1 }}
                                             </div>
-                                            <div>
+                                            <div class="ml-3">
                                                 <div
-                                                    class="font-semibold text-gray-400"
+                                                    class="font-semibold text-gray-600 dark:text-white"
                                                 >
                                                     {{ crop.name }}
                                                 </div>
                                                 <div
-                                                    class="mt-1 max-w-xs truncate text-sm text-gray-400"
+                                                    class="text-xs text-gray-500"
                                                 >
-                                                    {{
-                                                        crop.description ||
-                                                        'No description available'
-                                                    }}
+                                                    {{ crop.unit }}
                                                 </div>
                                             </div>
                                         </div>
@@ -361,20 +367,14 @@ const openPriceModal = (crop: Crop) => {
                                         >
                                             {{
                                                 crop.categories.name ||
-                                                'Unkown Category'
+                                                'Unknown Category'
                                             }}
                                         </span>
                                     </td>
                                     <td class="px-4 py-4">
-                                        <div class="text-gray-400">
-                                            {{ crop.unit }}
-                                        </div>
-                                        <!-- <div class="text-xs text-gray-500">per unit</div> -->
-                                    </td>
-                                    <td class="px-4 py-4">
                                         <div v-if="crop.prices.length > 0">
                                             <div
-                                                class="font-bold text-green-300"
+                                                class="font-bold text-brand-yellow"
                                             >
                                                 {{
                                                     formatPrice(
@@ -385,13 +385,13 @@ const openPriceModal = (crop: Crop) => {
                                                 }}
                                             </div>
                                             <div
-                                                class="mt-1 text-sm text-gray-400"
+                                                class="mt-1 text-sm text-gray-600"
                                             >
                                                 {{
                                                     getLatestPrice(crop.prices)!
                                                         .market
                                                 }}
-                                                <span class="mx-1 text-gray-400"
+                                                <span class="mx-1 text-gray-600"
                                                     >•</span
                                                 >
                                                 {{
@@ -405,81 +405,72 @@ const openPriceModal = (crop: Crop) => {
                                         </div>
                                         <div
                                             v-else
-                                            class="text-gray-400 italic"
+                                            class="text-gray-600 italic"
                                         >
                                             No price data
                                         </div>
                                     </td>
                                     <td class="px-4 py-4">
-                                        <div class="flex gap-2">
-                                            <button
-                                                @click="openCropDetails(crop)"
-                                                class="rounded-md p-2 text-gray-400 hover:cursor-pointer hover:bg-blue-50 hover:text-blue-600"
-                                                title="View crop details"
-                                            >
-                                                <svg
-                                                    class="h-5 w-5"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger as-child>
+                                                <Button
+                                                    variant="ghost"
+                                                    class="h-8 w-8 p-0"
                                                 >
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                                    <span class="sr-only"
+                                                        >Open menu</span
+                                                    >
+                                                    <MoreHorizontal
+                                                        class="h-4 w-4"
                                                     />
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                                                    />
-                                                </svg>
-                                            </button>
-                                            <button
-                                                @click="openPriceModal(crop)"
-                                                class="rounded-md p-2 text-gray-400 hover:cursor-pointer hover:bg-green-50 hover:text-green-600"
-                                                title="View price history"
-                                            >
-                                                <svg
-                                                    class="h-5 w-5"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuLabel
+                                                    >Actions</DropdownMenuLabel
                                                 >
-                                                    <path
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                                                <DropdownMenuItem
+                                                    @click="
+                                                        openCropDetails(crop)
+                                                    "
+                                                >
+                                                    <Eye class="mr-2 h-4 w-4" />
+                                                    <span>View Details</span>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    @click="
+                                                        openPriceModal(crop)
+                                                    "
+                                                >
+                                                    <ChartLine
+                                                        class="mr-2 h-4 w-4"
                                                     />
-                                                </svg>
-                                            </button>
-                                        </div>
+                                                    <span>Price History</span>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    class="text-red-600"
+                                                >
+                                                    <Trash2
+                                                        class="mr-2 h-4 w-4"
+                                                    />
+                                                    <span>Delete</span>
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </td>
                                 </tr>
 
                                 <!-- Empty State -->
                                 <tr v-if="filteredCrops.length === 0">
                                     <td
-                                        colspan="5"
+                                        colspan="4"
                                         class="px-4 py-12 text-center"
                                     >
                                         <div class="text-gray-500">
-                                            <svg
+                                            <Sprout
                                                 class="mx-auto mb-3 h-12 w-12 text-gray-300"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="1.5"
-                                                    d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"
-                                                />
-                                            </svg>
+                                            />
                                             <div
                                                 class="mb-2 text-lg font-medium text-gray-700"
                                             >
@@ -515,52 +506,43 @@ const openPriceModal = (crop: Crop) => {
         ></div>
 
         <!-- Modal Container -->
-        <div
-            class="flex min-h-full items-center justify-center p-4 dark:bg-gray-900/20"
-        >
+        <div class="flex min-h-full items-center justify-center p-4">
             <!-- Modal Content -->
             <div
-                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-gray-900/20 shadow-2xl"
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-800"
             >
                 <!-- Modal Header -->
                 <div class="border-b border-gray-200 px-6 py-4">
                     <div class="flex items-center justify-between">
-                        <h3 class="text-xl font-semibold text-gray-300">
+                        <h3
+                            class="text-xl font-semibold text-brand-green dark:text-white"
+                        >
                             Crop Details
                         </h3>
                         <button
                             @click="showDetailsModal = false"
-                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900"
+                            class="rounded-lg p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                         >
-                            <svg
-                                class="h-5 w-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
+                            <XIcon />
                         </button>
                     </div>
                 </div>
 
                 <!-- Modal Body -->
                 <div class="px-6 py-4">
-                    <div v-if="selectedCrop" class="space-y-6">
+                    <div
+                        v-if="selectedCrop"
+                        class="space-y-6 text-brand-green/80"
+                    >
                         <!-- Crop ID and Category -->
                         <div class="flex items-center gap-3">
                             <span
-                                class="inline-flex items-center rounded-full bg-blue-600/20 px-3 py-1 text-sm font-medium text-gray-400"
+                                class="inline-flex items-center rounded-full bg-brand-green/20 px-3 py-1 text-sm font-medium text-gray-600 dark:text-white"
                             >
                                 Crop ID: {{ selectedCrop.id }}
                             </span>
                             <span
-                                class="inline-flex items-center rounded-full bg-purple-900/20 px-3 py-1 text-sm font-medium text-gray-400"
+                                class="inline-flex items-center rounded-full bg-purple-900/20 px-3 py-1 text-sm font-medium"
                                 :class="
                                     getCategoryColor(
                                         selectedCrop.categories.name,
@@ -574,7 +556,7 @@ const openPriceModal = (crop: Crop) => {
                         <!-- Name -->
                         <div>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-300"
+                                class="mb-2 block text-sm font-medium text-gray-600 dark:text-white"
                             >
                                 Crop Name
                             </label>
@@ -588,12 +570,14 @@ const openPriceModal = (crop: Crop) => {
                         <!-- Description -->
                         <div>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-300"
+                                class="mb-2 block text-sm font-medium text-gray-600 dark:text-white"
                             >
                                 Description
                             </label>
                             <div class="rounded-lg bg-gray-50 p-4">
-                                <p class="whitespace-pre-line text-gray-700">
+                                <p
+                                    class="whitespace-pre-line text-gray-700 dark:text-white"
+                                >
                                     {{
                                         selectedCrop.description ||
                                         'No description provided'
@@ -606,28 +590,28 @@ const openPriceModal = (crop: Crop) => {
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
                                 <label
-                                    class="mb-2 block text-sm font-medium text-gray-300"
+                                    class="mb-2 block text-sm font-medium text-gray-600 dark:text-white"
                                 >
                                     Unit
                                 </label>
                                 <div
-                                    class="rounded-lg border border-gray-200 p-3"
+                                    class="rounded-lg border border-gray-200 p-3 dark:text-brand-yellow"
                                 >
-                                    <p class="text-gray-400">
+                                    <p class="">
                                         {{ selectedCrop.unit }}
                                     </p>
                                 </div>
                             </div>
                             <div>
                                 <label
-                                    class="mb-2 block text-sm font-medium text-gray-300"
+                                    class="mb-2 block text-sm font-medium text-gray-600 dark:text-white"
                                 >
                                     Growing Season
                                 </label>
                                 <div
                                     class="rounded-lg border border-gray-200 p-3"
                                 >
-                                    <p class="text-gray-400">
+                                    <p class="text-gray-600">
                                         {{
                                             selectedCrop.season || 'Unavailable'
                                         }}
@@ -639,7 +623,7 @@ const openPriceModal = (crop: Crop) => {
                         <!-- Latest Price -->
                         <div v-if="selectedCrop.prices.length > 0">
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-300"
+                                class="mb-2 block text-sm font-medium text-gray-600 dark:text-white"
                             >
                                 Latest Market Price
                             </label>
@@ -649,7 +633,7 @@ const openPriceModal = (crop: Crop) => {
                                 <div class="flex items-center justify-between">
                                     <div>
                                         <div
-                                            class="text-2xl font-bold text-green-700"
+                                            class="text-2xl font-bold text-brand-green"
                                         >
                                             {{
                                                 `${formatPrice(getLatestPrice(selectedCrop.prices)!.price)} / ${selectedCrop.unit}`
@@ -690,7 +674,7 @@ const openPriceModal = (crop: Crop) => {
                         <!-- Price Records Count -->
                         <div>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-300"
+                                class="mb-2 block text-sm font-medium text-gray-600"
                             >
                                 Price Records
                             </label>
@@ -713,7 +697,7 @@ const openPriceModal = (crop: Crop) => {
                                     ></div>
                                 </div>
                                 <span
-                                    class="ml-3 text-sm font-medium text-gray-400"
+                                    class="ml-3 text-sm font-medium text-gray-600"
                                 >
                                     {{
                                         selectedCrop.prices.length || 'Unknown'
@@ -732,7 +716,7 @@ const openPriceModal = (crop: Crop) => {
                         <button
                             v-if="selectedCrop!.prices.length > 0"
                             @click="openPriceModal(selectedCrop!)"
-                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-400 transition-colors hover:bg-gray-50"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
                         >
                             <svg
                                 class="h-4 w-4"
@@ -753,7 +737,7 @@ const openPriceModal = (crop: Crop) => {
                         <!-- Close button -->
                         <button
                             @click="showDetailsModal = false"
-                            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-400 transition-colors hover:bg-gray-50"
+                            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
                         >
                             Close
                         </button>
@@ -781,30 +765,22 @@ const openPriceModal = (crop: Crop) => {
                 <div class="border-b border-gray-200 px-6 py-4">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h3 class="text-xl font-semibold text-gray-200">
+                            <h3
+                                class="text-xl font-semibold text-brand-green dark:text-white"
+                            >
                                 {{ selectedCrop?.name }} Price History
                             </h3>
-                            <p class="mt-1 text-gray-400">
+                            <p
+                                class="mt-1 text-gray-600 dark:text-brand-yellow-lighter"
+                            >
                                 Market price records across different markets
                             </p>
                         </div>
                         <button
                             @click="showPriceModal = false"
-                            class="rounded-lg p-1.5 text-gray-400 hover:cursor-pointer hover:bg-red-100 hover:text-gray-900"
+                            class="rounded-lg p-1.5 text-gray-600 hover:cursor-pointer hover:bg-brand-green-lighter/40 hover:text-gray-900 dark:text-red-300"
                         >
-                            <svg
-                                class="h-5 w-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
+                            <XIcon />
                         </button>
                     </div>
                 </div>
@@ -819,22 +795,30 @@ const openPriceModal = (crop: Crop) => {
                     >
                         <!-- Stats -->
                         <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <div class="rounded-lg bg-blue-900/20 p-4">
-                                <div class="text-sm font-medium text-blue-600">
+                            <div
+                                class="rounded-lg p-4 shadow dark:border dark:border-gray-300"
+                            >
+                                <div
+                                    class="text-sm font-medium text-gray-600 dark:text-white"
+                                >
                                     Total Records
                                 </div>
                                 <div
-                                    class="mt-1 text-2xl font-semibold text-gray-300"
+                                    class="mt-1 text-2xl font-semibold text-brand-green-lighter"
                                 >
                                     {{ selectedCrop.prices.length }}
                                 </div>
                             </div>
-                            <div class="rounded-lg bg-green-900/20 p-4">
-                                <div class="text-sm font-medium text-green-600">
+                            <div
+                                class="rounded-lg p-4 shadow dark:border dark:border-gray-300"
+                            >
+                                <div
+                                    class="text-sm font-medium text-gray-600 dark:text-white"
+                                >
                                     Markets Covered
                                 </div>
                                 <div
-                                    class="mt-1 text-2xl font-semibold text-gray-300"
+                                    class="mt-1 text-2xl font-semibold text-brand-green-lighter"
                                 >
                                     {{
                                         new Set(
@@ -845,14 +829,16 @@ const openPriceModal = (crop: Crop) => {
                                     }}
                                 </div>
                             </div>
-                            <div class="rounded-lg bg-purple-900/20 p-4">
+                            <div
+                                class="rounded-lg p-4 shadow dark:border dark:border-gray-300"
+                            >
                                 <div
-                                    class="text-sm font-medium text-purple-600"
+                                    class="text-sm font-medium text-gray-600 dark:text-white"
                                 >
                                     Regions
                                 </div>
                                 <div
-                                    class="mt-1 text-2xl font-semibold text-gray-300"
+                                    class="mt-1 text-2xl font-semibold text-brand-green-lighter"
                                 >
                                     {{
                                         new Set(
@@ -871,24 +857,24 @@ const openPriceModal = (crop: Crop) => {
                         >
                             <table class="w-full">
                                 <thead class="bg-gray-50">
-                                    <tr>
+                                    <tr class="text-brand-green">
                                         <th
-                                            class="px-4 py-3 text-left text-sm font-semibold text-gray-700"
+                                            class="px-4 py-3 text-left text-sm font-semibold"
                                         >
                                             Date
                                         </th>
                                         <th
-                                            class="px-4 py-3 text-left text-sm font-semibold text-gray-700"
+                                            class="px-4 py-3 text-left text-sm font-semibold"
                                         >
                                             Market
                                         </th>
                                         <th
-                                            class="px-4 py-3 text-left text-sm font-semibold text-gray-700"
+                                            class="px-4 py-3 text-left text-sm font-semibold"
                                         >
                                             Distributor
                                         </th>
                                         <th
-                                            class="px-4 py-3 text-left text-sm font-semibold text-gray-700"
+                                            class="px-4 py-3 text-left text-sm font-semibold"
                                         >
                                             Price (MWK)
                                         </th>
@@ -900,7 +886,9 @@ const openPriceModal = (crop: Crop) => {
                                         :key="price.id"
                                         class="border-t border-gray-300 hover:bg-gray-900/20"
                                     >
-                                        <td class="px-4 py-3 text-gray-400">
+                                        <td
+                                            class="px-4 py-3 text-gray-600 dark:text-white"
+                                        >
                                             <div class="font-medium">
                                                 {{
                                                     formatDate(price.updated_at)
@@ -909,14 +897,14 @@ const openPriceModal = (crop: Crop) => {
                                         </td>
                                         <td class="px-4 py-3">
                                             <div
-                                                class="font-medium text-gray-400"
+                                                class="font-medium text-gray-600 dark:text-white"
                                             >
                                                 {{ price.market }}
                                             </div>
                                         </td>
                                         <td class="px-4 py-3">
                                             <span
-                                                class="text-sm text-gray-400"
+                                                class="text-sm text-gray-600 dark:text-white"
                                                 >{{
                                                     price.buyers_suppliers_id
                                                         ?.selling_as ||
@@ -928,7 +916,7 @@ const openPriceModal = (crop: Crop) => {
                                         </td>
                                         <td class="px-4 py-3">
                                             <span
-                                                class="font-bold text-green-700"
+                                                class="font-bold text-green-700 dark:text-brand-yellow"
                                                 >{{
                                                     formatPrice(price.price)
                                                 }}</span
