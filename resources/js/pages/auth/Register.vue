@@ -26,7 +26,7 @@ import { LoaderCircle } from 'lucide-vue-next';
         >
             <div class="grid gap-6">
                 <div class="grid gap-2">
-                    <Label for="name">Name</Label>
+                    <Label for="name" class="text-gray-700">Name</Label>
                     <Input
                         id="name"
                         type="text"
@@ -36,13 +36,13 @@ import { LoaderCircle } from 'lucide-vue-next';
                         autocomplete="name"
                         name="name"
                         placeholder="Full name"
-                        class="placeholder:text-white"
+                        class="placeholder:text-gray-400"
                     />
                     <InputError :message="errors.name" />
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="email">Email address</Label>
+                    <Label for="email" class="text-gray-700">Email address</Label>
                     <Input
                         id="email"
                         type="email"
@@ -51,13 +51,13 @@ import { LoaderCircle } from 'lucide-vue-next';
                         autocomplete="email"
                         name="email"
                         placeholder="email@example.com"
-                        class="placeholder:text-white"
+                        class="placeholder:text-gray-400"
                     />
                     <InputError :message="errors.email" />
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="password">Password</Label>
+                    <Label for="password" class="text-gray-700">Password</Label>
                     <Input
                         id="password"
                         type="password"
@@ -66,13 +66,13 @@ import { LoaderCircle } from 'lucide-vue-next';
                         autocomplete="new-password"
                         name="password"
                         placeholder="Password"
-                        class="placeholder:text-white"
+                        class="placeholder:text-gray-400"
                     />
                     <InputError :message="errors.password" />
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="password_confirmation">Confirm password</Label>
+                    <Label for="password_confirmation" class="text-gray-700">Confirm password</Label>
                     <Input
                         id="password_confirmation"
                         type="password"
@@ -81,7 +81,7 @@ import { LoaderCircle } from 'lucide-vue-next';
                         autocomplete="new-password"
                         name="password_confirmation"
                         placeholder="Confirm password"
-                        class="placeholder:text-white"
+                        class="placeholder:text-gray-400"
                     />
                     <InputError :message="errors.password_confirmation" />
                 </div>
@@ -101,13 +101,13 @@ import { LoaderCircle } from 'lucide-vue-next';
                 </Button>
             </div>
 
-            <div class="text-center text-sm text-white">
+            <div class="text-center text-sm text-gray-600">
                 Already have an account?
                 <TextLink
                     :href="login()"
                     class="underline underline-offset-4"
                     :tabindex="6"
-                    ><span class="font-bold text-white hover:text-brand-yellow"
+                    ><span class="font-bold text-gray-700 hover:text-brand-yellow"
                         >Log in</span
                     ></TextLink
                 >
