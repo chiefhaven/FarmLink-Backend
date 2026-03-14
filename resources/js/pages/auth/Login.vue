@@ -36,11 +36,11 @@ defineProps<{
             v-bind="store.form()"
             :reset-on-success="['password']"
             v-slot="{ errors, processing }"
-            class="Placeholder:text-white flex flex-col gap-6 text-white"
+            class="Placeholder:text-white flex flex-col gap-6"
         >
             <div class="grid gap-6">
                 <div class="grid gap-2">
-                    <Label for="email" class="text-white">Email address</Label>
+                    <Label for="email" class="text-gray-700">Email address</Label>
                     <Input
                         id="email"
                         type="email"
@@ -57,7 +57,7 @@ defineProps<{
 
                 <div class="grid gap-2">
                     <div class="flex items-center justify-between">
-                        <Label for="password" class="text-white"
+                        <Label for="password" class="text-gray-700"
                             >Password</Label
                         >
                         <TextLink
@@ -88,9 +88,9 @@ defineProps<{
                             id="remember"
                             name="remember"
                             :tabindex="3"
-                            class="data-[state=checked]:border-brand-yellow data-[state=checked]:bg-brand-yellow"
+                            class="border border-gray-300 data-[state=checked]:border-brand-yellow data-[state=checked]:bg-brand-yellow"
                         />
-                        <span class="text-white">Remember me</span>
+                        <span class="text-gray-700">Remember me</span>
                     </Label>
                 </div>
 
@@ -107,13 +107,6 @@ defineProps<{
                     />
                     Log in
                 </Button>
-            </div>
-
-            <div class="text-center text-sm text-white/80">
-                Don't have an account?
-                <TextLink :href="register()" :tabindex="5"
-                    ><span class="font-bold text-white">Sign up</span></TextLink
-                >
             </div>
         </Form>
     </AuthBase>
