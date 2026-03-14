@@ -108,13 +108,6 @@ defineProps<{
                     Log in
                 </Button>
             </div>
-
-            <div class="text-center text-sm text-gray-600">
-                Don't have an account?
-                <TextLink :href="register()" :tabindex="5"
-                    ><span class="font-bold text-gray-700">Sign up</span></TextLink
-                >
-            </div>
         </Form>
     </AuthBase>
 </template>

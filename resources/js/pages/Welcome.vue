@@ -14,8 +14,11 @@ onMounted(() => {
     fetchAppVersion();
 });
 </script>
-
 <template>
+    <Head title="Welcome">
+        <link rel="preconnect" href="https://rsms.me/" />
+        <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    </Head>
   <div class="relative flex h-screen w-screen flex-col items-center justify-center bg-brand-green-lighter bg-[url('/images/maize.png')] bg-no-repeat bg-center bg-cover bg-blend-multiply p-6 text-[#1b1b18] lg:p-8 dark:bg-[#0a0a0a]">
 
     <!-- Overlay -->
@@ -28,7 +31,7 @@ onMounted(() => {
         Mtengowakumunda - GIZ MGF Project App provides farmers with accessible, localized
         and interactive maize farming knowledge, practical tools and market connections.
       </p>
-      <p class="italic pt-2 text-sm text-gray-300">
+      <p class="italic pt-2">
         App Version: <span class="text-brand-yellow">{{ appVersion }}</span>
       </p>
     </div>
@@ -61,3 +64,4 @@ onMounted(() => {
 
   </div>
 </template>
+
