@@ -7,6 +7,28 @@ import axios from 'axios';
 import { computed, onMounted, reactive, ref } from 'vue';
 
 import { formatDate } from '@/lib/functions';
+import {
+    ArrowRightLeftIcon,
+    BookOpenIcon,
+    BoxIcon,
+    CheckIcon,
+    ChevronDownIcon,
+    ChevronsLeftRightIcon,
+    CuboidIcon,
+    EyeIcon,
+    FileWarningIcon,
+    FolderTreeIcon,
+    LucideFileWarning,
+    Mail,
+    MapIcon,
+    MapPinIcon,
+    PenSquareIcon,
+    PhoneIcon,
+    PlusIcon,
+    ShoppingBagIcon,
+    Trash2Icon,
+    XIcon,
+} from 'lucide-vue-next';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -523,15 +545,15 @@ onMounted(() => {
         <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
             <!-- Header Section -->
             <div
-                class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:border-sidebar-border dark:bg-gray-800"
+                class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:border-sidebar-border dark:bg-background"
             >
                 <div class="mb-2">
                     <h1
-                        class="text-2xl font-bold text-gray-800 dark:text-white"
+                        class="text-2xl font-bold text-brand-green dark:text-white"
                     >
                         Buyers-Suppliers
                     </h1>
-                    <p class="text-gray-600 dark:text-gray-300">
+                    <p class="text-gray-600 dark:text-brand-yellow-lighter">
                         Manage buyers and suppliers and their market listings
                     </p>
                 </div>
@@ -556,44 +578,44 @@ onMounted(() => {
                 <!-- Success State -->
                 <div
                     v-if="!loadingMetrics"
-                    class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3"
+                    class="mt-4 grid grid-cols-1 gap-4 text-brand-green sm:grid-cols-3 dark:text-white"
                 >
-                    <div class="rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
-                        <div
-                            class="text-sm font-medium text-blue-600 dark:text-blue-400"
-                        >
+                    <div
+                        class="rounded-lg p-4 shadow dark:border dark:border-white"
+                    >
+                        <div class="text-sm font-medium">
                             Total Buyers-Suppliers
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
                         >
                             {{ buyersSuppliers.length }}
                         </div>
                     </div>
                     <div
-                        class="rounded-lg bg-green-50 p-4 dark:bg-green-900/20"
+                        class="rounded-lg p-4 shadow dark:border dark:border-white"
                     >
                         <div
-                            class="text-sm font-medium text-green-600 dark:text-green-400"
+                            class="text-sm font-medium text-brand-green dark:text-white"
                         >
                             Total Market-Place Listings
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
                         >
                             {{ marketPricesCount }}
                         </div>
                     </div>
                     <div
-                        class="rounded-lg bg-purple-50 p-4 dark:bg-purple-900/20"
+                        class="rounded-lg p-4 shadow dark:border dark:border-white"
                     >
                         <div
-                            class="text-sm font-medium text-purple-600 dark:text-purple-400"
+                            class="text-sm font-medium text-brand-green dark:text-white"
                         >
                             Active Suppliers (with Market-Place Listings)
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-gray-800 dark:text-white"
+                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
                         >
                             {{
                                 buyersSuppliers.filter(
@@ -626,17 +648,7 @@ onMounted(() => {
                 class="rounded-xl border border-red-200 bg-red-50 p-6 dark:border-red-800 dark:bg-red-900/20"
             >
                 <div class="flex items-center">
-                    <svg
-                        class="h-5 w-5 text-red-400"
-                        fill="currentColor"
-                        viewBox="0 0 20 20"
-                    >
-                        <path
-                            fill-rule="evenodd"
-                            d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                            clip-rule="evenodd"
-                        />
-                    </svg>
+                    <LucideFileWarning class="h-5 w-5 text-red-400" />
                     <h3
                         class="ml-3 text-sm font-medium text-red-800 dark:text-red-300"
                     >
@@ -657,7 +669,7 @@ onMounted(() => {
             <!-- Buyers-Suppliers List -->
             <div
                 v-else-if="loading === false"
-                class="flex-1 rounded-xl border border-sidebar-border/70 bg-white dark:border-sidebar-border dark:bg-gray-800"
+                class="flex-1 rounded-xl border border-sidebar-border/70 bg-white dark:border-brand-yellow dark:bg-background"
             >
                 <div class="p-6">
                     <!-- Buyers Suppliers List -->
@@ -667,19 +679,9 @@ onMounted(() => {
                             v-if="buyersSuppliers.length === 0"
                             class="rounded-lg border-2 border-dashed border-gray-300 p-8 text-center dark:border-gray-600"
                         >
-                            <svg
+                            <BookOpenIcon
                                 class="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="1.5"
-                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-                                />
-                            </svg>
+                            />
                             <h3
                                 class="mt-2 text-sm font-medium text-gray-900 dark:text-white"
                             >
@@ -696,19 +698,7 @@ onMounted(() => {
                                     @click="addNewBuyerSupplier"
                                     class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                                 >
-                                    <svg
-                                        class="mr-1.5 -ml-0.5 h-5 w-5"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M12 4v16m8-8H4"
-                                        />
-                                    </svg>
+                                    <PlusIcon class="mr-1.5 -ml-0.5 h-5 w-5" />
                                     New Buyer-Supplier
                                 </button>
                             </div>
@@ -718,7 +708,7 @@ onMounted(() => {
                         <div
                             v-for="(buyer_supplier, index) in buyersSuppliers"
                             :key="buyer_supplier.id"
-                            class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
+                            class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-background"
                         >
                             <!-- Buyers_Suppliers Header -->
                             <div
@@ -730,7 +720,7 @@ onMounted(() => {
                                         <div class="flex items-center gap-3">
                                             <!-- Count -->
                                             <span
-                                                class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600 dark:bg-blue-900/30 dark:text-blue-400"
+                                                class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 text-sm font-semibold text-brand-green dark:text-brand-yellow-lighter"
                                             >
                                                 {{ index + 1 }}
                                             </span>
@@ -753,19 +743,9 @@ onMounted(() => {
                                                     <span
                                                         class="inline-flex items-center gap-1"
                                                     >
-                                                        <svg
-                                                            class="h-4 w-4"
-                                                            fill="none"
-                                                            stroke="currentColor"
-                                                            viewBox="0 0 24 24"
-                                                        >
-                                                            <path
-                                                                stroke-linecap="round"
-                                                                stroke-linejoin="round"
-                                                                stroke-width="2"
-                                                                d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
-                                                            />
-                                                        </svg>
+                                                        <FolderTreeIcon
+                                                            class="h-4 w-4 text-brand-green-lighter"
+                                                        />
                                                         {{
                                                             buyer_supplier
                                                                 .produce_prices
@@ -797,19 +777,7 @@ onMounted(() => {
                                             class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-blue-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-blue-400"
                                             title="Edit Buyer/Supplier"
                                         >
-                                            <svg
-                                                class="h-5 w-5"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                                                />
-                                            </svg>
+                                            <PenSquareIcon class="h-5 w-5" />
                                         </button>
                                         <!-- delete buyers suppliers action button -->
                                         <button
@@ -822,19 +790,7 @@ onMounted(() => {
                                             class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-red-600 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-red-400"
                                             title="Delete Buyer/Supplier"
                                         >
-                                            <svg
-                                                class="h-5 w-5"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                                />
-                                            </svg>
+                                            <Trash2Icon class="h-5 w-5" />
                                         </button>
                                         <!-- collapse and expand produce_prices -->
                                         <button
@@ -846,19 +802,7 @@ onMounted(() => {
                                                     ),
                                             }"
                                         >
-                                            <svg
-                                                class="h-5 w-5"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M19 9l-7 7-7-7"
-                                                />
-                                            </svg>
+                                            <ChevronDownIcon class="h-5 w-5" />
                                         </button>
                                     </div>
                                 </div>
@@ -888,19 +832,7 @@ onMounted(() => {
                                             @click="() => {}"
                                             class="inline-flex items-center gap-1 rounded-md bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50"
                                         >
-                                            <svg
-                                                class="h-4 w-4"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M12 4v16m8-8H4"
-                                                />
-                                            </svg>
+                                            <PlusIcon class="h-4 w-4" />
                                             Add Market Price Listing
                                         </button>
                                     </div>
@@ -964,25 +896,7 @@ onMounted(() => {
                                                     class="rounded-md p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-500 dark:hover:bg-blue-900/30 dark:hover:text-blue-400"
                                                     title="View/Edit produce"
                                                 >
-                                                    <svg
-                                                        class="h-4 w-4"
-                                                        fill="none"
-                                                        stroke="currentColor"
-                                                        viewBox="0 0 24 24"
-                                                    >
-                                                        <path
-                                                            stroke-linecap="round"
-                                                            stroke-linejoin="round"
-                                                            stroke-width="2"
-                                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                                                        />
-                                                        <path
-                                                            stroke-linecap="round"
-                                                            stroke-linejoin="round"
-                                                            stroke-width="2"
-                                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                                                        />
-                                                    </svg>
+                                                    <EyeIcon class="h-4 w-4" />
                                                 </button>
                                                 <!-- delete produce -->
                                                 <button
@@ -990,19 +904,9 @@ onMounted(() => {
                                                     class="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:text-gray-500 dark:hover:bg-red-900/30 dark:hover:text-red-400"
                                                     title="Delete produce"
                                                 >
-                                                    <svg
+                                                    <Trash2Icon
                                                         class="h-4 w-4"
-                                                        fill="none"
-                                                        stroke="currentColor"
-                                                        viewBox="0 0 24 24"
-                                                    >
-                                                        <path
-                                                            stroke-linecap="round"
-                                                            stroke-linejoin="round"
-                                                            stroke-width="2"
-                                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                                        />
-                                                    </svg>
+                                                    />
                                                 </button>
                                             </div>
                                         </div>
@@ -1012,19 +916,9 @@ onMounted(() => {
                                         v-else
                                         class="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center dark:border-gray-600"
                                     >
-                                        <svg
+                                        <BookOpenIcon
                                             class="mx-auto h-10 w-10 text-gray-400 dark:text-gray-500"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="1.5"
-                                                d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
-                                            />
-                                        </svg>
+                                        />
                                         <p
                                             class="mt-2 text-sm text-gray-500 dark:text-gray-400"
                                         >
@@ -1046,21 +940,9 @@ onMounted(() => {
                     <div class="mt-6 flex justify-center">
                         <button
                             @click="addNewBuyerSupplier"
-                            class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-medium text-white shadow-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-gray-800"
+                            class="inline-flex items-center gap-2 rounded-lg bg-brand-green/70 px-6 py-3 font-medium text-white shadow-md hover:cursor-pointer hover:bg-brand-green focus:ring-2 focus:ring-brand-green focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-brand-green"
                         >
-                            <svg
-                                class="h-5 w-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M12 4v16m8-8H4"
-                                />
-                            </svg>
+                            <PlusIcon class="h-5 w-5" />
                             Add New Buyer-Supplier
                         </button>
                     </div>
@@ -1101,19 +983,7 @@ onMounted(() => {
                             @click="closeAddBuyerSupplierModal"
                             class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
                         >
-                            <svg
-                                class="h-5 w-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
+                            <XIcon class="h-5 w-5" />
                         </button>
                     </div>
                 </div>
@@ -1126,19 +996,9 @@ onMounted(() => {
                         class="mb-6 rounded-lg bg-red-50 p-4 dark:bg-red-900/20"
                     >
                         <div class="flex items-center gap-2">
-                            <svg
+                            <FileWarningIcon
                                 class="h-5 w-5 text-red-600 dark:text-red-400"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                            </svg>
+                            />
                             <p class="text-sm text-red-700 dark:text-red-400">
                                 {{ buyerSupplierError }}
                             </p>
@@ -1175,19 +1035,9 @@ onMounted(() => {
                                         <div
                                             class="rounded-full bg-blue-100 p-2 dark:bg-blue-900/30"
                                         >
-                                            <svg
+                                            <ShoppingBagIcon
                                                 class="h-5 w-5 text-blue-600 dark:text-blue-400"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                                                />
-                                            </svg>
+                                            />
                                         </div>
                                         <div>
                                             <span
@@ -1223,19 +1073,9 @@ onMounted(() => {
                                         <div
                                             class="rounded-full bg-green-100 p-2 dark:bg-green-900/30"
                                         >
-                                            <svg
+                                            <CuboidIcon
                                                 class="h-5 w-5 text-green-600 dark:text-green-400"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                                                />
-                                            </svg>
+                                            />
                                         </div>
                                         <div>
                                             <span
@@ -1270,19 +1110,9 @@ onMounted(() => {
                                         <div
                                             class="rounded-full bg-purple-100 p-2 dark:bg-purple-900/30"
                                         >
-                                            <svg
+                                            <ArrowRightLeftIcon
                                                 class="h-5 w-5 text-purple-600 dark:text-purple-400"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
-                                                />
-                                            </svg>
+                                            />
                                         </div>
                                         <div>
                                             <span
@@ -1395,19 +1225,9 @@ onMounted(() => {
                                     <div
                                         class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
                                     >
-                                        <svg
+                                        <Mail
                                             class="h-5 w-5 text-gray-400 dark:text-gray-500"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="2"
-                                                d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                                            />
-                                        </svg>
+                                        />
                                     </div>
                                     <input
                                         id="buyerSupplierEmail"
@@ -1430,19 +1250,9 @@ onMounted(() => {
                                     <div
                                         class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
                                     >
-                                        <svg
+                                        <PhoneIcon
                                             class="h-5 w-5 text-gray-400 dark:text-gray-500"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="2"
-                                                d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                                            />
-                                        </svg>
+                                        />
                                     </div>
                                     <input
                                         id="buyerSupplierPhone"
@@ -1468,25 +1278,9 @@ onMounted(() => {
                                 <div
                                     class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
                                 >
-                                    <svg
+                                    <MapPinIcon
                                         class="h-5 w-5 text-gray-400 dark:text-gray-500"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                                        />
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                                        />
-                                    </svg>
+                                    />
                                 </div>
                                 <input
                                     id="buyerSupplierLocation"
@@ -1509,19 +1303,9 @@ onMounted(() => {
                             class="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/30"
                         >
                             <div class="mb-3 flex items-center gap-2">
-                                <svg
-                                    class="h-5 w-5 text-gray-500 dark:text-gray-400"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
-                                    />
-                                </svg>
+                                <MapIcon
+                                    class="h-5 w-5 text-gray-400 dark:text-gray-500"
+                                />
                                 <span
                                     class="text-sm font-medium text-gray-700 dark:text-gray-300"
                                     >Geographic Coordinates</span
@@ -1626,25 +1410,7 @@ onMounted(() => {
                                         Getting location...
                                     </template>
                                     <template v-else>
-                                        <svg
-                                            class="h-4 w-4"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="2"
-                                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                                            />
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="2"
-                                                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                                            />
-                                        </svg>
+                                        <MapPinIcon class="h-4 w-4" />
                                         Use Current Location
                                     </template>
                                 </button>
@@ -1734,19 +1500,7 @@ onMounted(() => {
                             :disabled="isCreatingBuyerSupplier"
                             class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
                         >
-                            <svg
-                                class="h-4 w-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
+                            <XIcon class="h-4 w-4" />
                             Cancel
                         </button>
 
@@ -1766,19 +1520,7 @@ onMounted(() => {
                                 Creating...
                             </template>
                             <template v-else>
-                                <svg
-                                    class="h-4 w-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M12 4v16m8-8H4"
-                                    />
-                                </svg>
+                                <PlusIcon class="h-4 w-4" />
                                 Create Buyer-Supplier
                             </template>
                         </button>
@@ -1819,19 +1561,7 @@ onMounted(() => {
                             @click="closeBuyerSupplierViewModal"
                             class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
                         >
-                            <svg
-                                class="h-5 w-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
+                            <XIcon class="h-5 w-5" />
                         </button>
                     </div>
                 </div>
@@ -1861,19 +1591,9 @@ onMounted(() => {
                         <div
                             class="mb-4 rounded-full bg-red-100 p-3 dark:bg-red-900/20"
                         >
-                            <svg
+                            <FileWarningIcon
                                 class="h-8 w-8 text-red-600 dark:text-red-400"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                            </svg>
+                            />
                         </div>
                         <p
                             class="mb-4 text-center text-red-700 dark:text-red-400"
@@ -1981,19 +1701,9 @@ onMounted(() => {
                                     class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
                                 >
                                     <div class="flex items-center gap-2">
-                                        <svg
+                                        <Mail
                                             class="h-5 w-5 text-gray-500 dark:text-gray-400"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="2"
-                                                d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                                            />
-                                        </svg>
+                                        />
                                         <p
                                             class="text-gray-700 dark:text-gray-300"
                                         >
@@ -2009,19 +1719,9 @@ onMounted(() => {
                                         <div
                                             class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
                                         >
-                                            <svg
-                                                class="h-5 w-5 text-gray-400 dark:text-gray-500"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                                                />
-                                            </svg>
+                                            <Mail
+                                                class="h-5 w-5 text-gray-400 dark:text-gray-50"
+                                            />
                                         </div>
                                         <input
                                             v-model="
@@ -2046,19 +1746,9 @@ onMounted(() => {
                                     class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
                                 >
                                     <div class="flex items-center gap-2">
-                                        <svg
+                                        <PhoneIcon
                                             class="h-5 w-5 text-gray-500 dark:text-gray-400"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="2"
-                                                d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                                            />
-                                        </svg>
+                                        />
                                         <p
                                             class="text-gray-700 dark:text-gray-300"
                                         >
@@ -2074,19 +1764,9 @@ onMounted(() => {
                                         <div
                                             class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
                                         >
-                                            <svg
-                                                class="h-5 w-5 text-gray-400 dark:text-gray-500"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                                                />
-                                            </svg>
+                                            <PhoneIcon
+                                                class="h-5 w-5 text-gray-500 dark:text-gray-400"
+                                            />
                                         </div>
                                         <input
                                             v-model="
@@ -2112,25 +1792,9 @@ onMounted(() => {
                                 class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
                             >
                                 <div class="flex items-center gap-2">
-                                    <svg
+                                    <MapPinIcon
                                         class="h-5 w-5 text-gray-500 dark:text-gray-400"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                                        />
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                                        />
-                                    </svg>
+                                    />
                                     <p class="text-gray-700 dark:text-gray-300">
                                         {{
                                             selectedBuyerSupplier.address ||
@@ -2144,25 +1808,9 @@ onMounted(() => {
                                     <div
                                         class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
                                     >
-                                        <svg
-                                            class="h-5 w-5 text-gray-400 dark:text-gray-500"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="2"
-                                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                                            />
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="2"
-                                                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                                            />
-                                        </svg>
+                                        <MapPinIcon
+                                            class="h-5 w-5 text-gray-500 dark:text-gray-400"
+                                        />
                                     </div>
                                     <input
                                         v-model="editingBuyerSupplier!.address"
@@ -2191,19 +1839,9 @@ onMounted(() => {
                                         class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
                                     >
                                         <div class="flex items-center gap-2">
-                                            <svg
+                                            <MapIcon
                                                 class="h-5 w-5 text-gray-500 dark:text-gray-400"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
-                                                />
-                                            </svg>
+                                            />
                                             <p
                                                 class="text-gray-700 dark:text-gray-300"
                                             >
@@ -2220,19 +1858,9 @@ onMounted(() => {
                                         class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
                                     >
                                         <div class="flex items-center gap-2">
-                                            <svg
+                                            <MapIcon
                                                 class="h-5 w-5 text-gray-500 dark:text-gray-400"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
-                                                />
-                                            </svg>
+                                            />
                                             <p
                                                 class="text-gray-700 dark:text-gray-300"
                                             >
@@ -2273,19 +1901,9 @@ onMounted(() => {
                                         <div
                                             class="rounded-full bg-blue-100 p-2 dark:bg-blue-900/30"
                                         >
-                                            <svg
+                                            <ShoppingBagIcon
                                                 class="h-5 w-5 text-blue-600 dark:text-blue-400"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                                                />
-                                            </svg>
+                                            />
                                         </div>
                                         <div>
                                             <span
@@ -2320,19 +1938,9 @@ onMounted(() => {
                                         <div
                                             class="rounded-full bg-green-100 p-2 dark:bg-green-900/30"
                                         >
-                                            <svg
+                                            <BoxIcon
                                                 class="h-5 w-5 text-green-600 dark:text-green-400"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                                                />
-                                            </svg>
+                                            />
                                         </div>
                                         <div>
                                             <span
@@ -2367,19 +1975,9 @@ onMounted(() => {
                                         <div
                                             class="rounded-full bg-purple-100 p-2 dark:bg-purple-900/30"
                                         >
-                                            <svg
+                                            <ChevronsLeftRightIcon
                                                 class="h-5 w-5 text-purple-600 dark:text-purple-400"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
-                                                />
-                                            </svg>
+                                            />
                                         </div>
                                         <div>
                                             <span
@@ -2588,19 +2186,9 @@ onMounted(() => {
                         <div
                             class="mb-4 rounded-full bg-gray-100 p-4 dark:bg-gray-700"
                         >
-                            <svg
+                            <FolderTreeIcon
                                 class="h-10 w-10 text-gray-400 dark:text-gray-500"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                                />
-                            </svg>
+                            />
                         </div>
                         <p class="text-gray-600 dark:text-gray-400">
                             No buyer-supplier selected
@@ -2618,19 +2206,9 @@ onMounted(() => {
                         class="mb-4 rounded-lg bg-red-50 p-3 dark:bg-red-900/20"
                     >
                         <div class="flex items-center gap-2">
-                            <svg
+                            <FileWarningIcon
                                 class="h-4 w-4 text-red-600 dark:text-red-400"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                            </svg>
+                            />
                             <p class="text-sm text-red-700 dark:text-red-400">
                                 {{ saveBuyerSupplierError }}
                             </p>
@@ -2684,19 +2262,7 @@ onMounted(() => {
                                 @click="enableBuyerSupplierEditMode"
                                 class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
                             >
-                                <svg
-                                    class="h-4 w-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                                    />
-                                </svg>
+                                <PenSquareIcon class="h-4 w-4" />
                                 Edit
                             </button>
                             <button
@@ -2705,19 +2271,7 @@ onMounted(() => {
                                 :disabled="isSavingBuyerSupplier"
                                 class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
                             >
-                                <svg
-                                    class="h-4 w-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M6 18L18 6M6 6l12 12"
-                                    />
-                                </svg>
+                                <XIcon class="h-4 w-4" />
                                 Cancel
                             </button>
 
@@ -2738,19 +2292,7 @@ onMounted(() => {
                                     Saving...
                                 </template>
                                 <template v-else>
-                                    <svg
-                                        class="h-4 w-4"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M5 13l4 4L19 7"
-                                        />
-                                    </svg>
+                                    <CheckIcon class="h-4 w-4" />
                                     Save Changes
                                 </template>
                             </button>
