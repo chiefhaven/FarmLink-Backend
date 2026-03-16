@@ -39,7 +39,7 @@ export interface SubTopics {
     };
 }
 
-interface EditFormData {
+interface FormData {
     title: string;
     topic_id: string;
     content: string;
@@ -54,15 +54,24 @@ const isDeleting = ref(false);
 const errors = ref<any>(null);
 const searchQuery = ref('');
 const showEditModal = ref(false);
+const showAddModal = ref(false);
 const showDeleteModal = ref(false);
 const selectedSubtopic = ref<SubTopics | null>(null);
 const expandedRows = ref<Set<string>>(new Set());
 const sortField = ref<'title' | 'topic' | 'order'>('order');
 const sortDirection = ref<'asc' | 'desc'>('asc');
-const formErrors = ref<Partial<Record<keyof EditFormData, string>>>({});
+const formErrors = ref<Partial<Record<keyof FormData, string>>>({});
 
-// Form data for editing
-const editForm = ref<EditFormData>({
+// Form data for editing and adding
+const editForm = ref<FormData>({
+    title: '',
+    topic_id: '',
+    content: '',
+    video_url: '',
+    order: 0,
+});
+
+const addForm = ref<FormData>({
     title: '',
     topic_id: '',
     content: '',
@@ -142,7 +151,24 @@ const uniqueTopics = computed(() => {
     return Array.from(topics.entries()).map(([id, title]) => ({ id, title }));
 });
 
+const nextOrderNumber = computed(() => {
+    if (subtopics.value.length === 0) return 1;
+    return Math.max(...subtopics.value.map((s) => s.order)) + 1;
+});
+
 // Actions
+const openAddModal = () => {
+    addForm.value = {
+        title: '',
+        topic_id: '',
+        content: '',
+        video_url: '',
+        order: nextOrderNumber.value,
+    };
+    formErrors.value = {};
+    showAddModal.value = true;
+};
+
 const openEditModal = (subtopic: SubTopics) => {
     selectedSubtopic.value = subtopic;
     editForm.value = {
@@ -163,24 +189,26 @@ const openDeleteModal = (subtopic: SubTopics) => {
 
 const closeModals = () => {
     showEditModal.value = false;
+    showAddModal.value = false;
     showDeleteModal.value = false;
     selectedSubtopic.value = null;
     formErrors.value = {};
+    isSubmitting.value = false;
 };
 
-const validateForm = (): boolean => {
-    const errors: Partial<Record<keyof EditFormData, string>> = {};
+const validateForm = (form: FormData): boolean => {
+    const errors: Partial<Record<keyof FormData, string>> = {};
 
-    if (!editForm.value.title.trim()) {
+    if (!form.title.trim()) {
         errors.title = 'Title is required';
     }
-    if (!editForm.value.topic_id) {
+    if (!form.topic_id) {
         errors.topic_id = 'Please select a topic';
     }
-    if (!editForm.value.content.trim()) {
+    if (!form.content.trim()) {
         errors.content = 'Content is required';
     }
-    if (editForm.value.order < 0) {
+    if (form.order < 0) {
         errors.order = 'Order must be a positive number';
     }
 
@@ -188,8 +216,31 @@ const validateForm = (): boolean => {
     return Object.keys(errors).length === 0;
 };
 
+const handleAdd = async () => {
+    if (!validateForm(addForm.value)) return;
+
+    try {
+        isSubmitting.value = true;
+        const { data } = await axios.post('/subtopics', addForm.value);
+
+        if (data) {
+            fetchSubtopics();
+        }
+
+        closeModals();
+    } catch (error: any) {
+        console.error('Add failed:', error);
+        if (error.response?.data?.errors) {
+            formErrors.value = error.response.data.errors;
+        } else {
+            alert('Failed to add subtopic. Please try again.');
+        }
+        isSubmitting.value = false;
+    }
+};
+
 const handleUpdate = async () => {
-    if (!selectedSubtopic.value || !validateForm()) return;
+    if (!selectedSubtopic.value || !validateForm(editForm.value)) return;
 
     try {
         isSubmitting.value = true;
@@ -197,14 +248,9 @@ const handleUpdate = async () => {
             `/subtopics/${selectedSubtopic.value.id}`,
             editForm.value,
         );
+
         if (data) {
-            // Update the local state
-            const index = subtopics.value.findIndex(
-                (s) => s.id === selectedSubtopic.value!.id,
-            );
-            if (index !== -1) {
-                subtopics.value[index] = data;
-            }
+            fetchSubtopics();
         }
 
         closeModals();
@@ -215,9 +261,6 @@ const handleUpdate = async () => {
         } else {
             alert('Failed to update subtopic. Please try again.');
         }
-
-        isSubmitting.value = false;
-    } finally {
         isSubmitting.value = false;
     }
 };
@@ -227,9 +270,8 @@ const handleDelete = async () => {
 
     try {
         isDeleting.value = true;
-        await axios.delete(`/api/subtopics/${selectedSubtopic.value.id}`);
+        await axios.delete(`/subtopics/${selectedSubtopic.value.id}`);
 
-        // Remove from local state
         subtopics.value = subtopics.value.filter(
             (s) => s.id !== selectedSubtopic.value!.id,
         );
@@ -301,6 +343,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                         {{ subtopics.length }} subtopics
                     </span>
                     <button
+                        @click="openAddModal"
                         class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition-all hover:from-blue-500 hover:to-blue-600 sm:px-5 sm:py-2.5"
                     >
                         <PlusIcon class="h-4 w-4" />
@@ -619,6 +662,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                 </p>
                 <button
                     v-if="!searchQuery"
+                    @click="openAddModal"
                     class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition-all hover:from-blue-500 hover:to-blue-600"
                 >
                     <PlusIcon class="h-4 w-4" />
@@ -626,6 +670,217 @@ const breadcrumbs: BreadcrumbItem[] = [
                 </button>
             </div>
         </div>
+
+        <!-- Add Modal -->
+        <Teleport to="body">
+            <div
+                v-if="showAddModal"
+                class="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+                @keydown.esc="closeModals"
+            >
+                <!-- Backdrop -->
+                <div
+                    class="absolute inset-0 bg-black/50 backdrop-blur-sm"
+                    @click="closeModals"
+                ></div>
+
+                <!-- Modal Content -->
+                <div
+                    class="relative w-full max-w-2xl rounded-t-3xl border border-gray-200/50 bg-white/90 p-5 shadow-2xl backdrop-blur-xl sm:rounded-3xl sm:p-6 dark:border-slate-800/50 dark:bg-slate-900/90"
+                >
+                    <!-- Header -->
+                    <div class="mb-6 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="rounded-xl border border-green-500/20 bg-green-500/10 p-2"
+                            >
+                                <PlusIcon class="h-5 w-5 text-green-400" />
+                            </div>
+                            <div>
+                                <h2
+                                    class="text-xl font-bold text-gray-900 dark:text-white"
+                                >
+                                    Add New Subtopic
+                                </h2>
+                                <p
+                                    class="text-sm text-gray-500 dark:text-slate-500"
+                                >
+                                    Create a new subtopic
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            @click="closeModals"
+                            class="rounded-xl border border-gray-200 bg-white/50 p-2 text-gray-600 transition-all hover:border-gray-300 hover:text-gray-900 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:text-slate-300"
+                        >
+                            <XIcon class="h-5 w-5" />
+                        </button>
+                    </div>
+
+                    <!-- Form -->
+                    <form @submit.prevent="handleAdd" class="space-y-4">
+                        <!-- Title -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-600 dark:text-slate-400"
+                            >
+                                Title <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                v-model="addForm.title"
+                                type="text"
+                                :class="[
+                                    'w-full rounded-xl border px-4 py-3 text-gray-900 transition-all outline-none focus:border-blue-500/30 focus:ring-2 focus:ring-blue-500/40 dark:text-slate-200',
+                                    formErrors.title
+                                        ? 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/20'
+                                        : 'border-gray-200 bg-white/70 dark:border-slate-800 dark:bg-slate-950/70',
+                                ]"
+                                placeholder="Enter subtopic title"
+                            />
+                            <p
+                                v-if="formErrors.title"
+                                class="mt-1 text-xs text-rose-500"
+                            >
+                                {{ formErrors.title }}
+                            </p>
+                        </div>
+
+                        <!-- Topic Selection -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-600 dark:text-slate-400"
+                            >
+                                Topic <span class="text-rose-500">*</span>
+                            </label>
+                            <select
+                                v-model="addForm.topic_id"
+                                :class="[
+                                    'w-full rounded-xl border px-4 py-3 text-gray-900 transition-all outline-none focus:border-blue-500/30 focus:ring-2 focus:ring-blue-500/40 dark:text-slate-200',
+                                    formErrors.topic_id
+                                        ? 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/20'
+                                        : 'border-gray-200 bg-white/70 dark:border-slate-800 dark:bg-slate-950/70',
+                                ]"
+                            >
+                                <option value="" disabled>
+                                    Select a topic
+                                </option>
+                                <option
+                                    v-for="topic in uniqueTopics"
+                                    :key="topic.id"
+                                    :value="topic.id"
+                                >
+                                    {{ topic.title }}
+                                </option>
+                            </select>
+                            <p
+                                v-if="formErrors.topic_id"
+                                class="mt-1 text-xs text-rose-500"
+                            >
+                                {{ formErrors.topic_id }}
+                            </p>
+                        </div>
+
+                        <!-- Content -->
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-600 dark:text-slate-400"
+                            >
+                                Content <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea
+                                v-model="addForm.content"
+                                rows="4"
+                                :class="[
+                                    'w-full rounded-xl border px-4 py-3 text-gray-900 transition-all outline-none focus:border-blue-500/30 focus:ring-2 focus:ring-blue-500/40 dark:text-slate-200',
+                                    formErrors.content
+                                        ? 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/20'
+                                        : 'border-gray-200 bg-white/70 dark:border-slate-800 dark:bg-slate-950/70',
+                                ]"
+                                placeholder="Enter subtopic content"
+                            ></textarea>
+                            <p
+                                v-if="formErrors.content"
+                                class="mt-1 text-xs text-rose-500"
+                            >
+                                {{ formErrors.content }}
+                            </p>
+                        </div>
+
+                        <!-- Video URL and Order -->
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-600 dark:text-slate-400"
+                                >
+                                    Video URL
+                                </label>
+                                <input
+                                    v-model="addForm.video_url"
+                                    type="url"
+                                    class="w-full rounded-xl border border-gray-200 bg-white/70 px-4 py-3 text-gray-900 transition-all outline-none focus:border-blue-500/30 focus:ring-2 focus:ring-blue-500/40 dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-200"
+                                    placeholder="https://example.com/video"
+                                />
+                            </div>
+
+                            <div>
+                                <label
+                                    class="mb-2 block text-sm font-medium text-gray-600 dark:text-slate-400"
+                                >
+                                    Order <span class="text-rose-500">*</span>
+                                </label>
+                                <input
+                                    v-model="addForm.order"
+                                    type="number"
+                                    min="0"
+                                    :class="[
+                                        'w-full rounded-xl border px-4 py-3 text-gray-900 transition-all outline-none focus:border-blue-500/30 focus:ring-2 focus:ring-blue-500/40 dark:text-slate-200',
+                                        formErrors.order
+                                            ? 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/20'
+                                            : 'border-gray-200 bg-white/70 dark:border-slate-800 dark:bg-slate-950/70',
+                                    ]"
+                                />
+                                <p
+                                    v-if="formErrors.order"
+                                    class="mt-1 text-xs text-rose-500"
+                                >
+                                    {{ formErrors.order }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div
+                            class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+                        >
+                            <button
+                                type="button"
+                                @click="closeModals"
+                                class="w-full rounded-xl border border-gray-200 bg-white/50 px-6 py-3 text-sm font-medium text-gray-600 transition-all hover:border-gray-300 hover:text-gray-900 sm:w-auto dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:text-slate-300"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="isSubmitting"
+                                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-600 to-green-700 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-green-500/30 transition-all hover:from-green-500 hover:to-green-600 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                            >
+                                <SaveIcon
+                                    v-if="!isSubmitting"
+                                    class="h-4 w-4"
+                                />
+                                <LoaderIcon
+                                    v-else
+                                    class="h-4 w-4 animate-spin"
+                                />
+                                {{
+                                    isSubmitting ? 'Adding...' : 'Add Subtopic'
+                                }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </Teleport>
 
         <!-- Edit Modal -->
         <Teleport to="body">
