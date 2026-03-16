@@ -23,7 +23,7 @@ class Topic extends Model
 
     public function subTopics()
     {
-        return $this->hasMany(SubTopic::class);
+        return $this->hasMany(SubTopic::class,'topic_id');
     }
 
     public function produce()
