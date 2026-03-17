@@ -320,7 +320,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Subtopic Management" />
 
-        <div class="mx-auto max-w-7xl space-y-6 px-4 pb-20 sm:px-6">
+        <div class="space-y-6 px-4 pb-20 sm:px-6">
             <!-- Header -->
             <div
                 class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
@@ -446,27 +446,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                                 <th class="px-4 py-4 lg:px-6">
                                     Content Preview
                                 </th>
-                                <th class="px-4 py-4 lg:px-6">
-                                    <button
-                                        @click="toggleSort('order')"
-                                        class="flex items-center gap-1 hover:text-gray-700 dark:hover:text-slate-300"
-                                    >
-                                        Order
-                                        <span
-                                            v-if="sortField === 'order'"
-                                            class="inline-flex"
-                                        >
-                                            <ChevronUpIcon
-                                                v-if="sortDirection === 'asc'"
-                                                class="h-3 w-3"
-                                            />
-                                            <ChevronDownIcon
-                                                v-else
-                                                class="h-3 w-3"
-                                            />
-                                        </span>
-                                    </button>
-                                </th>
+
                                 <th class="w-24 px-4 py-4 lg:px-6">Actions</th>
                             </tr>
                         </thead>
@@ -532,13 +512,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                                         {{ subtopic.content }}
                                     </p>
                                 </td>
-                                <td class="px-4 py-4 whitespace-nowrap lg:px-6">
-                                    <span
-                                        class="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-xs font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
-                                    >
-                                        Order {{ subtopic.order }}
-                                    </span>
-                                </td>
+
                                 <td class="px-4 py-4 whitespace-nowrap lg:px-6">
                                     <div class="flex items-center gap-2">
                                         <button
