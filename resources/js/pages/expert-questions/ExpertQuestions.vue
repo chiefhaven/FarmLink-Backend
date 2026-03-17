@@ -9,16 +9,17 @@ import {
     AlertCircle,
     Calendar,
     CheckCircle,
-    ChevronDown,
-    ChevronUp,
     Clock,
+    Eye,
     Filter,
     Globe,
     Lock,
+    MessageSquare,
     Search,
     Send,
     Tag,
     User,
+    X,
 } from 'lucide-vue-next';
 import { computed, onMounted, ref } from 'vue';
 
@@ -55,8 +56,10 @@ const filters = ref<QuestionFilters>({
     open: null,
     public: null,
 });
-const expandedIds = ref<Set<number>>(new Set());
 const submittingAnswerId = ref<number | null>(null);
+const selectedQuestion = ref<ExpertQuestion | null>(null);
+const showAnswerModal = ref(false);
+const showViewModal = ref(false);
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Interactions', href: dashboard().url },
@@ -96,7 +99,8 @@ const filteredQuestions = computed(() => {
             const matches =
                 q.title.toLowerCase().includes(searchLower) ||
                 q.question.toLowerCase().includes(searchLower) ||
-                (q.answer?.toLowerCase().includes(searchLower) ?? false);
+                (q.answer?.toLowerCase().includes(searchLower) ?? false) ||
+                q.id.toString().includes(searchLower);
             if (!matches) return false;
         }
 
@@ -133,74 +137,55 @@ const filteredQuestions = computed(() => {
     });
 });
 
-const groupedQuestions = computed(() => {
-    const groups: Record<string, ExpertQuestion[]> = {};
-
-    filteredQuestions.value.forEach((question) => {
-        const category = question.category || 'General';
-        if (!groups[category]) {
-            groups[category] = [];
-        }
-        groups[category].push(question);
-    });
-
-    return Object.entries(groups)
-        .map(([category, questions]) => ({ category, questions }))
-        .sort((a, b) => {
-            if (a.category === 'General') return 1;
-            if (b.category === 'General') return -1;
-            return a.category.localeCompare(b.category);
-        });
-});
-
 // --- Actions ---
-const toggleExpand = (id: number) => {
-    const newSet = new Set(expandedIds.value);
-    if (newSet.has(id)) {
-        newSet.delete(id);
-        answerForm.reset('answer');
-    } else {
-        newSet.add(id);
-    }
-    expandedIds.value = newSet;
+const openAnswerModal = (question: ExpertQuestion) => {
+    selectedQuestion.value = question;
+    answerForm.reset('answer');
+    showAnswerModal.value = true;
 };
 
-const submitAnswer = async (questionId: number) => {
-    if (!answerForm.answer.trim() || !answerForm.answered_by.trim()) return;
+const openViewModal = (question: ExpertQuestion) => {
+    selectedQuestion.value = question;
+    showViewModal.value = true;
+};
 
-    submittingAnswerId.value = questionId;
+const submitAnswer = async () => {
+    if (
+        !answerForm.answer.trim() ||
+        !answerForm.answered_by.trim() ||
+        !selectedQuestion.value
+    )
+        return;
+
+    submittingAnswerId.value = selectedQuestion.value.id;
 
     try {
-        const response = await axios.put(`/expert-questions/${questionId}`, {
-            answer: answerForm.answer.trim(),
-            answered_by: answerForm.answered_by.trim(),
-            answered_at: new Date().toISOString(),
-            open: false, // Close the question after answering
-        });
+        const response = await axios.put(
+            `/expert-questions/${selectedQuestion.value.id}`,
+            {
+                answer: answerForm.answer.trim(),
+                answered_by: answerForm.answered_by.trim(),
+                answered_at: new Date().toISOString(),
+                open: false, // Close the question after answering
+            },
+        );
 
         // Update the question in local state
         const updatedQuestion = response.data as ExpertQuestion;
-        const index = questions.value.findIndex((q) => q.id === questionId);
+        const index = questions.value.findIndex(
+            (q) => q.id === selectedQuestion.value!.id,
+        );
         if (index !== -1) {
             questions.value[index] = updatedQuestion;
         }
 
-        // Reset form and UI state
+        // Close modal and reset form
+        showAnswerModal.value = false;
+        selectedQuestion.value = null;
         answerForm.reset('answer', 'answered_by');
-        expandedIds.value.delete(questionId);
-
-        // Optional: Show success message
-        // You could add a toast notification here
-        console.log('Answer submitted successfully:', updatedQuestion);
     } catch (error) {
         console.error('Failed to submit answer:', error);
-
-        // Optional: Show error message to user
-        // You could add an error state or toast notification here
         alert('Failed to submit answer. Please try again.');
-
-        // Re-expand the question so user doesn't lose their work
-        expandedIds.value.add(questionId);
     } finally {
         submittingAnswerId.value = null;
     }
@@ -227,6 +212,20 @@ const getStatusBadgeClass = (question: ExpertQuestion) => {
     return 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400';
 };
 
+const getStatusText = (question: ExpertQuestion) => {
+    return question.answer ? 'Answered' : 'Pending';
+};
+
+const getVisibilityIcon = (question: ExpertQuestion) => {
+    return question.public ? Globe : Lock;
+};
+
+const getVisibilityColor = (question: ExpertQuestion) => {
+    return question.public
+        ? 'text-blue-400'
+        : 'text-gray-400 dark:text-slate-600';
+};
+
 onMounted(fetchExpertQuestions);
 </script>
 
@@ -234,27 +233,27 @@ onMounted(fetchExpertQuestions);
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Expert Q&A Management" />
 
-        <div class="mx-auto max-w-7xl space-y-8 px-4 pb-20 md:px-6">
+        <div class="flex flex-col p-2">
             <!-- Header -->
             <div class="space-y-4">
                 <div class="flex items-center justify-between">
                     <div class="space-y-2">
                         <h1
-                            class="text-3xl font-bold tracking-tight text-white"
+                            class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white"
                         >
                             Expert Q&A Management
                         </h1>
-                        <p class="text-slate-400">
+                        <p class="text-gray-600 dark:text-slate-400">
                             Review and respond to expert questions
                         </p>
                     </div>
                     <div class="flex items-center gap-3">
-                        <span class="text-sm text-slate-500">
+                        <span class="text-sm text-gray-500 dark:text-slate-500">
                             {{ questions.length }} total
                         </span>
                         <button
                             @click="resetFilters"
-                            class="rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-2 text-sm text-slate-400 transition-colors hover:text-slate-300"
+                            class="rounded-xl border border-gray-200 bg-white/50 px-4 py-2 text-sm text-gray-600 transition-colors hover:text-gray-900 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:text-slate-300"
                         >
                             Reset Filters
                         </button>
@@ -274,7 +273,7 @@ onMounted(fetchExpertQuestions);
                                 'rounded-full border px-5 py-2.5 text-xs font-bold tracking-wider whitespace-nowrap transition-all duration-300',
                                 filters.category === cat
                                     ? 'border-blue-400 bg-blue-600 text-white shadow-lg shadow-blue-500/30'
-                                    : 'border-slate-800 bg-slate-900 text-slate-500 hover:border-slate-600 hover:text-slate-300',
+                                    : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500 dark:hover:border-slate-600 dark:hover:text-slate-300',
                             ]"
                         >
                             {{ cat }}
@@ -285,20 +284,20 @@ onMounted(fetchExpertQuestions);
 
             <!-- Filters Bar -->
             <div
-                class="space-y-6 rounded-3xl border border-slate-800/50 bg-slate-900/40 p-6 backdrop-blur-xl"
+                class="space-y-6 rounded-3xl border border-gray-200/50 bg-white/40 p-6 backdrop-blur-xl dark:border-slate-800/50 dark:bg-slate-900/40"
             >
                 <!-- Main Search -->
                 <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
                     <div class="lg:col-span-2">
                         <div class="relative">
                             <Search
-                                class="absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-500"
+                                class="absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-gray-400 dark:text-slate-500"
                             />
                             <input
                                 v-model="filters.search"
                                 type="text"
-                                placeholder="Search titles, questions, and answers..."
-                                class="w-full rounded-2xl border border-slate-800 bg-slate-950/70 py-3.5 pr-4 pl-12 text-sm text-slate-200 transition-all outline-none focus:border-blue-500/30 focus:ring-2 focus:ring-blue-500/40"
+                                placeholder="Search by ID, title, question, or answer..."
+                                class="w-full rounded-2xl border border-gray-200 bg-white/70 py-3.5 pr-4 pl-12 text-sm text-gray-900 transition-all outline-none focus:border-blue-500/30 focus:ring-2 focus:ring-blue-500/40 dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-200"
                             />
                         </div>
                     </div>
@@ -306,7 +305,7 @@ onMounted(fetchExpertQuestions);
                     <div class="grid grid-cols-2 gap-3">
                         <select
                             v-model="filters.answerStatus"
-                            class="rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3.5 text-sm text-slate-200 outline-none focus:ring-2 focus:ring-blue-500/40"
+                            class="rounded-2xl border border-gray-200 bg-white/70 px-4 py-3.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-blue-500/40 dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-200"
                         >
                             <option value="all">All Status</option>
                             <option value="answered">Answered</option>
@@ -315,13 +314,14 @@ onMounted(fetchExpertQuestions);
 
                         <div class="relative">
                             <Filter
-                                class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500"
+                                class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-slate-500"
                             />
                             <select
-                                class="w-full rounded-2xl border border-slate-800 bg-slate-950/70 py-3.5 pr-4 pl-10 text-sm text-slate-200 outline-none focus:ring-2 focus:ring-blue-500/40"
+                                class="w-full rounded-2xl border border-gray-200 bg-white/70 py-3.5 pr-4 pl-10 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-blue-500/40 dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-200"
                             >
-                                <option>Sort by Date</option>
-                                <option>Sort by Status</option>
+                                <option>Newest First</option>
+                                <option>Oldest First</option>
+                                <option>Status</option>
                             </select>
                         </div>
                     </div>
@@ -329,7 +329,9 @@ onMounted(fetchExpertQuestions);
 
                 <!-- Toggle Filters -->
                 <div class="flex flex-wrap items-center gap-3">
-                    <div class="text-sm font-medium text-slate-500">
+                    <div
+                        class="text-sm font-medium text-gray-500 dark:text-slate-500"
+                    >
                         Filter by:
                     </div>
                     <button
@@ -340,7 +342,7 @@ onMounted(fetchExpertQuestions);
                                 ? 'border-blue-400 bg-blue-500/10 text-blue-400'
                                 : filters.open === false
                                   ? 'border-amber-400 bg-amber-500/10 text-amber-400'
-                                  : 'border-slate-800 bg-slate-900/50 text-slate-500 hover:text-slate-300',
+                                  : 'border-gray-200 bg-white/50 text-gray-600 hover:text-gray-900 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-500 dark:hover:text-slate-300',
                         ]"
                     >
                         <CheckCircle class="h-4 w-4" />
@@ -361,7 +363,7 @@ onMounted(fetchExpertQuestions);
                                 ? 'border-emerald-400 bg-emerald-500/10 text-emerald-400'
                                 : filters.public === false
                                   ? 'border-rose-400 bg-rose-500/10 text-rose-400'
-                                  : 'border-slate-800 bg-slate-900/50 text-slate-500 hover:text-slate-300',
+                                  : 'border-gray-200 bg-white/50 text-gray-600 hover:text-gray-900 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-500 dark:hover:text-slate-300',
                         ]"
                     >
                         <component
@@ -379,342 +381,472 @@ onMounted(fetchExpertQuestions);
                 </div>
             </div>
 
-            <!-- Questions by Category -->
-            <div v-if="groupedQuestions.length" class="space-y-8">
-                <section
-                    v-for="group in groupedQuestions"
-                    :key="group.category"
-                    class="overflow-hidden rounded-3xl border border-slate-800/50 bg-slate-900/30 backdrop-blur-xl"
-                >
-                    <!-- Category Header -->
-                    <div
-                        class="border-b border-slate-800/50 bg-slate-900/50 p-6"
-                    >
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-3">
-                                <div
-                                    class="rounded-xl border border-slate-800 bg-slate-950/50 p-2"
-                                >
-                                    <Tag class="h-5 w-5 text-blue-400" />
-                                </div>
-                                <div>
-                                    <h2 class="text-xl font-bold text-white">
-                                        {{ group.category }}
-                                    </h2>
-                                    <p class="text-sm text-slate-500">
-                                        {{ group.questions.length }} question{{
-                                            group.questions.length !== 1
-                                                ? 's'
-                                                : ''
-                                        }}
-                                    </p>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <span
-                                    v-if="
-                                        group.questions.some((q) => !q.answer)
-                                    "
-                                    class="flex items-center gap-1 text-sm text-amber-400"
-                                >
-                                    <Clock class="h-4 w-4" />
-                                    {{
-                                        group.questions.filter((q) => !q.answer)
-                                            .length
-                                    }}
-                                    pending
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Questions List -->
-                    <div class="divide-y divide-slate-800/30">
-                        <div
-                            v-for="q in group.questions"
-                            :key="q.id"
-                            class="group transition-all hover:bg-slate-900/20"
+            <!-- Data Table -->
+            <div
+                v-if="filteredQuestions.length"
+                class="overflow-hidden rounded-3xl border border-gray-200/50 bg-white/30 backdrop-blur-xl dark:border-slate-800/50 dark:bg-slate-900/30"
+            >
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <!-- Table Header -->
+                        <thead
+                            class="border-b border-gray-200/50 bg-white/50 text-xs font-medium tracking-wider text-gray-500 uppercase dark:border-slate-800/50 dark:bg-slate-900/50 dark:text-slate-400"
                         >
-                            <!-- Question Header -->
-                            <div
-                                @click="toggleExpand(q.id)"
-                                class="cursor-pointer p-6"
+                            <tr>
+                                <th class="px-6 py-4">ID</th>
+                                <th class="px-6 py-4">Status</th>
+                                <th class="px-6 py-4">Category</th>
+                                <th class="px-6 py-4">Title</th>
+                                <th class="px-6 py-4">Visibility</th>
+                                <th class="px-6 py-4">Created</th>
+                                <th class="px-6 py-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <!-- Table Body -->
+                        <tbody
+                            class="divide-y divide-gray-200/30 dark:divide-slate-800/30"
+                        >
+                            <tr
+                                v-for="q in filteredQuestions"
+                                :key="q.id"
+                                class="group transition-all hover:bg-gray-100/20 dark:hover:bg-slate-900/20"
                             >
-                                <div
-                                    class="flex items-start justify-between gap-4"
-                                >
-                                    <div class="flex-1 space-y-3">
-                                        <div class="flex items-center gap-3">
-                                            <span
-                                                :class="getStatusBadgeClass(q)"
-                                                class="rounded-lg border px-3 py-1 text-xs font-bold uppercase"
-                                            >
-                                                {{
-                                                    q.answer
-                                                        ? 'Answered'
-                                                        : 'Pending'
-                                                }}
-                                            </span>
-                                            <span
-                                                class="rounded-lg border border-slate-800 bg-slate-900/50 px-2.5 py-1 text-xs text-slate-400"
-                                            >
-                                                #{{ q.id }}
-                                            </span>
-                                            <component
-                                                :is="q.public ? Globe : Lock"
-                                                class="h-3.5 w-3.5"
-                                                :class="
-                                                    q.public
-                                                        ? 'text-blue-400'
-                                                        : 'text-slate-600'
-                                                "
-                                            />
-                                        </div>
-
-                                        <h3
-                                            class="text-lg leading-tight font-semibold text-white transition-colors group-hover:text-blue-400"
-                                        >
-                                            {{ q.title }}
-                                        </h3>
-
-                                        <div
-                                            class="flex items-center gap-4 text-sm text-slate-500"
-                                        >
-                                            <span
-                                                class="flex items-center gap-1"
-                                            >
-                                                <Calendar class="h-4 w-4" />
-                                                {{
-                                                    formatDate(
-                                                        q.created_at,
-                                                        true,
-                                                    )
-                                                }}
-                                            </span>
-                                            <span
-                                                v-if="q.answered_at"
-                                                class="flex items-center gap-1"
-                                            >
-                                                <CheckCircle
-                                                    class="h-4 w-4 text-emerald-500"
-                                                />
-                                                {{ formatDate(q.answered_at) }}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <component
-                                        :is="
-                                            expandedIds.has(q.id)
-                                                ? ChevronUp
-                                                : ChevronDown
-                                        "
-                                        class="mt-2 h-5 w-5 flex-shrink-0 text-slate-600 transition-colors group-hover:text-white"
-                                    />
-                                </div>
-                            </div>
-
-                            <!-- Expanded Content -->
-                            <div
-                                v-if="expandedIds.has(q.id)"
-                                class="animate-in space-y-6 px-6 pb-6 duration-300 fade-in slide-in-from-top-4"
-                            >
-                                <!-- Question Detail -->
-                                <div
-                                    class="rounded-2xl border border-slate-800 bg-slate-950/50 p-6"
-                                >
-                                    <div
-                                        class="mb-3 flex items-center gap-2 text-xs font-bold tracking-wide text-slate-600 uppercase"
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span
+                                        class="text-sm font-medium text-gray-900 dark:text-white"
                                     >
-                                        <AlertCircle class="h-3.5 w-3.5" />
-                                        Question Detail
+                                        #{{ q.id }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span
+                                        :class="getStatusBadgeClass(q)"
+                                        class="rounded-lg border px-3 py-1 text-xs font-bold uppercase"
+                                    >
+                                        {{ getStatusText(q) }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center gap-2">
+                                        <Tag class="h-4 w-4 text-blue-400" />
+                                        <span
+                                            class="text-sm text-gray-700 dark:text-slate-300"
+                                        >
+                                            {{ q.category || 'General' }}
+                                        </span>
                                     </div>
-                                    <p class="leading-relaxed text-slate-300">
-                                        {{ q.question }}
+                                </td>
+                                <td class="max-w-md px-6 py-4">
+                                    <p
+                                        class="truncate text-sm text-gray-900 dark:text-white"
+                                    >
+                                        {{ q.title }}
                                     </p>
-                                </div>
-
-                                <!-- Answer Section -->
-                                <div v-if="!q.answer" class="space-y-6">
-                                    <div class="flex items-center gap-3">
-                                        <div
-                                            class="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2"
-                                        >
-                                            <Clock
-                                                class="h-5 w-5 text-amber-400"
-                                            />
-                                        </div>
-                                        <div>
-                                            <h4
-                                                class="font-bold text-amber-400"
-                                            >
-                                                Pending Expert Response
-                                            </h4>
-                                            <p class="text-sm text-slate-500">
-                                                Provide a detailed answer below
-                                            </p>
-                                        </div>
-                                    </div>
-
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <component
+                                        :is="getVisibilityIcon(q)"
+                                        class="h-4 w-4"
+                                        :class="getVisibilityColor(q)"
+                                    />
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
                                     <div
-                                        class="grid grid-cols-1 gap-6 lg:grid-cols-3"
+                                        class="flex items-center gap-2 text-sm text-gray-500 dark:text-slate-500"
                                     >
-                                        <div class="space-y-4 lg:col-span-2">
-                                            <div>
-                                                <label
-                                                    class="mb-2 block text-sm font-medium text-slate-400"
-                                                >
-                                                    Expert Response
-                                                </label>
-                                                <textarea
-                                                    v-model="answerForm.answer"
-                                                    placeholder="Provide a comprehensive, professional answer..."
-                                                    rows="5"
-                                                    class="w-full rounded-2xl border border-slate-800 bg-slate-950 p-4 text-slate-200 placeholder-slate-600 transition-all outline-none focus:border-blue-500/30 focus:ring-2 focus:ring-blue-500/40"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div class="space-y-4">
-                                            <div>
-                                                <label
-                                                    class="mb-2 block text-sm font-medium text-slate-400"
-                                                >
-                                                    Expert Name
-                                                </label>
-                                                <input
-                                                    v-model="
-                                                        answerForm.answered_by
-                                                    "
-                                                    type="text"
-                                                    placeholder="Enter your name"
-                                                    class="w-full rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3 text-slate-200 placeholder-slate-600 transition-all outline-none focus:ring-2 focus:ring-blue-500/40"
-                                                />
-                                            </div>
-                                            <button
-                                                @click="submitAnswer(q.id)"
-                                                :disabled="
-                                                    !answerForm.answer.trim() ||
-                                                    !answerForm.answered_by.trim() ||
-                                                    submittingAnswerId === q.id
-                                                "
-                                                class="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-3.5 font-bold text-white shadow-lg shadow-blue-900/30 transition-all hover:from-blue-500 hover:to-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
-                                            >
-                                                <Send
-                                                    v-if="
-                                                        submittingAnswerId !==
-                                                        q.id
-                                                    "
-                                                    class="h-4 w-4"
-                                                />
-                                                <span
-                                                    v-else
-                                                    class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
-                                                />
-                                                {{
-                                                    submittingAnswerId === q.id
-                                                        ? 'Saving...'
-                                                        : 'Submit Answer'
-                                                }}
-                                            </button>
-                                        </div>
+                                        <Calendar class="h-4 w-4" />
+                                        {{ formatDate(q.created_at, true) }}
                                     </div>
-                                </div>
-
-                                <!-- Existing Answer -->
-                                <div v-else class="space-y-4">
-                                    <div class="flex items-center gap-3">
-                                        <div
-                                            class="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2"
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center gap-2">
+                                        <button
+                                            @click="openViewModal(q)"
+                                            class="rounded-xl border border-gray-200 bg-white/50 p-2 text-gray-600 transition-all hover:border-gray-300 hover:text-gray-900 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:text-slate-300"
+                                            title="View Details"
                                         >
-                                            <CheckCircle
-                                                class="h-5 w-5 text-emerald-400"
-                                            />
-                                        </div>
-                                        <div>
-                                            <h4
-                                                class="font-bold text-emerald-400"
-                                            >
-                                                Expert Response
-                                            </h4>
-                                            <p class="text-sm text-slate-500">
-                                                Answered by {{ q.answered_by }}
-                                            </p>
-                                        </div>
+                                            <Eye class="h-4 w-4" />
+                                        </button>
+                                        <button
+                                            v-if="!q.answer"
+                                            @click="openAnswerModal(q)"
+                                            class="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2 text-amber-400 transition-all hover:bg-amber-500/20"
+                                            title="Answer Question"
+                                        >
+                                            <MessageSquare class="h-4 w-4" />
+                                        </button>
                                     </div>
-
-                                    <div
-                                        class="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-6"
-                                    >
-                                        <div
-                                            class="mb-4 flex items-center justify-between"
-                                        >
-                                            <div
-                                                class="flex items-center gap-3"
-                                            >
-                                                <div
-                                                    class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20"
-                                                >
-                                                    <User
-                                                        class="h-4 w-4 text-emerald-400"
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <p
-                                                        class="font-bold text-emerald-400"
-                                                    >
-                                                        {{ q.answered_by }}
-                                                    </p>
-                                                    <p
-                                                        class="text-xs text-slate-500"
-                                                    >
-                                                        {{
-                                                            formatDate(
-                                                                q.answered_at,
-                                                                true,
-                                                            )
-                                                        }}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <p
-                                            class="leading-relaxed text-slate-200"
-                                        >
-                                            {{ q.answer }}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- Empty State -->
             <div
                 v-else
-                class="flex flex-col items-center justify-center rounded-3xl border border-slate-800/50 bg-slate-900/20 py-24 text-center"
+                class="flex flex-col items-center justify-center rounded-3xl border border-gray-200/50 bg-white/20 py-24 text-center dark:border-slate-800/50 dark:bg-slate-900/20"
             >
                 <div
-                    class="mb-6 rounded-2xl border border-slate-800 bg-slate-900/50 p-6"
+                    class="mb-6 rounded-2xl border border-gray-200 bg-white/50 p-6 dark:border-slate-800 dark:bg-slate-900/50"
                 >
-                    <Search class="h-12 w-12 text-slate-700" />
+                    <Search
+                        class="h-12 w-12 text-gray-400 dark:text-slate-700"
+                    />
                 </div>
-                <h3 class="mb-2 text-xl font-bold text-slate-300">
+                <h3
+                    class="mb-2 text-xl font-bold text-gray-800 dark:text-slate-300"
+                >
                     No Questions Found
                 </h3>
-                <p class="mb-6 max-w-md text-slate-500">
+                <p class="mb-6 max-w-md text-gray-500 dark:text-slate-500">
                     Try adjusting your filters or search terms to find relevant
                     questions.
                 </p>
                 <button
                     @click="resetFilters"
-                    class="rounded-xl border border-slate-800 bg-slate-900/50 px-6 py-3 text-slate-400 transition-colors hover:text-slate-300"
+                    class="rounded-xl border border-gray-200 bg-white/50 px-6 py-3 text-gray-600 transition-colors hover:text-gray-900 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:text-slate-300"
                 >
                     Reset All Filters
                 </button>
             </div>
         </div>
+
+        <!-- Answer Modal -->
+        <Teleport to="body">
+            <div
+                v-if="showAnswerModal && selectedQuestion"
+                class="fixed inset-0 z-50 flex items-center justify-center p-4"
+            >
+                <!-- Backdrop -->
+                <div
+                    class="absolute inset-0 bg-black/50 backdrop-blur-sm"
+                    @click="showAnswerModal = false"
+                ></div>
+
+                <!-- Modal Content -->
+                <div
+                    class="relative w-full max-w-2xl rounded-3xl border border-gray-200/50 bg-white/90 p-6 shadow-2xl backdrop-blur-xl dark:border-slate-800/50 dark:bg-slate-900/90"
+                >
+                    <!-- Header -->
+                    <div class="mb-6 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2"
+                            >
+                                <MessageSquare class="h-5 w-5 text-amber-400" />
+                            </div>
+                            <div>
+                                <h2
+                                    class="text-xl font-bold text-gray-900 dark:text-white"
+                                >
+                                    Answer Question #{{ selectedQuestion.id }}
+                                </h2>
+                                <p
+                                    class="text-sm text-gray-500 dark:text-slate-500"
+                                >
+                                    {{ selectedQuestion.title }}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            @click="showAnswerModal = false"
+                            class="rounded-xl border border-gray-200 bg-white/50 p-2 text-gray-600 transition-all hover:border-gray-300 hover:text-gray-900 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:text-slate-300"
+                        >
+                            <X class="h-5 w-5" />
+                        </button>
+                    </div>
+
+                    <!-- Question Detail -->
+                    <div
+                        class="mb-6 rounded-2xl border border-gray-200 bg-white/50 p-5 dark:border-slate-800 dark:bg-slate-950/50"
+                    >
+                        <div
+                            class="mb-2 flex items-center gap-2 text-xs font-bold text-gray-500 uppercase dark:text-slate-600"
+                        >
+                            <AlertCircle class="h-3.5 w-3.5" />
+                            Question
+                        </div>
+                        <p class="text-gray-700 dark:text-slate-300">
+                            {{ selectedQuestion.question }}
+                        </p>
+                    </div>
+
+                    <!-- Answer Form -->
+                    <div class="space-y-4">
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-600 dark:text-slate-400"
+                            >
+                                Your Answer
+                            </label>
+                            <textarea
+                                v-model="answerForm.answer"
+                                placeholder="Provide a comprehensive, professional answer..."
+                                rows="5"
+                                class="w-full rounded-2xl border border-gray-200 bg-white p-4 text-gray-900 placeholder-gray-400 transition-all outline-none focus:border-blue-500/30 focus:ring-2 focus:ring-blue-500/40 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:placeholder-slate-600"
+                            />
+                        </div>
+
+                        <div>
+                            <label
+                                class="mb-2 block text-sm font-medium text-gray-600 dark:text-slate-400"
+                            >
+                                Your Name
+                            </label>
+                            <input
+                                v-model="answerForm.answered_by"
+                                type="text"
+                                placeholder="Enter your name"
+                                class="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-gray-900 placeholder-gray-400 transition-all outline-none focus:ring-2 focus:ring-blue-500/40 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:placeholder-slate-600"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="mt-6 flex justify-end gap-3">
+                        <button
+                            @click="showAnswerModal = false"
+                            class="rounded-xl border border-gray-200 bg-white/50 px-6 py-3 text-gray-600 transition-all hover:border-gray-300 hover:text-gray-900 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:text-slate-300"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            @click="submitAnswer"
+                            :disabled="
+                                !answerForm.answer.trim() ||
+                                !answerForm.answered_by.trim() ||
+                                submittingAnswerId === selectedQuestion.id
+                            "
+                            class="flex items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-3 font-bold text-white shadow-lg shadow-blue-900/30 transition-all hover:from-blue-500 hover:to-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <Send
+                                v-if="
+                                    submittingAnswerId !== selectedQuestion.id
+                                "
+                                class="h-4 w-4"
+                            />
+                            <span
+                                v-else
+                                class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                            />
+                            {{
+                                submittingAnswerId === selectedQuestion.id
+                                    ? 'Saving...'
+                                    : 'Submit Answer'
+                            }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
+
+        <!-- View Modal -->
+        <Teleport to="body">
+            <div
+                v-if="showViewModal && selectedQuestion"
+                class="fixed inset-0 z-50 flex items-center justify-center p-4"
+            >
+                <!-- Backdrop -->
+                <div
+                    class="absolute inset-0 bg-black/50 backdrop-blur-sm"
+                    @click="showViewModal = false"
+                ></div>
+
+                <!-- Modal Content -->
+                <div
+                    class="relative w-full max-w-2xl rounded-3xl border border-gray-200/50 bg-white/90 p-6 shadow-2xl backdrop-blur-xl dark:border-slate-800/50 dark:bg-slate-900/90"
+                >
+                    <!-- Header -->
+                    <div class="mb-6 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="rounded-xl border p-2"
+                                :class="
+                                    selectedQuestion.answer
+                                        ? 'border-emerald-500/20 bg-emerald-500/10'
+                                        : 'border-amber-500/20 bg-amber-500/10'
+                                "
+                            >
+                                <component
+                                    :is="
+                                        selectedQuestion.answer
+                                            ? CheckCircle
+                                            : Clock
+                                    "
+                                    class="h-5 w-5"
+                                    :class="
+                                        selectedQuestion.answer
+                                            ? 'text-emerald-400'
+                                            : 'text-amber-400'
+                                    "
+                                />
+                            </div>
+                            <div>
+                                <h2
+                                    class="text-xl font-bold text-gray-900 dark:text-white"
+                                >
+                                    Question #{{ selectedQuestion.id }}
+                                </h2>
+                                <p
+                                    class="text-sm text-gray-500 dark:text-slate-500"
+                                >
+                                    {{ selectedQuestion.title }}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            @click="showViewModal = false"
+                            class="rounded-xl border border-gray-200 bg-white/50 p-2 text-gray-600 transition-all hover:border-gray-300 hover:text-gray-900 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:text-slate-300"
+                        >
+                            <X class="h-5 w-5" />
+                        </button>
+                    </div>
+
+                    <!-- Question Detail -->
+                    <div class="mb-6 space-y-4">
+                        <div
+                            class="rounded-2xl border border-gray-200 bg-white/50 p-5 dark:border-slate-800 dark:bg-slate-950/50"
+                        >
+                            <div
+                                class="mb-2 flex items-center gap-2 text-xs font-bold text-gray-500 uppercase dark:text-slate-600"
+                            >
+                                <AlertCircle class="h-3.5 w-3.5" />
+                                Question
+                            </div>
+                            <p class="text-gray-700 dark:text-slate-300">
+                                {{ selectedQuestion.question }}
+                            </p>
+                        </div>
+
+                        <!-- Answer -->
+                        <div
+                            v-if="selectedQuestion.answer"
+                            class="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5"
+                        >
+                            <div class="mb-4 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/20"
+                                    >
+                                        <User
+                                            class="h-4 w-4 text-emerald-400"
+                                        />
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-emerald-400">
+                                            {{ selectedQuestion.answered_by }}
+                                        </p>
+                                        <p
+                                            class="text-xs text-gray-500 dark:text-slate-500"
+                                        >
+                                            {{
+                                                formatDate(
+                                                    selectedQuestion.answered_at,
+                                                    true,
+                                                )
+                                            }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="text-gray-700 dark:text-slate-200">
+                                {{ selectedQuestion.answer }}
+                            </p>
+                        </div>
+
+                        <!-- Metadata -->
+                        <div
+                            class="flex flex-wrap gap-4 rounded-2xl border border-gray-200 bg-white/50 p-4 text-sm dark:border-slate-800 dark:bg-slate-950/50"
+                        >
+                            <div class="flex items-center gap-2">
+                                <Tag class="h-4 w-4 text-blue-400" />
+                                <span class="text-gray-600 dark:text-slate-400"
+                                    >Category:</span
+                                >
+                                <span
+                                    class="font-medium text-gray-900 dark:text-white"
+                                    >{{
+                                        selectedQuestion.category || 'General'
+                                    }}</span
+                                >
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <Calendar class="h-4 w-4 text-blue-400" />
+                                <span class="text-gray-600 dark:text-slate-400"
+                                    >Created:</span
+                                >
+                                <span
+                                    class="font-medium text-gray-900 dark:text-white"
+                                    >{{
+                                        formatDate(
+                                            selectedQuestion.created_at,
+                                            true,
+                                        )
+                                    }}</span
+                                >
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <component
+                                    :is="getVisibilityIcon(selectedQuestion)"
+                                    class="h-4 w-4"
+                                    :class="
+                                        getVisibilityColor(selectedQuestion)
+                                    "
+                                />
+                                <span class="text-gray-600 dark:text-slate-400"
+                                    >Visibility:</span
+                                >
+                                <span
+                                    class="font-medium text-gray-900 dark:text-white"
+                                    >{{
+                                        selectedQuestion.public
+                                            ? 'Public'
+                                            : 'Private'
+                                    }}</span
+                                >
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <CheckCircle class="h-4 w-4 text-blue-400" />
+                                <span class="text-gray-600 dark:text-slate-400"
+                                    >Status:</span
+                                >
+                                <span
+                                    class="font-medium text-gray-900 dark:text-white"
+                                    >{{
+                                        selectedQuestion.open
+                                            ? 'Open'
+                                            : 'Closed'
+                                    }}</span
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="flex justify-end gap-3">
+                        <button
+                            v-if="!selectedQuestion.answer"
+                            @click="
+                                showViewModal = false;
+                                openAnswerModal(selectedQuestion);
+                            "
+                            class="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-3 font-bold text-white shadow-lg shadow-blue-900/30 transition-all hover:from-blue-500 hover:to-blue-600"
+                        >
+                            <MessageSquare class="h-4 w-4" />
+                            Answer This Question
+                        </button>
+                        <button
+                            @click="showViewModal = false"
+                            class="rounded-xl border border-gray-200 bg-white/50 px-6 py-3 text-gray-600 transition-all hover:border-gray-300 hover:text-gray-900 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:text-slate-300"
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
     </AppLayout>
 </template>
 
@@ -726,37 +858,5 @@ onMounted(fetchExpertQuestions);
 .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
-}
-
-/* Custom animations */
-.animate-in {
-    animation-duration: 300ms;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.fade-in {
-    animation-name: fadeIn;
-}
-
-.slide-in-from-top-4 {
-    animation-name: slideInFromTop4;
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes slideInFromTop4 {
-    from {
-        transform: translateY(-0.5rem);
-    }
-    to {
-        transform: translateY(0);
-    }
 }
 </style>
