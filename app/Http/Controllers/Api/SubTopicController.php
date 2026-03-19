@@ -14,7 +14,7 @@ class SubTopicController extends Controller
 {
     //list all instances/rows of the subtopic tanle
     public function index(){
-        return SubTopic::all();
+        return SubTopic::with('topics')->get();
     }
 
     //get info of a specified subtopic resource/row
@@ -48,5 +48,15 @@ class SubTopicController extends Controller
 
     public function edit(){
         // render form via inertia
+    }
+
+    public function manage(){
+        $subtopics=Subtopic::With('topics')->get();
+        //render management for subtopics
+        return Inertia::render('subtopics/Subtopics',[
+            
+                'data'=>$subtopics,
+            
+        ]);
     }
 }

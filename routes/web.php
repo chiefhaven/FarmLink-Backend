@@ -40,6 +40,7 @@ Route::prefix('/topics')
 Route::prefix('/subtopics')->controller(SubTopicController::class)->group(function(){
       Route::post('/','store');
       Route::put('/{subTopic}','update');
+      Route::get('/management','manage');
 
 });
 Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');//this populates the topics page for now

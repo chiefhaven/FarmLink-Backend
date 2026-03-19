@@ -26,6 +26,6 @@ class SubTopic extends Model
 
     public function topics()
     {
-        return $this->belongsTo(Topic::class);
+        return $this->belongsTo(Topic::class,'topic_id','id');
     }
 }
