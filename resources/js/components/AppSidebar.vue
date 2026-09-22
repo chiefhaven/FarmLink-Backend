@@ -22,6 +22,7 @@ import {
     MessageCircleQuestionIcon,
     MessageSquare,
     PcCase,
+    ShieldCheck,
     User,
     UsersIcon,
 } from 'lucide-vue-next';
@@ -125,6 +126,11 @@ const footerNavItems: NavItem[] = [
         title: 'Support',
         href: 'mailto:support@havenplustechnologies.co.mw',
         icon: User,
+    },
+    {
+        title: 'Privacy Policy',
+        href: '/privacy',
+        icon: ShieldCheck,
     },
 ];
 </script>

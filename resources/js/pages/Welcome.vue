@@ -55,11 +55,15 @@ onMounted(() => {
     </header>
 
     <!-- Footer -->
-    <div class="absolute bottom-6 text-xs text-gray-300 z-20">
-      powered by
+    <div class="absolute bottom-6 z-20 flex items-center gap-3 text-xs text-gray-300">
+      <span>powered by</span>
       <a href="https://havenplustechnologies.co.mw" class="underline hover:text-white" target="_blank">
         HavenPlus Technologies
       </a>
+      <span>•</span>
+      <Link href="/privacy" class="underline hover:text-white">
+        Privacy Policy
+      </Link>
     </div>
 
   </div>
