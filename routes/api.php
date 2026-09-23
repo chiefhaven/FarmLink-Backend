@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ProducePriceController as ProducePriceController;
 use App\Http\Controllers\Api\FarmingActivityController as FarmingActivityController;
 use App\Http\Controllers\Api\ExpertQuestionController as ExpertQuestionController;
 use App\Http\Controllers\Api\CommentController as CommentController;
+use App\Http\Controllers\Api\CropDiagnosisController;
 use App\Http\Controllers\havenUtil;
 use App\Http\Controllers\Api\SubTopicController;
 use App\Http\Controllers\BuyerSupplierController;
@@ -62,6 +63,8 @@ Route::get('/expert-questions', [ExpertQuestionController::class, 'index'])
     ->middleware('auth:sanctum');
 
 Route::post('/submit-expert-question', [ExpertQuestionController::class, 'store'])->middleware('auth:sanctum');
+
+Route::post('/crop-diagnosis', [CropDiagnosisController::class, 'store'])->middleware('auth:sanctum');
 
 Route::prefix('questions/{expertQuestionId}')->group(function () {
     Route::get('comments', [CommentController::class, 'index']);
