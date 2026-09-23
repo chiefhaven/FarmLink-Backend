@@ -64,7 +64,7 @@ Route::get('/expert-questions', [ExpertQuestionController::class, 'index'])
 
 Route::post('/submit-expert-question', [ExpertQuestionController::class, 'store'])->middleware('auth:sanctum');
 
-Route::post('/crop-diagnosis', [CropDiagnosisController::class, 'store'])->middleware('auth:sanctum');
+Route::post('/crop-diagnosis', [CropDiagnosisController::class, 'store']);
 
 Route::prefix('questions/{expertQuestionId}')->group(function () {
     Route::get('comments', [CommentController::class, 'index']);
