@@ -37,7 +37,7 @@ return [
 
     'crop_health' => [
         'api_key' => env('CROP_HEALTH_API_KEY'),
-        'base_url' => env('CROP_HEALTH_BASE_URL', 'https://crop.kindwise.com/api/v1'),
+        'base_url' => env('CROP_HEALTH_BASE_URL', 'https://plant.id/api/v3'),
     ],
 
 ];

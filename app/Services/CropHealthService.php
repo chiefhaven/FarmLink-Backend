@@ -7,15 +7,16 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Thin wrapper around the Kindwise Crop.health API
- * (https://docs.kindwise.com). The API key is read from config/services.php
- * (env: CROP_HEALTH_API_KEY) and never leaves the server.
+ * Thin wrapper around the Plant.id v3 API
+ * (https://plant.id/api/v3/identification). The API key is read from
+ * config/services.php (env: CROP_HEALTH_API_KEY) and never leaves the server.
  */
 class CropHealthService
 {
-    protected const DETAILS = 'description,treatment,symptoms,severity,common_names';
+    protected const HEALTH_ASSESSMENT_PATH = '/health_assessment';
 
     protected string $apiKey;
+
     protected string $baseUrl;
 
     public function __construct()
@@ -30,23 +31,24 @@ class CropHealthService
     }
 
     /**
-     * Send a crop photo to Kindwise and return the raw decoded JSON response.
+     * Send a crop photo to Plant.id's health assessment endpoint and return
+     * the raw decoded JSON response.
      *
      * @throws RuntimeException when the API key is missing or the request fails.
      */
     public function diagnose(UploadedFile $image, ?float $latitude = null, ?float $longitude = null): array
     {
         if (! $this->isConfigured()) {
-            throw new RuntimeException('Crop.health API key is not configured.');
+            throw new RuntimeException('Plant.id API key is not configured.');
         }
 
-        $base64Image = 'data:' . $image->getMimeType() . ';base64,' . base64_encode(
+        $base64Image = 'data:'.$image->getMimeType().';base64,'.base64_encode(
             file_get_contents($image->getRealPath())
         );
 
         $payload = [
             'images' => [$base64Image],
-            'similar_images' => false,
+            'health' => 'all',
         ];
 
         if ($latitude !== null) {
@@ -57,23 +59,30 @@ class CropHealthService
             $payload['longitude'] = $longitude;
         }
 
-        $response = Http::withHeaders([
-                'Api-Key' => $this->apiKey,
-                'Content-Type' => 'application/json',
-            ])
+        $response = Http::acceptJson()
+            ->withHeader('Api-Key', $this->apiKey)
             ->timeout(30)
-            ->post($this->baseUrl . '/identification?' . http_build_query([
-                'details' => self::DETAILS,
-                'language' => 'en',
-            ]), $payload);
+            ->post($this->baseUrl.self::HEALTH_ASSESSMENT_PATH, $payload);
 
         if ($response->failed()) {
-            throw new RuntimeException(
-                'Crop.health API request failed with status ' . $response->status(),
-                $response->status()
-            );
+            $message = $this->errorMessage($response->json());
+
+            throw new RuntimeException($message, $response->status());
         }
 
         return $response->json();
+    }
+
+    private function errorMessage(mixed $response): string
+    {
+        if (! is_array($response)) {
+            return 'Plant.id API request failed.';
+        }
+
+        $message = data_get($response, 'message') ?? data_get($response, 'error.message');
+
+        return is_string($message) && $message !== ''
+            ? $message
+            : 'Plant.id API request failed.';
     }
 }

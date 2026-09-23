@@ -10,9 +10,7 @@ use RuntimeException;
 
 class CropDiagnosisController extends Controller
 {
-    public function __construct(protected CropHealthService $cropHealthService)
-    {
-    }
+    public function __construct(protected CropHealthService $cropHealthService) {}
 
     /**
      * Diagnose a crop photo uploaded by the mobile app.
@@ -20,8 +18,8 @@ class CropDiagnosisController extends Controller
      * POST /api/crop-diagnosis
      * multipart/form-data: image (file, required), latitude/longitude (optional)
      *
-     * Proxies to the Kindwise Crop.health API using a server-side API key so
-     * the third-party secret is never exposed to the client app.
+     * Proxies to Plant.id v3's health assessment endpoint using a server-side
+     * API key so the third-party secret is never exposed to the client app.
      */
     public function store(StoreCropDiagnosisRequest $request)
     {
@@ -35,17 +33,21 @@ class CropDiagnosisController extends Controller
         try {
             $result = $this->cropHealthService->diagnose(
                 $request->file('image'),
-                $request->float('latitude') ?: null,
-                $request->float('longitude') ?: null,
+                $request->has('latitude') ? $request->float('latitude') : null,
+                $request->has('longitude') ? $request->float('longitude') : null,
             );
         } catch (RuntimeException $e) {
             Log::error('Crop diagnosis failed', ['error' => $e->getMessage()]);
 
             $status = $e->getCode() >= 400 && $e->getCode() < 600 ? $e->getCode() : 502;
 
+            $message = $status >= 400 && $status < 500
+                ? $e->getMessage()
+                : 'Could not complete crop diagnosis. Please try again.';
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Could not complete crop diagnosis. Please try again.',
+                'message' => $message,
             ], $status);
         }
 
