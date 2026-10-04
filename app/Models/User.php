@@ -3,7 +3,10 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Permission;
+use App\Models\Role;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -21,7 +24,17 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'role',
         'password',
+    ];
+
+    /**
+     * The model's default values.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'role' => 'member',
     ];
 
     /**
@@ -45,5 +58,26 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function roleRecord(): BelongsTo
+    {
+        return $this->belongsTo(Role::class, 'role', 'slug');
+    }
+
+    public function hasRole(string|Role $role): bool
+    {
+        $roleSlug = $role instanceof Role ? $role->slug : $role;
+
+        return $this->role === $roleSlug;
+    }
+
+    public function hasPermission(string|Permission $permission): bool
+    {
+        $permissionSlug = $permission instanceof Permission ? $permission->slug : $permission;
+
+        return (bool) ($this->roleRecord?->permissions()
+            ->where('slug', $permissionSlug)
+            ->exists());
     }
 }

@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\SubTopicController;
 use App\Http\Controllers\BuyerSupplierController;
 use App\Http\Controllers\FinancialInstitutionController;
 use App\Http\Controllers\Api\ExpertQuestionController;
+use App\Http\Middleware\EnsurePermission;
+use App\Http\Controllers\UserManagementController;
 
 //web Controllers
 use App\Http\Controllers\CategoryController;
@@ -96,13 +98,53 @@ Route::prefix('/financial-institutions')->controller(FinancialInstitutionControl
     Route::delete('/{financialInstitution}', 'destroy');
 });
 
-Route::get('administrators', function () {
-    return Inertia::render('users/administrators/Administrators');
-})->middleware(['auth', 'verified'])->name('administrators');
+Route::get('administrators', [UserManagementController::class, 'administrators'])
+    ->middleware(['auth', 'verified', EnsurePermission::class.':manage-users'])
+    ->name('administrators');
 
-Route::get('experts', function () {
-    return Inertia::render('users/experts/Experts');
-})->middleware(['auth', 'verified'])->name('experts');
+Route::get('experts', [UserManagementController::class, 'experts'])
+    ->middleware(['auth', 'verified', EnsurePermission::class.':manage-users'])
+    ->name('experts');
+
+Route::get('farmers', [UserManagementController::class, 'farmers'])
+    ->middleware(['auth', 'verified', EnsurePermission::class.':manage-users'])
+    ->name('farmers');
+
+Route::prefix('users')->controller(UserManagementController::class)->group(function () {
+    Route::get('', 'index')
+        ->middleware(['auth', 'verified', EnsurePermission::class.':manage-users'])
+        ->name('users.index');
+
+    Route::put('/{user}', 'updateUser')
+        ->middleware(['auth', 'verified', EnsurePermission::class.':manage-users'])
+        ->name('users.update');
+
+    Route::delete('/{user}', 'destroyUser')
+        ->middleware(['auth', 'verified', EnsurePermission::class.':manage-users'])
+        ->name('users.destroy');
+
+    Route::put('/{user}/role', 'updateRole')
+        ->middleware(['auth', 'verified', EnsurePermission::class.':manage-users'])
+        ->name('users.role.update');
+});
+
+Route::prefix('users/roles')->controller(UserManagementController::class)->group(function () {
+    Route::get('', 'roles')
+        ->middleware(['auth', 'verified', EnsurePermission::class.':manage-roles'])
+        ->name('roles.index');
+
+    Route::post('', 'storeRole')
+        ->middleware(['auth', 'verified', EnsurePermission::class.':manage-roles'])
+        ->name('roles.store');
+
+    Route::put('/{role}', 'updateRolePermissions')
+        ->middleware(['auth', 'verified', EnsurePermission::class.':manage-roles'])
+        ->name('roles.update');
+
+    Route::post('/permissions', 'storePermission')
+        ->middleware(['auth', 'verified', EnsurePermission::class.':manage-permissions'])
+        ->name('permissions.store');
+});
 
 Route::prefix('expert-questions')->controller(ExpertQuestionController::class)->group(function () {
     Route::get('','render');
@@ -111,10 +153,6 @@ Route::prefix('expert-questions')->controller(ExpertQuestionController::class)->
 })->middleware(['auth', 'verified']);
 
 //change signature to buyers_suppliers
-// Route::get('buyers', function () {
-//     return Inertia::render('users/buyers/Buyers');
-// })->middleware(['auth', 'verified'])->name('buyers');
-
 // new signature
 Route::prefix('buyers-suppliers')->controller(BuyerSupplierController::class)->group(function(){
     Route::get('','render')->name('buyers-suppliers.index');

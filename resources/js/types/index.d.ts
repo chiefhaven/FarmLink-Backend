@@ -31,10 +31,33 @@ export interface User {
     id: number;
     name: string;
     email: string;
+    role?: string | null;
+    role_label?: string | null;
+    role_description?: string | null;
+    permissions?: PermissionSummary[];
     avatar?: string;
     email_verified_at: string | null;
     created_at: string;
     updated_at: string;
+}
+
+export interface RoleSummary {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    is_system: boolean;
+    user_count: number;
+    permission_ids: number[];
+    permissions: PermissionSummary[];
+}
+
+export interface PermissionSummary {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    group_name: string | null;
 }
 
 export type BreadcrumbItemType = BreadcrumbItem;
