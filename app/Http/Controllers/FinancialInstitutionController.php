@@ -61,7 +61,7 @@ class FinancialInstitutionController extends Controller
     {
         $data = $request->validated();
         $data['logo_image'] = $request->file('logo_image')
-            ->store('financialinstitutions', 'public');
+            ->store('financialinstitutions', 'institution_logos');
 
         $institution = FinancialInstitution::create($data);
 
@@ -114,7 +114,7 @@ class FinancialInstitutionController extends Controller
         if ($request->hasFile('logo_image')) {
             $oldLogo = $id->logo_image;
             $data['logo_image'] = $request->file('logo_image')
-                ->store('financialinstitutions', 'public');
+                ->store('financialinstitutions', 'institution_logos');
 
             $this->deleteStoredLogo($oldLogo);
         }
@@ -158,6 +158,7 @@ class FinancialInstitutionController extends Controller
             return;
         }
 
+        Storage::disk('institution_logos')->delete($logo);
         Storage::disk('public')->delete($logo);
     }
 }
