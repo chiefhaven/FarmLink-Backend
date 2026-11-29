@@ -20,7 +20,7 @@ import { onMounted, ref } from 'vue';
 
 // Types
 interface FinancialInstitution {
-    id: number;
+    id: string;
     name: string;
     address: string;
     contact: string;
@@ -39,7 +39,7 @@ const isDrawerOpen = ref(false);
 const showDeleteModal = ref(false);
 const itemToDelete = ref<FinancialInstitution | null>(null);
 const activeItem = ref({
-    id: null as number | null,
+    id: null as string | null,
     name: '',
     contact: '',
     address: '',
@@ -662,7 +662,11 @@ onMounted(() => {
                             <label
                                 class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
                             >
-                                Institution Logo
+                                {{
+                                    isEditMode
+                                        ? 'Replace Institution Logo'
+                                        : 'Institution Logo'
+                                }}
                             </label>
                             <input
                                 type="file"
@@ -670,8 +674,18 @@ onMounted(() => {
                                 @change="handleLogoChange"
                                 class="w-full text-sm text-gray-400 file:mr-4 file:rounded-lg file:border-0 file:bg-[#4299e1] file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-[#2c5282]"
                             />
+                            <p
+                                v-if="activeItem.logo_file"
+                                class="mt-2 text-sm text-gray-300"
+                            >
+                                Selected: {{ activeItem.logo_file.name }}
+                            </p>
                             <p class="mt-2 text-xs text-gray-500">
-                                JPEG, PNG, WebP or GIF. Maximum 2 MB.
+                                {{
+                                    isEditMode
+                                        ? 'Choose a new image to replace the current logo, or leave empty to keep it.'
+                                        : 'JPEG, PNG, WebP or GIF. Maximum 2 MB.'
+                                }}
                             </p>
                             <img
                                 v-if="isEditMode && activeItem.logo_image"
