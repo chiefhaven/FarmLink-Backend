@@ -37,30 +37,30 @@ Route::get('topics', function () {
 
 Route::prefix('/topics')
     ->controller(TopicController::class)
+    ->middleware(['auth', 'verified'])
     ->group(function () {
         Route::post('/','store')->name('topics.store');
         Route::put('/{topic}','update')->name('topics.update');
         Route::delete('{topic}',  'destroy');//for now
-    })->middleware(['auth', 'verified']);
+    });
 
-Route::prefix('/subtopics')->controller(SubTopicController::class)->group(function(){
+Route::prefix('/subtopics')->controller(SubTopicController::class)->middleware(['auth', 'verified'])->group(function(){
       Route::post('/','store');
       Route::put('/{subTopic}','update');
       Route::get('/management','manage');
-
 });
 Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');//this populates the topics page for now
 
-Route::prefix('/crops')->controller(ProduceController::class)->group(function(){
+Route::prefix('/crops')->controller(ProduceController::class)->middleware(['auth','verified'])->group(function(){
 
     Route::get('','produceDash')->name('crops');
     Route::post('', 'store')->name('crops.store');
     Route::get('/{produce}','show')->name('crops.show');
     Route::delete('/{produce}','destroy')->name('crops.destroy');
     Route::put('/{produce}','update')->name('crops.update');
-})->middleware(['auth','verified']);
+});
 
-Route::prefix('market-prices')->controller(ProducePriceController::class)->group(function(){
+Route::prefix('market-prices')->controller(ProducePriceController::class)->middleware(['auth', 'verified'])->group(function(){
 
     Route::get('', function () {
         $market_prices=Produce::with(['prices'=>function($query){
@@ -74,24 +74,24 @@ Route::prefix('market-prices')->controller(ProducePriceController::class)->group
     Route::delete('/{producePrice}', 'destroy')->name('prices.destroy');
     Route::post('', 'store')->name('prices.store');
     Route::put('/{producePrice}', 'update')->name('prices.update');
-})->middleware(['auth', 'verified']);
+});
 
 
 
-Route::prefix('categories')->controller(CategoryController::class)->group(function(){
+Route::prefix('categories')->controller(CategoryController::class)->middleware(['auth', 'verified'])->group(function(){
     // Route::get('/{category}','show')->name('categories.show');
     Route::get('','index')->name('categories.index');
     Route::get('/{category}','show')->name('categories.show');
     Route::post('','store')->name('categories.store');
     Route::delete('/{category}','destroy')->name('categories.destroy');
     Route::put('/{category}','update')->name('categories.update');
-})->middleware(['auth', 'verified']);
+});
 
 Route::get('farmers', function () {
     return Inertia::render('users/farmers/Farmers');
 })->middleware(['auth', 'verified'])->name('farmers');
 
-Route::prefix('/financial-institutions')->controller(FinancialInstitutionController::class)->group(function(){
+Route::prefix('/financial-institutions')->controller(FinancialInstitutionController::class)->middleware(['auth', 'verified'])->group(function(){
     Route::get('','render')->name('finInst.render');
     Route::post('/', 'store');
     Route::put('/{id}', 'update')->name('finInst.update');
@@ -146,21 +146,21 @@ Route::prefix('users/roles')->controller(UserManagementController::class)->group
         ->name('permissions.store');
 });
 
-Route::prefix('expert-questions')->controller(ExpertQuestionController::class)->group(function () {
+Route::prefix('expert-questions')->controller(ExpertQuestionController::class)->middleware(['auth', 'verified'])->group(function () {
     Route::get('','render');
     Route::get('all', 'forWebAdmin');
     Route::put('/{expertQuestion}','update');
-})->middleware(['auth', 'verified']);
+});
 
 //change signature to buyers_suppliers
 // new signature
-Route::prefix('buyers-suppliers')->controller(BuyerSupplierController::class)->group(function(){
+Route::prefix('buyers-suppliers')->controller(BuyerSupplierController::class)->middleware(['auth', 'verified'])->group(function(){
     Route::get('','render')->name('buyers-suppliers.index');
     Route::get('/all','getAllBuyerSuppliers')->name('buyers-suppliers.all');
     Route::post('','storeWeb')->name('buyers-suppliers.store');
     Route::put('/{buyerSupplier}','update')->name('buyers-suppliers.update');
     Route::delete('/{buyerSupplier}','destroy')->name('buyers-suppliers.destroy');
-})->middleware(['auth', 'verified']);
+});
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
@@ -188,4 +188,4 @@ Route::get('/migrate', function () {
     // Run the migration with the '--force' flag
     Artisan::call('migrate', ['--force' => true]);
     return response()->json(['message' => 'Database migration completed successfully!']);
-})->middleware(['auth']);
+})->middleware(['auth', 'verified']);

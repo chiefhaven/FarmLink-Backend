@@ -24,6 +24,8 @@ interface FinancialInstitution {
     name: string;
     address: string;
     contact: string;
+    email: string;
+    website: string;
     description: string;
     logo_image: string;
     created_at: string;
@@ -43,6 +45,9 @@ const activeItem = ref({
     address: '',
     description: '',
     logo_image: '',
+    logo_file: null as File | null,
+    email: '',
+    website: '',
 });
 const isEditMode = ref(false);
 
@@ -73,7 +78,7 @@ const fetchFinancialInstitutions = async () => {
 // Open drawer for create/edit
 const openDrawer = (item: FinancialInstitution | null = null) => {
     if (item) {
-        activeItem.value = { ...item };
+        activeItem.value = { ...item, logo_file: null };
         isEditMode.value = true;
     } else {
         activeItem.value = {
@@ -83,6 +88,9 @@ const openDrawer = (item: FinancialInstitution | null = null) => {
             address: '',
             description: '',
             logo_image: '',
+            logo_file: null,
+            email: '',
+            website: '',
         };
         isEditMode.value = false;
     }
@@ -113,19 +121,37 @@ const executeDelete = async () => {
 const handleSave = async () => {
     try {
         if (isEditMode.value && activeItem.value.id) {
-            //remove unwanted data for the update
-            //copy the id before deleting it
-            //update the Updated_at value
-            activeItem.value.updated_at = new Date().toISOString();
-            // console.log('Updating', { ...activeItem.value });//use this line for debug only
-            await axios.put(`financial-institutions/${activeItem.value.id}`, {
-                ...activeItem.value,
-            });
+            const formData = new FormData();
+            formData.append('_method', 'PUT');
+            formData.append('name', activeItem.value.name);
+            formData.append('contact', activeItem.value.contact || '');
+            formData.append('address', activeItem.value.address || '');
+            formData.append('description', activeItem.value.description || '');
+            formData.append('email', activeItem.value.email || '');
+            formData.append('website', activeItem.value.website || '');
+            if (activeItem.value.logo_file) {
+                formData.append('logo_image', activeItem.value.logo_file);
+            }
+
+            await axios.post(
+                `financial-institutions/${activeItem.value.id}`,
+                formData,
+                { headers: { 'Content-Type': 'multipart/form-data' } },
+            );
         } else {
-            await axios.post('financial-institutions', {
-                ...activeItem.value, //to capture single attributes
-                created_at: new Date().toISOString(),
-                updated_at: new Date().toISOString(),
+            const formData = new FormData();
+            formData.append('name', activeItem.value.name);
+            formData.append('contact', activeItem.value.contact || '');
+            formData.append('address', activeItem.value.address || '');
+            formData.append('description', activeItem.value.description || '');
+            formData.append('email', activeItem.value.email || '');
+            formData.append('website', activeItem.value.website || '');
+            if (activeItem.value.logo_file) {
+                formData.append('logo_image', activeItem.value.logo_file);
+            }
+
+            await axios.post('financial-institutions', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
             });
         }
 
@@ -138,10 +164,18 @@ const handleSave = async () => {
             address: '',
             description: '',
             logo_image: '',
+            logo_file: null,
+            email: '',
+            website: '',
         };
     } catch (error) {
         console.error('Error saving institution:', error);
     }
+};
+
+const handleLogoChange = (event: Event) => {
+    const input = event.target as HTMLInputElement;
+    activeItem.value.logo_file = input.files?.[0] ?? null;
 };
 
 // Format date
@@ -621,20 +655,29 @@ onMounted(() => {
                                 class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
                             />
                         </div>
-                        <!-- Logo URL -->
+                        <!-- Institution Logo -->
                         <div
                             class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
                         >
                             <label
                                 class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
                             >
-                                Logo URL
+                                Institution Logo
                             </label>
                             <input
-                                v-model="activeItem.logo_image"
-                                placeholder="https://example.com/logo.png"
-                                type="url"
-                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp,image/gif"
+                                @change="handleLogoChange"
+                                class="w-full text-sm text-gray-400 file:mr-4 file:rounded-lg file:border-0 file:bg-[#4299e1] file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-[#2c5282]"
+                            />
+                            <p class="mt-2 text-xs text-gray-500">
+                                JPEG, PNG, WebP or GIF. Maximum 2 MB.
+                            </p>
+                            <img
+                                v-if="isEditMode && activeItem.logo_image"
+                                :src="activeItem.logo_image"
+                                alt="Current institution logo"
+                                class="mt-3 h-16 w-16 rounded-lg border border-gray-700 object-contain"
                             />
                         </div>
                     </div>

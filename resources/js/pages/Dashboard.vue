@@ -29,7 +29,7 @@ const breadcrumbs: BreadcrumbItem[] = [
         <div class="quickActions">
             <div class="context-container">
                 <p class="text-lg">Your quick actions will be rendered here</p>
-                <p class="text-sm">for now, browse throught the <span>
+                <p class="text-sm">for now, browse through the <span>
                     <Link href="topics">content</Link>
                     
                 </span> menu (topics)</p>

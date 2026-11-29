@@ -20,8 +20,8 @@ class financialInstitution extends Model
 
     public function getLogoUrlAttribute()
     {
-        return $this->logo
-            ? asset('storage/' . $this->logo)
+        return $this->logo_image
+            ? asset('storage/' . (str_contains($this->logo_image, '/') ? $this->logo_image : 'financialinstitutions/' . $this->logo_image))
             : null;
     }
 }

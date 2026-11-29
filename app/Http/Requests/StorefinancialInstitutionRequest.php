@@ -25,16 +25,13 @@ class StorefinancialInstitutionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
             'name'=>'required|string|max:255',
             'address'=>'nullable|string|max:255',
             'description'=>'nullable|string',
-            'logo_image'=>'required|string|max:255',
-            'contact'=>'nullable|string|max:13',//assuming +265999888999
-            'email'=>'nullable|string',
-            'website'=>'nullable|string',
-            'created_at'=>'nullable|required|string',
-            'updated_at'=>'nullable|required|string',
+            'logo_image'=>'required|image|mimes:jpeg,png,jpg,webp,gif|max:2048',
+            'contact'=>'nullable|string|max:13',
+            'email'=>'nullable|email|max:255',
+            'website'=>'nullable|url|max:255',
         ];
     }
 }

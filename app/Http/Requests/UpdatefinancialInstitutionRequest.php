@@ -25,15 +25,13 @@ class UpdatefinancialInstitutionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
-             'name'=>'sometimes|required|string|max:255',
+            'name'=>'sometimes|required|string|max:255',
             'address'=>'sometimes|nullable|string|max:255',
             'description'=>'sometimes|nullable|string',
-            'logo_image'=>'sometimes|required|string|max:255',
-            'contact'=>'sometimes|nullable|string|max:13',//assuming +265999888999
-            'email'=>'sometimes|nullable|string',
-            'website'=>'sometimes|nullable|string',
-            'updated_at'=>'required|string',
+            'logo_image'=>'sometimes|nullable|image|mimes:jpeg,png,jpg,webp,gif|max:2048',
+            'contact'=>'sometimes|nullable|string|max:13',
+            'email'=>'sometimes|nullable|email|max:255',
+            'website'=>'sometimes|nullable|url|max:255',
         ];
     }
 }

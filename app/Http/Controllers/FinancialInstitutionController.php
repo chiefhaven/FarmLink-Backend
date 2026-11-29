@@ -8,6 +8,7 @@ use App\Http\Requests\UpdatefinancialInstitutionRequest;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use App\Http\Resources\FinancialInstitutionResource;
+use Illuminate\Support\Facades\Storage;
 
 class FinancialInstitutionController extends Controller
 {
@@ -31,9 +32,7 @@ class FinancialInstitutionController extends Controller
                 'website' => $fi->website,//for web
                 'contact' => $fi->contact,
                 'description' => $fi->description,//for web
-                'logo_image' => $fi->logo_image
-                    ? asset('storage/financialinstitutions/' . $fi->logo_image)
-                    : asset('images/default-bank.png'),
+                'logo_image' => $this->logoUrl($fi->logo_image),
                 'created_at' => $fi->created_at,
                 'updated_at' => $fi->updated_at,
             ];
@@ -60,7 +59,11 @@ class FinancialInstitutionController extends Controller
      */
     public function store(StorefinancialInstitutionRequest $request)
     {
-        $institution = FinancialInstitution::create($request->validated());
+        $data = $request->validated();
+        $data['logo_image'] = $request->file('logo_image')
+            ->store('financialinstitutions', 'public');
+
+        $institution = FinancialInstitution::create($data);
 
         return response()->json([
             'success' => true,
@@ -81,9 +84,7 @@ class FinancialInstitutionController extends Controller
             'data' => [
                 'id' => $financialInstitution->id,
                 'name' => $financialInstitution->name,
-                'logo_image' => $financialInstitution->logo_image
-                    ? asset('storage/financialinstitutions/' . $financialInstitution->logo_image)
-                    : null,
+                'logo_image' => $this->logoUrl($financialInstitution->logo_image),
                 'contact' => $financialInstitution->contact,
                 'email' => $financialInstitution->email,
                 'website' => $financialInstitution->website,
@@ -108,16 +109,17 @@ class FinancialInstitutionController extends Controller
      */
     public function update(UpdatefinancialInstitutionRequest $request, FinancialInstitution $id)
     {
-        $institution = FinancialInstitution::find($id);
-        $id->update($request->validated());
+        $data = $request->validated();
 
-        if (!$institution) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Financial institution not found'
-            ], 404);
+        if ($request->hasFile('logo_image')) {
+            $oldLogo = $id->logo_image;
+            $data['logo_image'] = $request->file('logo_image')
+                ->store('financialinstitutions', 'public');
+
+            $this->deleteStoredLogo($oldLogo);
         }
 
+        $id->update($data);
 
         return response()->json([
             'success' => true,
@@ -131,20 +133,31 @@ class FinancialInstitutionController extends Controller
      */
     public function destroy(financialInstitution $financialInstitution)
     {
-        $institution = $financialInstitution;
-
-        if (!$institution) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Financial institution not found'
-            ], 404);
-        }
-
-        $institution->delete();
+        $this->deleteStoredLogo($financialInstitution->logo_image);
+        $financialInstitution->delete();
 
         return response()->json([
             'success' => true,
             'message' => 'Deleted successfully'
         ]);
+    }
+
+    private function logoUrl(?string $logo): string
+    {
+        if (!$logo) {
+            return asset('images/default-bank.png');
+        }
+
+        $path = str_contains($logo, '/') ? $logo : 'financialinstitutions/' . $logo;
+        return asset('storage/' . $path);
+    }
+
+    private function deleteStoredLogo(?string $logo): void
+    {
+        if (!$logo || str_starts_with($logo, 'http://') || str_starts_with($logo, 'https://')) {
+            return;
+        }
+
+        Storage::disk('public')->delete($logo);
     }
 }
