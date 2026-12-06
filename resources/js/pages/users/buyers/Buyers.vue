@@ -5,6 +5,7 @@ import { Price, type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, onMounted, reactive, ref } from 'vue';
+import { addErrorToast, addSuccessToast } from '@/lib/toasts';
 
 import { formatDate } from '@/lib/functions';
 import {
@@ -120,10 +121,11 @@ const openBuyerSupplierViewModal = async (buyerSupplierId: number) => {
             is_active: editingBuyerSupplier.value.is_active,
         };
     } catch (error: any) {
-        buyerSupplierError.value =
+        const message =
             error.response?.data?.message ||
             error.message ||
             'Failed to load buyer-supplier';
+        buyerSupplierError.value = message;
     } finally {
         isFetchingBuyerSupplier.value = false;
     }
@@ -172,6 +174,35 @@ const saveBuyerSupplierChanges = async () => {
     )
         return;
 
+    const name = editingBuyerSupplier.value.name?.trim();
+    const contact = editingBuyerSupplier.value.contact?.trim();
+    const address = editingBuyerSupplier.value.address?.trim();
+
+    if (!name) {
+        const message = 'Buyer/Supplier name is required';
+        saveBuyerSupplierError.value = message;
+        addErrorToast(message);
+        return;
+    }
+    if (name.length > 255) {
+        const message = 'Buyer/Supplier name must not exceed 255 characters';
+        saveBuyerSupplierError.value = message;
+        addErrorToast(message);
+        return;
+    }
+    if (contact && contact.length > 13) {
+        const message = 'Contact must not exceed 13 characters';
+        saveBuyerSupplierError.value = message;
+        addErrorToast(message);
+        return;
+    }
+    if (address && address.length > 255) {
+        const message = 'Address must not exceed 255 characters';
+        saveBuyerSupplierError.value = message;
+        addErrorToast(message);
+        return;
+    }
+
     isSavingBuyerSupplier.value = true;
     saveBuyerSupplierError.value = '';
 
@@ -179,11 +210,11 @@ const saveBuyerSupplierChanges = async () => {
         const { data } = await axios.put(
             `buyers-suppliers/${editingBuyerSupplier.value.id}`,
             {
-                name: editingBuyerSupplier.value.name.trim(),
+                name,
                 // description: editingBuyerSupplier.value.description.trim(),
                 // email: editingBuyerSupplier.value.email?.trim() || null,
-                contact: editingBuyerSupplier.value.contact?.trim() || null,
-                address: editingBuyerSupplier.value.address?.trim() || null,
+                contact: contact || null,
+                address: address || null,
                 type: editingBuyerSupplier.value.type,
                 updated_at: new Date().toISOString(),
                 // is_active: editingBuyerSupplier.value.is_active, //not in db
@@ -207,6 +238,7 @@ const saveBuyerSupplierChanges = async () => {
             type: editingBuyerSupplier.value.type,
             is_active: editingBuyerSupplier.value.is_active,
         };
+        addSuccessToast(data.message || 'Buyer/Supplier updated successfully');
     } catch (error: any) {
         saveBuyerSupplierError.value =
             error.response?.data?.message ||
@@ -236,7 +268,9 @@ const handleDeleteBuyerSupplier = async (buyersSupplier: any) => {
                 `buyers-suppliers/${buyersSupplier}`,
             );
             if (data.status === 'success') {
-                confirm(`${data.message}`);
+                addSuccessToast(
+                    data.message || 'Buyer/Supplier deleted successfully',
+                );
                 //remove from local array
                 buyersSuppliers.value = buyersSuppliers.value.filter(
                     (bs: any) => bs.id !== buyersSupplier,
@@ -245,10 +279,12 @@ const handleDeleteBuyerSupplier = async (buyersSupplier: any) => {
         }
     } catch (error: any) {
         //throws some warnings
-        if (error.response.data.message) {
-            error.value = error.response.data.message;
-        }
-        console.warn(error.response.data.message);
+        const message =
+            error.response?.data?.message ||
+            error.message ||
+            'Failed to delete Buyer/Supplier';
+        error.value = message;
+        console.warn(message);
     }
 };
 
@@ -362,8 +398,9 @@ const hasValidCoordinates = computed(() => {
 // Get current location using browser geolocation
 const getCurrentLocation = () => {
     if (!navigator.geolocation) {
-        buyerSupplierError.value =
-            'Geolocation is not supported by your browser';
+        const message = 'Geolocation is not supported by your browser';
+        buyerSupplierError.value = message;
+        addErrorToast(message);
         return;
     }
 
@@ -400,6 +437,7 @@ const getCurrentLocation = () => {
                 default:
                     buyerSupplierError.value = 'Unable to get your location.';
             }
+            addErrorToast(buyerSupplierError.value);
         },
         {
             enableHighAccuracy: true,
@@ -463,12 +501,26 @@ const getTypeBadgeClass = (type: string) => {
 
 // Create buyer-supplier function
 const createBuyerSupplier = async () => {
-    if (!isBuyerSupplierFormValid.value) return;
+    if (!isBuyerSupplierFormValid.value) {
+        let message = 'Please complete all required fields';
+        if (!newBuyerSupplier.type) {
+            message = 'Please select a buyer/supplier type';
+        } else if (!newBuyerSupplier.name.trim()) {
+            message = 'Buyer/Supplier name is required';
+        } else if (!newBuyerSupplier.description.trim()) {
+            message = 'Description is required';
+        }
+        buyerSupplierError.value = message;
+        addErrorToast(message);
+        return;
+    }
 
     // Validate coordinates
     if (!hasValidCoordinates.value) {
-        buyerSupplierError.value =
+        const message =
             'Please provide valid coordinates or leave both fields empty';
+        buyerSupplierError.value = message;
+        addErrorToast(message);
         return;
     }
 
@@ -510,9 +562,9 @@ const createBuyerSupplier = async () => {
             // Reset and close
             resetBuyerSupplierForm();
             showAddBuyerSupplierModal.value = false;
-
-            // Optional: Show success message
-            // successMessage.value = 'Buyer-Supplier created successfully!'
+            addSuccessToast(
+                data.message || 'Buyer/Supplier created successfully',
+            );
         }
     } catch (error: any) {
         buyerSupplierError.value =
@@ -522,7 +574,6 @@ const createBuyerSupplier = async () => {
             'Failed to create buyer-supplier';
     } finally {
         isCreatingBuyerSupplier.value = false;
-        showAddBuyerSupplierModal.value = false;
     }
 };
 
@@ -1507,10 +1558,7 @@ onMounted(() => {
                         <!-- Create button -->
                         <button
                             @click="createBuyerSupplier"
-                            :disabled="
-                                !isBuyerSupplierFormValid ||
-                                isCreatingBuyerSupplier
-                            "
+                            :disabled="isCreatingBuyerSupplier"
                             class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <template v-if="isCreatingBuyerSupplier">

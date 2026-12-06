@@ -12,8 +12,13 @@ import { X } from 'lucide-vue-next';
         <div
             v-for="toast in toasts"
             :key="toast.id"
-            class="pointer-events-auto rounded-lg border border-red-300 bg-white p-4 text-gray-900 shadow-lg dark:border-red-900 dark:bg-gray-900 dark:text-white"
-            role="alert"
+            class="pointer-events-auto rounded-lg border bg-white p-4 text-gray-900 shadow-lg dark:bg-gray-900 dark:text-white"
+            :class="
+                toast.variant === 'success'
+                    ? 'border-green-300 dark:border-green-900'
+                    : 'border-red-300 dark:border-red-900'
+            "
+            :role="toast.variant === 'success' ? 'status' : 'alert'"
         >
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">

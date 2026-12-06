@@ -72,11 +72,17 @@ class BuyerSupplierController extends Controller
 
     public function storeWeb(StoreBuyerSupplierRequest $request)
     {
-        $buyer_supplier = BuyerSupplier::create($request->validated());
+        $data = $request->validated();
+        $data['latitude'] ??= -13.9626;
+        $data['longitude'] ??= 33.7741;
 
+        $buyerSupplier = BuyerSupplier::create($data);
 
-        return redirect()->route('buyers-suppliers.index')
-            ->with('success', 'Buyer/Supplier created successfully.');
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Buyer/Supplier created successfully.',
+            'data' => new BuyerSupplierResource($buyerSupplier),
+        ]);
     }
 
     /**
@@ -105,7 +111,11 @@ class BuyerSupplierController extends Controller
     {
         //update an existing resource
         $buyerSupplier->update($request->validated());
-        return new BuyerSupplierResource($buyerSupplier);
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Buyer/Supplier updated successfully.',
+            'data' => new BuyerSupplierResource($buyerSupplier),
+        ]);
     }
 
     /**

@@ -4,6 +4,7 @@ export interface ToastMessage {
     id: number;
     title: string;
     description: string;
+    variant: 'error' | 'success';
 }
 
 export const toasts = ref<ToastMessage[]>([]);
@@ -23,9 +24,28 @@ export const dismissToast = (id: number) => {
 
 export const addErrorToast = (description: string) => {
     const id = ++nextToastId;
-    toasts.value.push({ id, title: 'Request failed', description });
+    toasts.value.push({
+        id,
+        title: 'Request failed',
+        description,
+        variant: 'error',
+    });
     timers.set(
         id,
         setTimeout(() => dismissToast(id), 7000),
+    );
+};
+
+export const addSuccessToast = (description: string) => {
+    const id = ++nextToastId;
+    toasts.value.push({
+        id,
+        title: 'Success',
+        description,
+        variant: 'success',
+    });
+    timers.set(
+        id,
+        setTimeout(() => dismissToast(id), 5000),
     );
 };

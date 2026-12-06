@@ -31,8 +31,8 @@ class StoreBuyerSupplierRequest extends FormRequest
             'address'=>'nullable|string|max:500',
             'type'=>'required|in:buyer,supplier,both',
             'preferred_crops'=>'nullable|string|max:500',
-            'latitude'=>'required|numeric|between:-90,90',
-            'longitude'=>'required|numeric|between:-180,180',
+            'latitude'=>'nullable|numeric|between:-90,90',
+            'longitude'=>'nullable|numeric|between:-180,180',
             'created_at'=>'required|nullable|date',
             'updated_at'=>'required|nullable|date',
         ];
