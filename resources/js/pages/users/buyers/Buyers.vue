@@ -381,22 +381,7 @@ const enableBuyerSupplierEditMode = () => {
 };
 
 const cancelBuyerSupplierEditMode = () => {
-    if (!selectedBuyerSupplier.value) return;
-    editingBuyerSupplier.value = {
-        ...selectedBuyerSupplier.value,
-        contact:
-            selectedBuyerSupplier.value.contact ??
-            selectedBuyerSupplier.value.phone ??
-            '',
-        address:
-            selectedBuyerSupplier.value.address ??
-            selectedBuyerSupplier.value.location ??
-            '',
-        email: selectedBuyerSupplier.value.email ?? '',
-        description: selectedBuyerSupplier.value.description ?? '',
-    };
-    editBuyerSupplierMode.value = false;
-    saveBuyerSupplierError.value = '';
+    closeBuyerSupplierViewModal();
 };
 
 const editBuyerSupplier = async (buyerSupplierId: number) => {
@@ -2034,13 +2019,8 @@ onMounted(() => {
                     class="flex shrink-0 items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-5 dark:border-gray-700 dark:bg-gray-800"
                 >
                     <div>
-                        <p
-                            class="text-xs font-semibold tracking-wider text-brand-green uppercase dark:text-brand-yellow"
-                        >
-                            Buyers & suppliers
-                        </p>
                         <h3
-                            class="mt-1 text-xl font-semibold text-gray-900 dark:text-white"
+                            class="text-xl font-semibold text-gray-900 dark:text-white"
                         >
                             {{
                                 editBuyerSupplierMode
@@ -2048,15 +2028,6 @@ onMounted(() => {
                                     : 'Buyer/supplier details'
                             }}
                         </h3>
-                        <p
-                            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
-                        >
-                            {{
-                                editBuyerSupplierMode
-                                    ? 'Update organization details and contact information.'
-                                    : 'Review organization details and market activity.'
-                            }}
-                        </p>
                     </div>
                     <button
                         type="button"
@@ -2107,24 +2078,6 @@ onMounted(() => {
 
                     <!-- Success State -->
                     <div v-else-if="selectedBuyerSupplier" class="space-y-5">
-                        <div
-                            v-if="editBuyerSupplierMode"
-                            class="rounded-lg border border-blue-100 bg-blue-50/70 px-4 py-3 dark:border-blue-900/50 dark:bg-blue-900/20"
-                        >
-                            <p
-                                class="text-sm font-medium text-blue-900 dark:text-blue-200"
-                            >
-                                Editing {{ selectedBuyerSupplier.name }}
-                            </p>
-                            <p
-                                class="mt-0.5 text-xs text-blue-700 dark:text-blue-300"
-                            >
-                                Fields marked with
-                                <span class="font-semibold">*</span> are
-                                required.
-                            </p>
-                        </div>
-
                         <div class="flex flex-wrap items-center gap-3">
                             <span
                                 :class="[
@@ -2149,22 +2102,6 @@ onMounted(() => {
                                 }}
                                 Market Listings
                             </span>
-                        </div>
-
-                        <div
-                            v-if="editBuyerSupplierMode"
-                            class="border-b border-gray-200 pb-2 dark:border-gray-700"
-                        >
-                            <h4
-                                class="text-sm font-semibold text-gray-900 dark:text-white"
-                            >
-                                Organization information
-                            </h4>
-                            <p
-                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
-                            >
-                                Set the name and a short description.
-                            </p>
                         </div>
 
                         <!-- Name -->
@@ -2230,23 +2167,6 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <!-- Contact Information -->
-                        <div
-                            v-if="editBuyerSupplierMode"
-                            class="border-b border-gray-200 pb-2 dark:border-gray-700"
-                        >
-                            <h4
-                                class="text-sm font-semibold text-gray-900 dark:text-white"
-                            >
-                                Contact information
-                            </h4>
-                            <p
-                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
-                            >
-                                Keep contact details current so partners can
-                                reach you.
-                            </p>
-                        </div>
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <!-- Email -->
                             <div>
@@ -2342,21 +2262,6 @@ onMounted(() => {
                         </div>
 
                         <!-- Location -->
-                        <div
-                            v-if="editBuyerSupplierMode"
-                            class="border-b border-gray-200 pb-2 dark:border-gray-700"
-                        >
-                            <h4
-                                class="text-sm font-semibold text-gray-900 dark:text-white"
-                            >
-                                Location
-                            </h4>
-                            <p
-                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
-                            >
-                                Add the business address or area of operation.
-                            </p>
-                        </div>
                         <div>
                             <label
                                 class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
@@ -2453,17 +2358,6 @@ onMounted(() => {
 
                         <!-- Type Selection (Edit Mode Only) -->
                         <div v-if="editBuyerSupplierMode">
-                            <h4
-                                class="mb-1 text-sm font-semibold text-gray-900 dark:text-white"
-                            >
-                                Business profile
-                            </h4>
-                            <p
-                                class="mb-4 text-xs text-gray-500 dark:text-gray-400"
-                            >
-                                Choose how this organization participates in the
-                                marketplace.
-                            </p>
                             <label
                                 class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                                 >Type</label
@@ -2584,21 +2478,7 @@ onMounted(() => {
 
                         <!-- Status -->
                         <div>
-                            <h4
-                                v-if="editBuyerSupplierMode"
-                                class="mb-1 text-sm font-semibold text-gray-900 dark:text-white"
-                            >
-                                Status
-                            </h4>
-                            <p
-                                v-if="editBuyerSupplierMode"
-                                class="mb-3 text-xs text-gray-500 dark:text-gray-400"
-                            >
-                                Set whether this organization is currently
-                                operating.
-                            </p>
                             <label
-                                v-if="!editBuyerSupplierMode"
                                 class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
                                 >Status</label
                             >

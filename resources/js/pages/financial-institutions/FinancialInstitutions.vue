@@ -1,22 +1,25 @@
 <script setup lang="ts">
-// Add these imports
-
-// Icons
-
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import {
-    Calendar,
-    Clock4Icon,
-    MapPinIcon,
-    PenSquareIcon,
+    ChevronDownIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
     PlusIcon,
-    Trash2Icon,
+    XIcon,
 } from 'lucide-vue-next';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 
 // Types
 interface FinancialInstitution {
@@ -32,12 +35,15 @@ interface FinancialInstitution {
     updated_at: string;
 }
 
+type SortKey = 'name' | 'contact' | 'address';
+
 // Reactive states
 const financialInstitutions = ref<FinancialInstitution[]>([]);
 const loading = ref(false);
 const isDrawerOpen = ref(false);
 const showDeleteModal = ref(false);
 const itemToDelete = ref<FinancialInstitution | null>(null);
+const isViewMode = ref(false);
 const activeItem = ref({
     id: null as string | null,
     name: '',
@@ -50,6 +56,84 @@ const activeItem = ref({
     website: '',
 });
 const isEditMode = ref(false);
+const tableSearch = ref('');
+const tablePage = ref(1);
+const tablePageSize = ref(10);
+const tableSortKey = ref<SortKey>('name');
+const tableSortDirection = ref<'asc' | 'desc'>('asc');
+
+const filteredInstitutions = computed(() => {
+    const query = tableSearch.value.trim().toLowerCase();
+    const filtered = financialInstitutions.value.filter((institution) => {
+        if (!query) return true;
+        return [
+            institution.name,
+            institution.contact,
+            institution.email,
+            institution.website,
+            institution.description,
+            institution.address,
+        ].some((value) =>
+            String(value ?? '')
+                .toLowerCase()
+                .includes(query),
+        );
+    });
+
+    return [...filtered].sort((a, b) => {
+        const comparison = String(a[tableSortKey.value] ?? '')
+            .toLowerCase()
+            .localeCompare(String(b[tableSortKey.value] ?? '').toLowerCase());
+        return tableSortDirection.value === 'asc' ? comparison : -comparison;
+    });
+});
+
+const tablePageCount = computed(() =>
+    Math.max(
+        1,
+        Math.ceil(filteredInstitutions.value.length / tablePageSize.value),
+    ),
+);
+
+const paginatedInstitutions = computed(() => {
+    const start = (tablePage.value - 1) * tablePageSize.value;
+    return filteredInstitutions.value.slice(
+        start,
+        start + tablePageSize.value,
+    );
+});
+
+const tableRangeStart = computed(() =>
+    filteredInstitutions.value.length
+        ? (tablePage.value - 1) * tablePageSize.value + 1
+        : 0,
+);
+
+const tableRangeEnd = computed(() =>
+    Math.min(
+        tablePage.value * tablePageSize.value,
+        filteredInstitutions.value.length,
+    ),
+);
+
+const setTableSort = (key: SortKey) => {
+    if (tableSortKey.value === key) {
+        tableSortDirection.value =
+            tableSortDirection.value === 'asc' ? 'desc' : 'asc';
+        return;
+    }
+
+    tableSortKey.value = key;
+    tableSortDirection.value = 'asc';
+};
+
+watch([tableSearch, tablePageSize], () => {
+    tablePage.value = 1;
+});
+
+watch(tablePageCount, (pageCount) => {
+    if (tablePage.value > pageCount) tablePage.value = pageCount;
+});
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -76,10 +160,14 @@ const fetchFinancialInstitutions = async () => {
 };
 
 // Open drawer for create/edit
-const openDrawer = (item: FinancialInstitution | null = null) => {
+const openDrawer = (
+    item: FinancialInstitution | null = null,
+    viewOnly = false,
+) => {
     if (item) {
         activeItem.value = { ...item, logo_file: null };
-        isEditMode.value = true;
+        isEditMode.value = !viewOnly;
+        isViewMode.value = viewOnly;
     } else {
         activeItem.value = {
             id: null,
@@ -93,8 +181,14 @@ const openDrawer = (item: FinancialInstitution | null = null) => {
             website: '',
         };
         isEditMode.value = false;
+        isViewMode.value = false;
     }
     isDrawerOpen.value = true;
+};
+
+const beginEditing = () => {
+    isViewMode.value = false;
+    isEditMode.value = true;
 };
 
 // Confirm delete
@@ -157,6 +251,7 @@ const handleSave = async () => {
 
         await fetchFinancialInstitutions();
         isDrawerOpen.value = false;
+        isViewMode.value = false;
         activeItem.value = {
             id: null,
             name: '',
@@ -176,15 +271,6 @@ const handleSave = async () => {
 const handleLogoChange = (event: Event) => {
     const input = event.target as HTMLInputElement;
     activeItem.value.logo_file = input.files?.[0] ?? null;
-};
-
-// Format date
-const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-    });
 };
 
 onMounted(() => {
@@ -277,433 +363,607 @@ onMounted(() => {
                 <!-- Financial Institutions Table -->
                 <div
                     v-else
-                    class="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+                    class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 dark:border-gray-800 dark:bg-gray-900"
                 >
-                    <table
-                        class="w-full min-w-full divide-y divide-gray-200 dark:divide-gray-700"
-                    >
-                        <thead class="bg-gray-50 dark:bg-gray-900/50">
-                            <tr>
-                                <th
-                                    scope="col"
-                                    class="w-16 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                                >
-                                    #
-                                </th>
-                                <th
-                                    scope="col"
-                                    class="w-24 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                                >
-                                    Logo
-                                </th>
-                                <th
-                                    scope="col"
-                                    class="w-48 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                                >
-                                    Institution
-                                </th>
-                                <th
-                                    scope="col"
-                                    class="w-40 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                                >
-                                    Contact
-                                </th>
-                                <th
-                                    scope="col"
-                                    class="px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                                >
-                                    Description
-                                </th>
-                                <th
-                                    scope="col"
-                                    class="w-48 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                                >
-                                    Address
-                                </th>
-                                <th
-                                    scope="col"
-                                    class="w-32 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                                >
-                                    Created
-                                </th>
-                                <th
-                                    scope="col"
-                                    class="w-32 px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                                >
-                                    Updated
-                                </th>
-                                <th
-                                    scope="col"
-                                    class="w-24 px-4 py-3 text-right text-xs font-medium tracking-wider text-gray-500 uppercase dark:text-gray-400"
-                                >
-                                    Actions
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody
-                            class="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800"
+                    <div class="space-y-4">
+                        <div
+                            class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
                         >
-                            <tr
-                                v-for="(
-                                    institution, index
-                                ) in financialInstitutions"
-                                :key="institution.id"
-                                class="group transition-colors hover:bg-gray-50 dark:hover:bg-gray-900/50"
-                            >
-                                <!-- Row Number -->
-                                <td
-                                    class="px-4 py-4 align-top whitespace-nowrap"
+                            <Input
+                                v-model="tableSearch"
+                                type="search"
+                                placeholder="Search financial institutions..."
+                                class="sm:max-w-sm"
+                            />
+                            <div class="flex items-center gap-2">
+                                <label
+                                    for="financial-institution-page-size"
+                                    class="text-sm text-gray-600 dark:text-gray-300"
                                 >
-                                    <span
-                                        class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-yellow/40 text-sm font-semibold text-brand-green dark:text-brand-yellow-lighter"
-                                    >
-                                        {{ index + 1 }}
-                                    </span>
-                                </td>
-
-                                <!-- Logo -->
-                                <td
-                                    class="px-4 py-4 align-top whitespace-nowrap"
+                                    Rows per page
+                                </label>
+                                <select
+                                    id="financial-institution-page-size"
+                                    v-model.number="tablePageSize"
+                                    class="h-9 rounded-md border border-input bg-background px-3 text-sm"
                                 >
-                                    <div
-                                        class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
-                                    >
-                                        <img
-                                            :src="institution.logo_image"
-                                            class="h-full w-full object-contain"
-                                            @error="
-                                                (e) =>
-                                                    (e.target.src = `https://ui-avatars.com/api/?name=${institution.name}&background=4299e1&color=fff&bold=true&size=48`)
-                                            "
-                                        />
-                                    </div>
-                                </td>
+                                    <option :value="10">10</option>
+                                    <option :value="25">25</option>
+                                    <option :value="50">50</option>
+                                </select>
+                            </div>
+                        </div>
 
-                                <!-- Institution Name -->
-                                <td class="px-4 py-4 align-top">
-                                    <div class="flex flex-col">
-                                        <span
-                                            class="font-medium text-gray-900 dark:text-white"
+                        <div
+                            class="relative w-full overflow-auto rounded-xl border border-gray-200 dark:border-gray-800"
+                        >
+                            <table class="w-full caption-bottom text-sm">
+                                <thead
+                                    class="bg-gray-50 text-gray-600 dark:bg-gray-800/70 dark:text-gray-300"
+                                >
+                                    <tr class="border-b">
+                                        <th
+                                            class="h-10 w-12 px-4 text-left align-middle font-medium"
                                         >
-                                            {{ institution.name }}
-                                        </span>
-                                    </div>
-                                </td>
-
-                                <!-- Contact -->
-                                <td class="px-4 py-4 align-top">
-                                    <span
-                                        class="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-300"
+                                            #
+                                        </th>
+                                        <th
+                                            class="h-10 w-20 px-4 text-left align-middle font-medium"
+                                        >
+                                            Logo
+                                        </th>
+                                        <th
+                                            class="h-10 px-4 text-left align-middle font-medium"
+                                        >
+                                            <button
+                                                type="button"
+                                                class="flex items-center gap-1 font-medium"
+                                                @click="setTableSort('name')"
+                                            >
+                                                Institution
+                                                <ChevronDownIcon
+                                                    class="h-4 w-4 transition-transform"
+                                                    :class="{
+                                                        'rotate-180':
+                                                            tableSortKey ===
+                                                                'name' &&
+                                                            tableSortDirection ===
+                                                                'desc',
+                                                    }"
+                                                />
+                                            </button>
+                                        </th>
+                                        <th
+                                            class="h-10 px-4 text-left align-middle font-medium"
+                                        >
+                                            <button
+                                                type="button"
+                                                class="flex items-center gap-1 font-medium"
+                                                @click="
+                                                    setTableSort('contact')
+                                                "
+                                            >
+                                                Contact
+                                                <ChevronDownIcon
+                                                    class="h-4 w-4 transition-transform"
+                                                    :class="{
+                                                        'rotate-180':
+                                                            tableSortKey ===
+                                                                'contact' &&
+                                                            tableSortDirection ===
+                                                                'desc',
+                                                    }"
+                                                />
+                                            </button>
+                                        </th>
+                                        <th
+                                            class="h-10 px-4 text-left align-middle font-medium"
+                                        >
+                                            Description
+                                        </th>
+                                        <th
+                                            class="h-10 px-4 text-left align-middle font-medium"
+                                        >
+                                            <button
+                                                type="button"
+                                                class="flex items-center gap-1 font-medium"
+                                                @click="
+                                                    setTableSort('address')
+                                                "
+                                            >
+                                                Address
+                                                <ChevronDownIcon
+                                                    class="h-4 w-4 transition-transform"
+                                                    :class="{
+                                                        'rotate-180':
+                                                            tableSortKey ===
+                                                                'address' &&
+                                                            tableSortDirection ===
+                                                                'desc',
+                                                    }"
+                                                />
+                                            </button>
+                                        </th>
+                                        <th
+                                            class="h-10 px-4 text-right align-middle font-medium"
+                                        >
+                                            Actions
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody class="[&_tr:last-child]:border-0">
+                                    <tr
+                                        v-for="(
+                                            institution, index
+                                        ) in paginatedInstitutions"
+                                        :key="institution.id"
+                                        class="border-b border-gray-100 transition-colors hover:bg-gray-50/80 dark:border-gray-800 dark:hover:bg-gray-800/50"
                                     >
-                                        {{
-                                            institution.contact || 'No contact'
-                                        }}
-                                    </span>
-                                </td>
-
-                                <!-- Description -->
-                                <td class="max-w-xs px-4 py-4 align-top">
-                                    <p
-                                        class="line-clamp-2 text-sm text-gray-600 dark:text-gray-300"
-                                    >
-                                        {{
-                                            institution.description ||
-                                            institution.name
-                                        }}
-                                    </p>
-                                </td>
-
-                                <!-- Address -->
-                                <td class="px-4 py-4 align-top">
-                                    <div
-                                        v-if="institution.address"
-                                        class="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300"
-                                    >
-                                        <MapPinIcon
-                                            class="mt-0.5 h-4 w-4 flex-shrink-0 text-gray-400"
-                                        />
-                                        <span
-                                            class="max-w-[150px] truncate"
+                                        <td
+                                            class="p-4 align-middle font-medium text-gray-500"
+                                        >
+                                            {{ tableRangeStart + index }}
+                                        </td>
+                                        <td class="p-4 align-middle">
+                                            <div
+                                                class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+                                            >
+                                                <img
+                                                    :src="institution.logo_image"
+                                                    :alt="`${institution.name} logo`"
+                                                    class="h-full w-full object-contain"
+                                                    @error="
+                                                        (event) => {
+                                                            (
+                                                                event.target as HTMLImageElement
+                                                            ).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(institution.name)}&background=4299e1&color=fff&bold=true&size=48`;
+                                                        }
+                                                    "
+                                                />
+                                            </div>
+                                        </td>
+                                        <td class="p-4 align-middle">
+                                            <div
+                                                class="font-medium text-gray-900 dark:text-white"
+                                            >
+                                                {{ institution.name }}
+                                            </div>
+                                        </td>
+                                        <td class="p-4 align-middle">
+                                            <div>
+                                                {{
+                                                    institution.contact || '-'
+                                                }}
+                                            </div>
+                                            <div
+                                                class="text-xs text-gray-500 dark:text-gray-400"
+                                            >
+                                                {{ institution.email || '-' }}
+                                            </div>
+                                            <div
+                                                v-if="institution.website"
+                                                class="text-xs text-gray-500 dark:text-gray-400"
+                                            >
+                                                {{ institution.website }}
+                                            </div>
+                                        </td>
+                                        <td
+                                            class="max-w-xs p-4 align-middle"
+                                        >
+                                            <p
+                                                class="line-clamp-2 text-sm text-gray-600 dark:text-gray-300"
+                                            >
+                                                {{
+                                                    institution.description ||
+                                                    '-'
+                                                }}
+                                            </p>
+                                        </td>
+                                        <td
+                                            class="max-w-[220px] truncate p-4 align-middle"
                                             :title="institution.address"
                                         >
-                                            {{ institution.address }}
-                                        </span>
-                                    </div>
-                                    <span v-else class="text-sm text-gray-400"
-                                        >No address</span
+                                            {{
+                                                institution.address || '-'
+                                            }}
+                                        </td>
+                                        <td
+                                            class="p-4 text-right align-middle"
+                                        >
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger as-child>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                    >
+                                                        Action
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent
+                                                    align="end"
+                                                >
+                                                    <DropdownMenuItem
+                                                        @click="
+                                                            openDrawer(
+                                                                institution,
+                                                                true,
+                                                            )
+                                                        "
+                                                    >
+                                                        View
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        @click="
+                                                            openDrawer(
+                                                                institution,
+                                                            )
+                                                        "
+                                                    >
+                                                        Edit
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        class="text-red-600 focus:text-red-600"
+                                                        @click="
+                                                            confirmDelete(
+                                                                institution,
+                                                            )
+                                                        "
+                                                    >
+                                                        Delete
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </td>
+                                    </tr>
+                                    <tr
+                                        v-if="paginatedInstitutions.length === 0"
+                                        class="border-b"
                                     >
-                                </td>
+                                        <td
+                                            colspan="7"
+                                            class="h-24 p-4 text-center text-gray-500"
+                                        >
+                                            No financial institutions match
+                                            your search.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
 
-                                <!-- Created Date -->
-                                <td
-                                    class="px-4 py-4 align-top whitespace-nowrap"
+                        <div
+                            v-if="filteredInstitutions.length > 0"
+                            class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                            <p class="text-sm text-gray-600 dark:text-gray-300">
+                                Showing {{ tableRangeStart }}-{{
+                                    tableRangeEnd
+                                }}
+                                of {{ filteredInstitutions.length }}
+                            </p>
+                            <div class="flex items-center gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    :disabled="tablePage <= 1"
+                                    @click="tablePage--"
                                 >
-                                    <div
-                                        class="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300"
-                                    >
-                                        <Calendar
-                                            class="h-3.5 w-3.5 text-gray-400"
-                                        />
-                                        {{ formatDate(institution.created_at) }}
-                                    </div>
-                                </td>
-
-                                <!-- Updated Date -->
-                                <td
-                                    class="px-4 py-4 align-top whitespace-nowrap"
+                                    <ChevronLeftIcon class="mr-1 h-4 w-4" />
+                                    Previous
+                                </Button>
+                                <span
+                                    class="min-w-20 text-center text-sm text-gray-600 dark:text-gray-300"
                                 >
-                                    <div
-                                        class="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300"
-                                    >
-                                        <Clock4Icon
-                                            class="h-3.5 w-3.5 text-gray-400"
-                                        />
-                                        {{ formatDate(institution.updated_at) }}
-                                    </div>
-                                </td>
-
-                                <!-- Actions -->
-                                <td
-                                    class="px-4 py-4 text-right align-top whitespace-nowrap"
+                                    Page {{ tablePage }} of
+                                    {{ tablePageCount }}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    :disabled="tablePage >= tablePageCount"
+                                    @click="tablePage++"
                                 >
-                                    <div
-                                        class="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100"
-                                    >
-                                        <button
-                                            @click="openDrawer(institution)"
-                                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-[#4299e1] dark:hover:bg-gray-700"
-                                            title="View/Edit"
-                                        >
-                                            <PenSquareIcon class="h-4 w-4" />
-                                        </button>
-                                        <button
-                                            @click="confirmDelete(institution)"
-                                            class="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"
-                                            title="Delete"
-                                        >
-                                            <Trash2Icon class="h-4 w-4" />
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-
-                            <!-- Empty State -->
-                            <tr v-if="financialInstitutions.length === 0">
-                                <td colspan="9" class="px-4 py-12 text-center">
-                                    <div
-                                        class="flex flex-col items-center justify-center gap-3"
-                                    >
-                                        <BookOpenIcon
-                                            class="h-12 w-12 text-gray-400"
-                                        />
-                                        <h3
-                                            class="text-lg font-medium text-gray-900 dark:text-white"
-                                        >
-                                            No institutions found
-                                        </h3>
-                                        <p
-                                            class="text-sm text-gray-500 dark:text-gray-400"
-                                        >
-                                            Get started by adding your first
-                                            financial institution.
-                                        </p>
-                                        <button
-                                            @click="openCreateModal"
-                                            class="mt-2 inline-flex items-center gap-2 rounded-lg bg-[#4299e1] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#3182ce]"
-                                        >
-                                            <PlusIcon class="h-4 w-4" />
-                                            Add Institution
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                                    Next
+                                    <ChevronRightIcon class="ml-1 h-4 w-4" />
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Create/Edit Drawer -->
-            <Transition name="slide">
+            <!-- Create/Edit Modal -->
+            <Transition name="fade">
                 <div
                     v-if="isDrawerOpen"
-                    class="absolute inset-y-0 right-0 z-40 flex w-full max-w-md flex-col overflow-scroll border-l border-gray-800/50 bg-gradient-to-b from-[#0F172A] to-[#1e293b] p-10 shadow-[-20px_0_50px_rgba(0,0,0,0.3)] backdrop-blur-xl"
+                    class="fixed inset-0 z-50 overflow-y-auto"
                 >
-                    <button
+                    <div
+                        class="fixed inset-0 bg-gray-950/50 backdrop-blur-sm"
                         @click="isDrawerOpen = false"
-                        class="absolute top-8 right-8 text-gray-400 hover:text-white"
+                    ></div>
+                    <div
+                        class="relative flex min-h-full items-center justify-center p-4"
                     >
-                        <svg
-                            class="h-6 w-6"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
+                        <div
+                            class="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800"
                         >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M6 18L18 6M6 6l12 12"
-                            />
-                        </svg>
-                    </button>
+                            <div
+                                class="flex shrink-0 items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-5 dark:border-gray-700 dark:bg-gray-800"
+                            >
+                                <h2
+                                    class="text-xl font-semibold text-gray-900 dark:text-white"
+                                >
+                                    {{
+                                        isViewMode
+                                            ? 'Financial Institution Details'
+                                            : isEditMode
+                                              ? 'Edit Financial Institution'
+                                              : 'Add Financial Institution'
+                                    }}
+                                </h2>
+                                <button
+                                    type="button"
+                                    aria-label="Close"
+                                    @click="isDrawerOpen = false"
+                                    class="rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                                >
+                                    <XIcon class="h-5 w-5" />
+                                </button>
+                            </div>
 
-                    <h2 class="mb-2 text-2xl font-black text-white">
-                        {{ isEditMode ? 'Update' : 'Register' }} Institution
-                    </h2>
-                    <p class="mb-10 text-sm text-gray-400">
-                        {{ isEditMode ? 'Edit ' : 'Register ' }}Financial
-                        Institution Details
-                    </p>
+                            <div
+                                class="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6"
+                            >
+                                <div>
+                                    <label
+                                        for="institution-name"
+                                        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                                    >
+                                        Institution Name
+                                    </label>
+                                    <p
+                                        v-if="isViewMode"
+                                        class="rounded-lg border border-gray-200 p-3 text-gray-700 dark:border-gray-700 dark:text-gray-300"
+                                    >
+                                        {{ activeItem.name || 'Not provided' }}
+                                    </p>
+                                    <input
+                                        v-else
+                                        id="institution-name"
+                                        v-model="activeItem.name"
+                                        type="text"
+                                        placeholder="Enter institution name"
+                                        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm transition-colors placeholder:text-gray-400 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-brand-yellow"
+                                    />
+                                </div>
 
-                    <div class="space-y-8">
-                        <!-- Name -->
-                        <div
-                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
-                        >
-                            <label
-                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
-                            >
-                                Name
-                            </label>
-                            <input
-                                v-model="activeItem.name"
-                                placeholder="Enter institution name"
-                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
-                            />
-                        </div>
+                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <label
+                                            for="institution-email"
+                                            class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                                        >
+                                            Email Address
+                                        </label>
+                                        <p
+                                            v-if="isViewMode"
+                                            class="rounded-lg border border-gray-200 p-3 text-gray-700 dark:border-gray-700 dark:text-gray-300"
+                                        >
+                                            {{
+                                                activeItem.email ||
+                                                'Not provided'
+                                            }}
+                                        </p>
+                                        <input
+                                            v-else
+                                            id="institution-email"
+                                            v-model="activeItem.email"
+                                            type="email"
+                                            placeholder="name@example.com"
+                                            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm transition-colors placeholder:text-gray-400 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-brand-yellow"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label
+                                            for="institution-contact"
+                                            class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                                        >
+                                            Contact Number
+                                        </label>
+                                        <p
+                                            v-if="isViewMode"
+                                            class="rounded-lg border border-gray-200 p-3 text-gray-700 dark:border-gray-700 dark:text-gray-300"
+                                        >
+                                            {{
+                                                activeItem.contact ||
+                                                'Not provided'
+                                            }}
+                                        </p>
+                                        <input
+                                            v-else
+                                            id="institution-contact"
+                                            v-model="activeItem.contact"
+                                            type="tel"
+                                            placeholder="Phone number"
+                                            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm transition-colors placeholder:text-gray-400 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-brand-yellow"
+                                        />
+                                    </div>
+                                </div>
 
-                        <!-- Email -->
-                        <div
-                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
-                        >
-                            <label
-                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
-                            >
-                                Email
-                            </label>
-                            <input
-                                type="email"
-                                v-model="activeItem.email"
-                                placeholder="Company email address"
-                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
-                            />
-                        </div>
-                        <!-- Contact -->
-                        <div
-                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
-                        >
-                            <label
-                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
-                            >
-                                Contact
-                            </label>
-                            <input
-                                v-model="activeItem.contact"
-                                placeholder="Phone number or email"
-                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
-                            />
-                        </div>
+                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <label
+                                            for="institution-address"
+                                            class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                                        >
+                                            Address
+                                        </label>
+                                        <p
+                                            v-if="isViewMode"
+                                            class="rounded-lg border border-gray-200 p-3 text-gray-700 dark:border-gray-700 dark:text-gray-300"
+                                        >
+                                            {{
+                                                activeItem.address ||
+                                                'Not provided'
+                                            }}
+                                        </p>
+                                        <input
+                                            v-else
+                                            id="institution-address"
+                                            v-model="activeItem.address"
+                                            type="text"
+                                            placeholder="Physical address"
+                                            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm transition-colors placeholder:text-gray-400 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-brand-yellow"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label
+                                            for="institution-website"
+                                            class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                                        >
+                                            Website
+                                        </label>
+                                        <p
+                                            v-if="isViewMode"
+                                            class="break-all rounded-lg border border-gray-200 p-3 text-gray-700 dark:border-gray-700 dark:text-gray-300"
+                                        >
+                                            {{
+                                                activeItem.website ||
+                                                'Not provided'
+                                            }}
+                                        </p>
+                                        <input
+                                            v-else
+                                            id="institution-website"
+                                            v-model="activeItem.website"
+                                            type="url"
+                                            placeholder="https://example.com"
+                                            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm transition-colors placeholder:text-gray-400 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-brand-yellow"
+                                        />
+                                    </div>
+                                </div>
 
-                        <!-- Address -->
-                        <div
-                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
-                        >
-                            <label
-                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
-                            >
-                                Address
-                            </label>
-                            <input
-                                v-model="activeItem.address"
-                                placeholder="Physical address"
-                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
-                            />
-                        </div>
+                                <div>
+                                    <label
+                                        for="institution-description"
+                                        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                                    >
+                                        Description
+                                    </label>
+                                    <p
+                                        v-if="isViewMode"
+                                        class="min-h-12 whitespace-pre-line rounded-lg border border-gray-200 p-3 text-gray-700 dark:border-gray-700 dark:text-gray-300"
+                                    >
+                                        {{
+                                            activeItem.description ||
+                                            'Not provided'
+                                        }}
+                                    </p>
+                                    <textarea
+                                        v-else
+                                        id="institution-description"
+                                        v-model="activeItem.description"
+                                        placeholder="Describe this institution"
+                                        rows="4"
+                                        class="w-full resize-y rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm transition-colors placeholder:text-gray-400 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-brand-yellow"
+                                    ></textarea>
+                                </div>
 
-                        <!-- Description -->
-                        <div
-                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
-                        >
-                            <label
-                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
-                            >
-                                Description
-                            </label>
-                            <textarea
-                                v-model="activeItem.description"
-                                placeholder="enter description"
-                                rows="3"
-                                class="w-full resize-none border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
-                            ></textarea>
-                        </div>
+                                <div>
+                                    <label
+                                        for="institution-logo"
+                                        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                                    >
+                                        {{
+                                            isViewMode
+                                                ? 'Institution Logo'
+                                                : isEditMode
+                                                ? 'Replace Institution Logo'
+                                                : 'Institution Logo'
+                                        }}
+                                    </label>
+                                    <input
+                                        v-if="!isViewMode"
+                                        id="institution-logo"
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp,image/gif"
+                                        @change="handleLogoChange"
+                                        class="w-full rounded-lg border border-gray-300 bg-white text-sm text-gray-700 file:mr-4 file:border-0 file:bg-gray-100 file:px-4 file:py-3 file:font-medium file:text-gray-700 hover:file:bg-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:file:bg-gray-600 dark:file:text-white dark:hover:file:bg-gray-500"
+                                    />
+                                    <p
+                                        v-if="!isViewMode && activeItem.logo_file"
+                                        class="mt-2 text-sm text-gray-500 dark:text-gray-400"
+                                    >
+                                        Selected: {{ activeItem.logo_file.name }}
+                                    </p>
+                                    <p
+                                        v-if="!isViewMode"
+                                        class="mt-2 text-xs text-gray-500 dark:text-gray-400"
+                                    >
+                                        {{
+                                            isEditMode
+                                                ? 'Choose a new image to replace the current logo, or leave empty to keep it.'
+                                                : 'JPEG, PNG, WebP or GIF. Maximum 2 MB.'
+                                        }}
+                                    </p>
+                                    <img
+                                        v-if="activeItem.logo_image"
+                                        :src="activeItem.logo_image"
+                                        alt="Current institution logo"
+                                        class="mt-3 h-16 w-16 rounded-lg border border-gray-200 object-contain dark:border-gray-700"
+                                    />
+                                    <p
+                                        v-else-if="isViewMode"
+                                        class="text-sm text-gray-500 dark:text-gray-400"
+                                    >
+                                        No logo provided
+                                    </p>
+                                </div>
+                            </div>
 
-                        <!-- Website URL -->
-                        <div
-                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
-                        >
-                            <label
-                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
+                            <div
+                                class="flex shrink-0 justify-end gap-3 border-t border-gray-200 bg-white px-6 py-4 dark:border-gray-700 dark:bg-gray-800"
                             >
-                                Website URL
-                            </label>
-                            <input
-                                v-model="activeItem.website"
-                                :placeholder="
-                                    'https://' + activeItem.name + '.com'
-                                "
-                                type="url"
-                                class="w-full border-none bg-transparent p-0 text-lg font-medium text-white placeholder-gray-600 focus:ring-0"
-                            />
-                        </div>
-                        <!-- Institution Logo -->
-                        <div
-                            class="border-b border-gray-800 pb-2 transition-all focus-within:border-[#4299e1]"
-                        >
-                            <label
-                                class="block text-[10px] font-bold tracking-tighter text-gray-400 uppercase"
-                            >
-                                {{
-                                    isEditMode
-                                        ? 'Replace Institution Logo'
-                                        : 'Institution Logo'
-                                }}
-                            </label>
-                            <input
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp,image/gif"
-                                @change="handleLogoChange"
-                                class="w-full text-sm text-gray-400 file:mr-4 file:rounded-lg file:border-0 file:bg-[#4299e1] file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-[#2c5282]"
-                            />
-                            <p
-                                v-if="activeItem.logo_file"
-                                class="mt-2 text-sm text-gray-300"
-                            >
-                                Selected: {{ activeItem.logo_file.name }}
-                            </p>
-                            <p class="mt-2 text-xs text-gray-500">
-                                {{
-                                    isEditMode
-                                        ? 'Choose a new image to replace the current logo, or leave empty to keep it.'
-                                        : 'JPEG, PNG, WebP or GIF. Maximum 2 MB.'
-                                }}
-                            </p>
-                            <img
-                                v-if="isEditMode && activeItem.logo_image"
-                                :src="activeItem.logo_image"
-                                alt="Current institution logo"
-                                class="mt-3 h-16 w-16 rounded-lg border border-gray-700 object-contain"
-                            />
+                                <button
+                                    v-if="!isViewMode"
+                                    type="button"
+                                    @click="isDrawerOpen = false"
+                                    class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    v-if="isViewMode"
+                                    type="button"
+                                    @click="isDrawerOpen = false"
+                                    class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                                >
+                                    Close
+                                </button>
+                                <button
+                                    v-if="isViewMode"
+                                    type="button"
+                                    @click="beginEditing"
+                                    class="inline-flex items-center gap-2 rounded-lg bg-brand-green px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-green/90 dark:bg-brand-yellow dark:text-gray-900 dark:hover:bg-brand-yellow/90"
+                                >
+                                    Edit
+                                </button>
+                                <button
+                                    v-if="!isViewMode"
+                                    type="button"
+                                    @click="handleSave"
+                                    class="inline-flex items-center gap-2 rounded-lg bg-brand-green px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-green/90 dark:bg-brand-yellow dark:text-gray-900 dark:hover:bg-brand-yellow/90"
+                                >
+                                    {{
+                                        isEditMode
+                                            ? 'Save Changes'
+                                            : 'Create Institution'
+                                    }}
+                                </button>
+                            </div>
                         </div>
                     </div>
-
-                    <button
-                        @click="handleSave"
-                        class="mt-auto rounded-2xl bg-gradient-to-r from-[#4299e1] to-[#2c5282] py-4 font-bold text-white transition-all hover:shadow-lg hover:shadow-[#4299e1]/20"
-                    >
-                        {{
-                            isEditMode ? 'Save Changes' : 'Complete Onboarding'
-                        }}
-                    </button>
                 </div>
             </Transition>
 
@@ -765,17 +1025,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* Smooth slide transition for drawer */
-.slide-enter-active,
-.slide-leave-active {
-    transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.slide-enter-from,
-.slide-leave-to {
-    transform: translateX(100%);
-    opacity: 0;
-}
-
 /* Fade transition for modal */
 .fade-enter-active,
 .fade-leave-active {
