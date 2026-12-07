@@ -640,7 +640,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <Head title="Buyers_Suppliers" />
+    <Head title="Buyers - Suppliers" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div
@@ -655,7 +655,7 @@ onMounted(() => {
                         <h1
                             class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white"
                         >
-                            Buyers-Suppliers
+                            Buyers - Suppliers
                         </h1>
                         <p
                             class="mt-1 text-sm text-gray-500 dark:text-gray-400"
