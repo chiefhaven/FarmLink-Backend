@@ -14,13 +14,23 @@ class BuyerSupplier extends Model
 
     protected $fillable = [
         'name',
+        'description',
         'contact',
+        'email',
         'address',
         'type',
+        'is_active',
         'preferred_crops',
         'latitude',
         'longitude',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+        ];
+    }
 
     public function purchases_supplies()
     {

@@ -1,11 +1,19 @@
 <script setup lang="ts">
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { addErrorToast, addSuccessToast } from '@/lib/toasts';
 import { dashboard } from '@/routes';
 import { Price, type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, onMounted, reactive, ref } from 'vue';
-import { addErrorToast, addSuccessToast } from '@/lib/toasts';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 
 import { formatDate } from '@/lib/functions';
 import {
@@ -52,6 +60,11 @@ const marketPricesCount = ref<number | undefined>(0);
 const error = ref<string | null>('');
 const prices = ref<Price[] | null>(null);
 const expandedPriceListings = ref<number[]>([]);
+const tableSearch = ref('');
+const tablePage = ref(1);
+const tablePageSize = ref(10);
+const tableSortKey = ref<'name' | 'type' | 'listings'>('name');
+const tableSortDirection = ref<'asc' | 'desc'>('asc');
 //-> View/Edit Buyer-Supplier Modal
 const showViewBuyerSupplierModal = ref(false);
 const isFetchingBuyerSupplier = ref(false);
@@ -145,24 +158,12 @@ const enableBuyerSupplierEditMode = () => {
 
 // Cancel edit mode
 const cancelBuyerSupplierEditMode = () => {
-    editBuyerSupplierMode.value = false;
-    if (
-        selectedBuyerSupplier.value &&
-        Object.keys(originalBuyerSupplierData.value).length > 0
-    ) {
-        editingBuyerSupplier.value = { ...selectedBuyerSupplier.value };
-        Object.keys(originalBuyerSupplierData.value).forEach((key) => {
-            editingBuyerSupplier.value[key] =
-                originalBuyerSupplierData.value[key];
-        });
-    }
-    saveBuyerSupplierError.value = '';
+    closeBuyerSupplierViewModal();
 };
 
-const editBuyerSupplier = (buyerSupplier: any) => {
-    // console.log('Edit Buyer/Supplier ID:', buyerSupplier);//debug
-    //use angle brackets to get the id
-    openBuyerSupplierViewModal(buyerSupplier); //pass the id to the modal
+const editBuyerSupplier = async (buyerSupplierId: number) => {
+    await openBuyerSupplierViewModal(buyerSupplierId);
+    if (selectedBuyerSupplier.value) enableBuyerSupplierEditMode();
 };
 
 // Save changes
@@ -184,46 +185,52 @@ const saveBuyerSupplierChanges = async () => {
         addErrorToast(message);
         return;
     }
-    if (name.length > 255) {
-        const message = 'Buyer/Supplier name must not exceed 255 characters';
+    if (name.length > 191) {
+        const message = 'Buyer/Supplier name must not exceed 191 characters';
         saveBuyerSupplierError.value = message;
         addErrorToast(message);
         return;
     }
-    if (contact && contact.length > 13) {
-        const message = 'Contact must not exceed 13 characters';
+    if (contact && contact.length > 191) {
+        const message = 'Contact must not exceed 191 characters';
         saveBuyerSupplierError.value = message;
         addErrorToast(message);
         return;
     }
-    if (address && address.length > 255) {
-        const message = 'Address must not exceed 255 characters';
+    if (address && address.length > 191) {
+        const message = 'Address must not exceed 191 characters';
         saveBuyerSupplierError.value = message;
         addErrorToast(message);
         return;
     }
+
+    const description = editingBuyerSupplier.value.description?.trim() || null;
+    const email = editingBuyerSupplier.value.email?.trim() || null;
 
     isSavingBuyerSupplier.value = true;
     saveBuyerSupplierError.value = '';
 
     try {
         const { data } = await axios.put(
-            `buyers-suppliers/${editingBuyerSupplier.value.id}`,
+            `/buyers-suppliers/${editingBuyerSupplier.value.id}`,
             {
                 name,
-                // description: editingBuyerSupplier.value.description.trim(),
-                // email: editingBuyerSupplier.value.email?.trim() || null,
+                description,
+                email,
                 contact: contact || null,
                 address: address || null,
                 type: editingBuyerSupplier.value.type,
-                updated_at: new Date().toISOString(),
-                // is_active: editingBuyerSupplier.value.is_active, //not in db
+                is_active: editingBuyerSupplier.value.is_active,
             },
         );
 
         // Update selected buyer-supplier
         selectedBuyerSupplier.value = data.data;
         editingBuyerSupplier.value = { ...data.data };
+        buyersSuppliers.value = buyersSuppliers.value.map(
+            (buyerSupplier: any) =>
+                buyerSupplier.id === data.data.id ? data.data : buyerSupplier,
+        );
 
         // Exit edit mode
         editBuyerSupplierMode.value = false;
@@ -239,10 +246,14 @@ const saveBuyerSupplierChanges = async () => {
             is_active: editingBuyerSupplier.value.is_active,
         };
         addSuccessToast(data.message || 'Buyer/Supplier updated successfully');
+        showViewBuyerSupplierModal.value = false;
     } catch (error: any) {
+        const validationMessage = error.response?.data?.errors
+            ? Object.values(error.response.data.errors).flat()[0]
+            : null;
         saveBuyerSupplierError.value =
+            validationMessage ||
             error.response?.data?.message ||
-            error.response?.data?.errors?.name?.[0] ||
             error.message ||
             'Failed to save changes';
     } finally {
@@ -297,6 +308,93 @@ const togglePriceListing = (buyer_supplier_id: number) => {
         expandedPriceListings.value.push(buyer_supplier_id);
     }
 };
+
+const filteredBuyerSuppliers = computed(() => {
+    const search = tableSearch.value.trim().toLowerCase();
+    const filtered = buyersSuppliers.value.filter((buyerSupplier: any) => {
+        if (!search) return true;
+        return [
+            buyerSupplier.name,
+            buyerSupplier.description,
+            buyerSupplier.type,
+            buyerSupplier.contact,
+            buyerSupplier.address,
+            buyerSupplier.email,
+        ].some((value) =>
+            String(value ?? '')
+                .toLowerCase()
+                .includes(search),
+        );
+    });
+
+    return [...filtered].sort((a: any, b: any) => {
+        let aValue: string | number = '';
+        let bValue: string | number = '';
+
+        if (tableSortKey.value === 'listings') {
+            aValue = a.produce_prices?.length || 0;
+            bValue = b.produce_prices?.length || 0;
+        } else {
+            aValue = String(a[tableSortKey.value] ?? '').toLowerCase();
+            bValue = String(b[tableSortKey.value] ?? '').toLowerCase();
+        }
+
+        if (typeof aValue === 'number' && typeof bValue === 'number') {
+            return tableSortDirection.value === 'asc'
+                ? aValue - bValue
+                : bValue - aValue;
+        }
+
+        const comparison = String(aValue).localeCompare(String(bValue));
+        return tableSortDirection.value === 'asc' ? comparison : -comparison;
+    });
+});
+
+const tablePageCount = computed(() =>
+    Math.max(
+        1,
+        Math.ceil(filteredBuyerSuppliers.value.length / tablePageSize.value),
+    ),
+);
+
+const paginatedBuyerSuppliers = computed(() => {
+    const start = (tablePage.value - 1) * tablePageSize.value;
+    return filteredBuyerSuppliers.value.slice(
+        start,
+        start + tablePageSize.value,
+    );
+});
+
+const tableRangeStart = computed(() =>
+    filteredBuyerSuppliers.value.length === 0
+        ? 0
+        : (tablePage.value - 1) * tablePageSize.value + 1,
+);
+
+const tableRangeEnd = computed(() =>
+    Math.min(
+        tablePage.value * tablePageSize.value,
+        filteredBuyerSuppliers.value.length,
+    ),
+);
+
+const setTableSort = (key: 'name' | 'type' | 'listings') => {
+    if (tableSortKey.value === key) {
+        tableSortDirection.value =
+            tableSortDirection.value === 'asc' ? 'desc' : 'asc';
+    } else {
+        tableSortKey.value = key;
+        tableSortDirection.value = 'asc';
+    }
+};
+
+watch([tableSearch, tablePageSize], () => {
+    tablePage.value = 1;
+});
+
+watch(tablePageCount, (pageCount) => {
+    if (tablePage.value > pageCount) tablePage.value = pageCount;
+});
 
 // fetch all buyers-suppliers
 const fetchBuyersSuppliers = async () => {
@@ -725,6 +823,402 @@ onMounted(() => {
                 <div class="p-6">
                     <!-- Buyers Suppliers List -->
                     <div class="space-y-4">
+                        <div
+                            class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                            <Input
+                                v-model="tableSearch"
+                                type="search"
+                                placeholder="Search buyers and suppliers..."
+                                class="sm:max-w-sm"
+                            />
+                            <div class="flex items-center gap-2">
+                                <label
+                                    for="buyer-supplier-page-size"
+                                    class="text-sm text-gray-600 dark:text-gray-300"
+                                >
+                                    Rows per page
+                                </label>
+                                <select
+                                    id="buyer-supplier-page-size"
+                                    v-model.number="tablePageSize"
+                                    class="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                                >
+                                    <option :value="10">10</option>
+                                    <option :value="25">25</option>
+                                    <option :value="50">50</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div
+                            v-if="buyersSuppliers.length > 0"
+                            class="relative w-full overflow-auto rounded-md border"
+                        >
+                            <table class="w-full caption-bottom text-sm">
+                                <thead class="[&_tr]:border-b">
+                                    <tr class="border-b">
+                                        <th
+                                            class="h-10 w-12 px-4 text-left align-middle font-medium"
+                                        >
+                                            #
+                                        </th>
+                                        <th
+                                            class="h-10 px-4 text-left align-middle font-medium"
+                                        >
+                                            <button
+                                                type="button"
+                                                class="flex items-center gap-1 font-medium"
+                                                @click="setTableSort('name')"
+                                            >
+                                                Name
+                                                <ChevronDownIcon
+                                                    class="h-4 w-4 transition-transform"
+                                                    :class="{
+                                                        'rotate-180':
+                                                            tableSortKey ===
+                                                                'name' &&
+                                                            tableSortDirection ===
+                                                                'desc',
+                                                    }"
+                                                />
+                                            </button>
+                                        </th>
+                                        <th
+                                            class="h-10 px-4 text-left align-middle font-medium"
+                                        >
+                                            <button
+                                                type="button"
+                                                class="flex items-center gap-1 font-medium"
+                                                @click="setTableSort('type')"
+                                            >
+                                                Type
+                                                <ChevronDownIcon
+                                                    class="h-4 w-4 transition-transform"
+                                                    :class="{
+                                                        'rotate-180':
+                                                            tableSortKey ===
+                                                                'type' &&
+                                                            tableSortDirection ===
+                                                                'desc',
+                                                    }"
+                                                />
+                                            </button>
+                                        </th>
+                                        <th
+                                            class="h-10 px-4 text-left align-middle font-medium"
+                                        >
+                                            Contact
+                                        </th>
+                                        <th
+                                            class="h-10 px-4 text-left align-middle font-medium"
+                                        >
+                                            Address
+                                        </th>
+                                        <th
+                                            class="h-10 px-4 text-left align-middle font-medium"
+                                        >
+                                            <button
+                                                type="button"
+                                                class="flex items-center gap-1 font-medium"
+                                                @click="
+                                                    setTableSort('listings')
+                                                "
+                                            >
+                                                Listings
+                                                <ChevronDownIcon
+                                                    class="h-4 w-4 transition-transform"
+                                                    :class="{
+                                                        'rotate-180':
+                                                            tableSortKey ===
+                                                                'listings' &&
+                                                            tableSortDirection ===
+                                                                'desc',
+                                                    }"
+                                                />
+                                            </button>
+                                        </th>
+                                        <th
+                                            class="h-10 px-4 text-right align-middle font-medium"
+                                        >
+                                            Actions
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody class="[&_tr:last-child]:border-0">
+                                    <template
+                                        v-for="(
+                                            buyerSupplier, index
+                                        ) in paginatedBuyerSuppliers"
+                                        :key="buyerSupplier.id"
+                                    >
+                                        <tr
+                                            class="border-b transition-colors hover:bg-muted/50"
+                                        >
+                                            <td
+                                                class="p-4 align-middle font-medium text-gray-500"
+                                            >
+                                                {{ tableRangeStart + index }}
+                                            </td>
+                                            <td class="p-4 align-middle">
+                                                <div
+                                                    class="font-medium text-gray-900 dark:text-white"
+                                                >
+                                                    {{ buyerSupplier.name }}
+                                                </div>
+                                                <div
+                                                    class="mt-1 max-w-xs truncate text-xs text-gray-500 dark:text-gray-400"
+                                                >
+                                                    {{
+                                                        buyerSupplier.description ||
+                                                        'No description'
+                                                    }}
+                                                </div>
+                                            </td>
+                                            <td class="p-4 align-middle">
+                                                <span
+                                                    class="inline-flex rounded-full px-2 py-1 text-xs font-medium"
+                                                    :class="
+                                                        getTypeBadgeClass(
+                                                            buyerSupplier.type,
+                                                        )
+                                                    "
+                                                >
+                                                    {{
+                                                        getTypeLabel(
+                                                            buyerSupplier.type,
+                                                        )
+                                                    }}
+                                                </span>
+                                            </td>
+                                            <td class="p-4 align-middle">
+                                                <div>
+                                                    {{
+                                                        buyerSupplier.contact ||
+                                                        '-'
+                                                    }}
+                                                </div>
+                                                <div
+                                                    class="text-xs text-gray-500"
+                                                >
+                                                    {{
+                                                        buyerSupplier.email ||
+                                                        '-'
+                                                    }}
+                                                </div>
+                                            </td>
+                                            <td
+                                                class="max-w-[220px] truncate p-4 align-middle"
+                                            >
+                                                {{
+                                                    buyerSupplier.address || '-'
+                                                }}
+                                            </td>
+                                            <td class="p-4 align-middle">
+                                                <button
+                                                    type="button"
+                                                    class="inline-flex items-center gap-1 text-brand-green hover:underline dark:text-brand-yellow"
+                                                    @click="
+                                                        togglePriceListing(
+                                                            buyerSupplier.id,
+                                                        )
+                                                    "
+                                                >
+                                                    {{
+                                                        buyerSupplier
+                                                            .produce_prices
+                                                            ?.length || 0
+                                                    }}
+                                                    <ChevronDownIcon
+                                                        class="h-4 w-4 transition-transform"
+                                                        :class="{
+                                                            'rotate-180':
+                                                                expandedPriceListings.includes(
+                                                                    buyerSupplier.id,
+                                                                ),
+                                                        }"
+                                                    />
+                                                </button>
+                                            </td>
+                                            <td
+                                                class="p-4 text-right align-middle"
+                                            >
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger
+                                                        as-child
+                                                    >
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                        >
+                                                            Action
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent
+                                                        align="end"
+                                                    >
+                                                        <DropdownMenuItem
+                                                            @click="
+                                                                openBuyerSupplierViewModal(
+                                                                    buyerSupplier.id,
+                                                                )
+                                                            "
+                                                        >
+                                                            View
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            @click="
+                                                                editBuyerSupplier(
+                                                                    buyerSupplier.id,
+                                                                )
+                                                            "
+                                                        >
+                                                            Edit
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            class="text-red-600 focus:text-red-600"
+                                                            @click="
+                                                                handleDeleteBuyerSupplier(
+                                                                    buyerSupplier.id,
+                                                                )
+                                                            "
+                                                        >
+                                                            Delete
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </td>
+                                        </tr>
+                                        <tr
+                                            v-if="
+                                                expandedPriceListings.includes(
+                                                    buyerSupplier.id,
+                                                )
+                                            "
+                                            class="border-b"
+                                        >
+                                            <td
+                                                colspan="7"
+                                                class="bg-gray-50 p-4 align-middle dark:bg-gray-900/40"
+                                            >
+                                                <div class="py-2">
+                                                    <h4
+                                                        class="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-200"
+                                                    >
+                                                        Market Price Listings
+                                                    </h4>
+                                                    <div
+                                                        v-if="
+                                                            buyerSupplier
+                                                                .produce_prices
+                                                                ?.length
+                                                        "
+                                                        class="space-y-2"
+                                                    >
+                                                        <div
+                                                            v-for="(
+                                                                price,
+                                                                priceIndex
+                                                            ) in buyerSupplier.produce_prices"
+                                                            :key="price.id"
+                                                            class="flex items-center justify-between rounded-md border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800"
+                                                        >
+                                                            <div>
+                                                                <span
+                                                                    class="mr-2 text-xs text-gray-400"
+                                                                    >{{
+                                                                        priceIndex +
+                                                                        1
+                                                                    }}.</span
+                                                                >
+                                                                <span
+                                                                    class="font-medium text-gray-900 dark:text-white"
+                                                                    >{{
+                                                                        price.market
+                                                                    }}</span
+                                                                >
+                                                                <span
+                                                                    class="ml-3 text-sm text-gray-500"
+                                                                    >Price:
+                                                                    {{
+                                                                        price.price
+                                                                    }}</span
+                                                                >
+                                                            </div>
+                                                            <span
+                                                                class="text-xs text-gray-500"
+                                                                >Created:
+                                                                {{
+                                                                    formatDate(
+                                                                        price.created_at,
+                                                                    )
+                                                                }}</span
+                                                            >
+                                                        </div>
+                                                    </div>
+                                                    <p
+                                                        v-else
+                                                        class="rounded-md border border-dashed p-4 text-center text-sm text-gray-500"
+                                                    >
+                                                        No market price listings
+                                                        created yet
+                                                    </p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    <tr
+                                        v-if="
+                                            filteredBuyerSuppliers.length === 0
+                                        "
+                                        class="border-b"
+                                    >
+                                        <td
+                                            colspan="7"
+                                            class="h-24 p-4 text-center text-gray-500"
+                                        >
+                                            No buyers-suppliers match your
+                                            search.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div
+                            v-if="filteredBuyerSuppliers.length > 0"
+                            class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                            <p class="text-sm text-gray-600 dark:text-gray-300">
+                                Showing {{ tableRangeStart }}-{{
+                                    tableRangeEnd
+                                }}
+                                of {{ filteredBuyerSuppliers.length }}
+                            </p>
+                            <div class="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    class="rounded-md border px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                                    :disabled="tablePage === 1"
+                                    @click="tablePage--"
+                                >
+                                    Previous
+                                </button>
+                                <span class="text-sm"
+                                    >Page {{ tablePage }} of
+                                    {{ tablePageCount }}</span
+                                >
+                                <button
+                                    type="button"
+                                    class="rounded-md border px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                                    :disabled="tablePage === tablePageCount"
+                                    @click="tablePage++"
+                                >
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+
                         <!-- empty state -->
                         <div
                             v-if="buyersSuppliers.length === 0"
@@ -757,6 +1251,7 @@ onMounted(() => {
 
                         <!-- Buyers_Suppliers Cards -->
                         <div
+                            v-if="false"
                             v-for="(buyer_supplier, index) in buyersSuppliers"
                             :key="buyer_supplier.id"
                             class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-700 dark:bg-background"
@@ -1593,29 +2088,50 @@ onMounted(() => {
         <div class="flex min-h-full items-center justify-center p-4">
             <!-- Modal Content -->
             <div
-                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
+                class="relative flex max-h-[92vh] w-full max-w-3xl transform flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl transition-all dark:border-gray-700 dark:bg-gray-800"
             >
                 <!-- Modal Header -->
                 <div
-                    class="border-b border-gray-200 px-6 py-4 dark:border-gray-700"
+                    class="flex shrink-0 items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-5 dark:border-gray-700 dark:bg-gray-800"
                 >
-                    <div class="flex items-center justify-between">
+                    <div>
+                        <p
+                            class="text-xs font-semibold tracking-wider text-brand-green uppercase dark:text-brand-yellow"
+                        >
+                            Buyers & suppliers
+                        </p>
                         <h3
-                            class="text-xl font-semibold text-gray-900 dark:text-white"
+                            class="mt-1 text-xl font-semibold text-gray-900 dark:text-white"
                         >
-                            Buyer-Supplier Details
+                            {{
+                                editBuyerSupplierMode
+                                    ? 'Edit buyer/supplier'
+                                    : 'Buyer/supplier details'
+                            }}
                         </h3>
-                        <button
-                            @click="closeBuyerSupplierViewModal"
-                            class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-white"
+                        <p
+                            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
                         >
-                            <XIcon class="h-5 w-5" />
-                        </button>
+                            {{
+                                editBuyerSupplierMode
+                                    ? 'Update organization details and contact information.'
+                                    : 'Review organization details and market activity.'
+                            }}
+                        </p>
                     </div>
+                    <button
+                        type="button"
+                        aria-label="Close"
+                        :disabled="isSavingBuyerSupplier"
+                        @click="closeBuyerSupplierViewModal"
+                        class="rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-900 disabled:opacity-50 dark:hover:bg-gray-700 dark:hover:text-white"
+                    >
+                        <XIcon class="h-5 w-5" />
+                    </button>
                 </div>
 
                 <!-- Modal Body -->
-                <div class="px-6 py-4">
+                <div class="min-h-0 flex-1 overflow-y-auto px-6 py-6">
                     <!-- Loading State -->
                     <div
                         v-if="isFetchingBuyerSupplier"
@@ -1651,7 +2167,25 @@ onMounted(() => {
                     </div>
 
                     <!-- Success State -->
-                    <div v-else-if="selectedBuyerSupplier" class="space-y-6">
+                    <div v-else-if="selectedBuyerSupplier" class="space-y-5">
+                        <div
+                            v-if="editBuyerSupplierMode"
+                            class="rounded-lg border border-blue-100 bg-blue-50/70 px-4 py-3 dark:border-blue-900/50 dark:bg-blue-900/20"
+                        >
+                            <p
+                                class="text-sm font-medium text-blue-900 dark:text-blue-200"
+                            >
+                                Editing {{ selectedBuyerSupplier.name }}
+                            </p>
+                            <p
+                                class="mt-0.5 text-xs text-blue-700 dark:text-blue-300"
+                            >
+                                Fields marked with
+                                <span class="font-semibold">*</span> are
+                                required.
+                            </p>
+                        </div>
+
                         <!-- Buyer-Supplier ID -->
                         <div class="flex flex-wrap items-center gap-3">
                             <span
@@ -1684,11 +2218,33 @@ onMounted(() => {
                             </span>
                         </div>
 
+                        <div
+                            v-if="editBuyerSupplierMode"
+                            class="border-b border-gray-200 pb-2 dark:border-gray-700"
+                        >
+                            <h4
+                                class="text-sm font-semibold text-gray-900 dark:text-white"
+                            >
+                                Organization information
+                            </h4>
+                            <p
+                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Set the name and a short description.
+                            </p>
+                        </div>
+
                         <!-- Name -->
                         <div>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                >Name</label
+                                for="edit-buyer-supplier-name"
+                                class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                                >Name
+                                <span
+                                    v-if="editBuyerSupplierMode"
+                                    class="text-red-500"
+                                    >*</span
+                                ></label
                             >
                             <div
                                 v-if="!editBuyerSupplierMode"
@@ -1702,9 +2258,11 @@ onMounted(() => {
                             </div>
                             <div v-else>
                                 <input
+                                    id="edit-buyer-supplier-name"
                                     v-model="editingBuyerSupplier!.name"
                                     type="text"
-                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-lg font-semibold transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    placeholder="Organization name"
+                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-base font-medium transition-colors placeholder:text-gray-400 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-brand-yellow"
                                     :disabled="isSavingBuyerSupplier"
                                 />
                             </div>
@@ -1713,7 +2271,8 @@ onMounted(() => {
                         <!-- Description -->
                         <div>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                for="edit-buyer-supplier-description"
+                                class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                                 >Description</label
                             >
                             <div
@@ -1728,20 +2287,38 @@ onMounted(() => {
                             </div>
                             <div v-else>
                                 <textarea
+                                    id="edit-buyer-supplier-description"
                                     v-model="editingBuyerSupplier!.description"
-                                    rows="3"
-                                    class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-base transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                    rows="4"
+                                    placeholder="Briefly describe this organization"
+                                    class="w-full resize-y rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm transition-colors placeholder:text-gray-400 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-brand-yellow"
                                     :disabled="isSavingBuyerSupplier"
                                 ></textarea>
                             </div>
                         </div>
 
                         <!-- Contact Information -->
+                        <div
+                            v-if="editBuyerSupplierMode"
+                            class="border-b border-gray-200 pb-2 dark:border-gray-700"
+                        >
+                            <h4
+                                class="text-sm font-semibold text-gray-900 dark:text-white"
+                            >
+                                Contact information
+                            </h4>
+                            <p
+                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Keep contact details current so partners can
+                                reach you.
+                            </p>
+                        </div>
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <!-- Email -->
                             <div>
                                 <label
-                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                                     >Email Address</label
                                 >
                                 <div
@@ -1776,7 +2353,8 @@ onMounted(() => {
                                                 editingBuyerSupplier!.email
                                             "
                                             type="email"
-                                            class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                            placeholder="name@example.com"
+                                            class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 text-sm transition-colors placeholder:text-gray-400 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-brand-yellow"
                                             :disabled="isSavingBuyerSupplier"
                                         />
                                     </div>
@@ -1786,7 +2364,7 @@ onMounted(() => {
                             <!-- Phone -->
                             <div>
                                 <label
-                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                    class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                                     >Phone Number</label
                                 >
                                 <div
@@ -1821,7 +2399,8 @@ onMounted(() => {
                                                 editingBuyerSupplier!.contact
                                             "
                                             type="tel"
-                                            class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                            placeholder="Phone number"
+                                            class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 text-sm transition-colors placeholder:text-gray-400 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-brand-yellow"
                                             :disabled="isSavingBuyerSupplier"
                                         />
                                     </div>
@@ -1830,9 +2409,24 @@ onMounted(() => {
                         </div>
 
                         <!-- Location -->
+                        <div
+                            v-if="editBuyerSupplierMode"
+                            class="border-b border-gray-200 pb-2 dark:border-gray-700"
+                        >
+                            <h4
+                                class="text-sm font-semibold text-gray-900 dark:text-white"
+                            >
+                                Location
+                            </h4>
+                            <p
+                                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Add the business address or area of operation.
+                            </p>
+                        </div>
                         <div>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                                 >Location / Address</label
                             >
                             <div
@@ -1863,7 +2457,8 @@ onMounted(() => {
                                     <input
                                         v-model="editingBuyerSupplier!.address"
                                         type="text"
-                                        class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500"
+                                        placeholder="Town, district, or street address"
+                                        class="w-full rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 text-sm transition-colors placeholder:text-gray-400 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-brand-yellow"
                                         :disabled="isSavingBuyerSupplier"
                                     />
                                 </div>
@@ -1925,8 +2520,19 @@ onMounted(() => {
 
                         <!-- Type Selection (Edit Mode Only) -->
                         <div v-if="editBuyerSupplierMode">
+                            <h4
+                                class="mb-1 text-sm font-semibold text-gray-900 dark:text-white"
+                            >
+                                Business profile
+                            </h4>
+                            <p
+                                class="mb-4 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Choose how this organization participates in the
+                                marketplace.
+                            </p>
                             <label
-                                class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
+                                class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                                 >Type</label
                             >
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -2045,7 +2651,21 @@ onMounted(() => {
 
                         <!-- Status -->
                         <div>
+                            <h4
+                                v-if="editBuyerSupplierMode"
+                                class="mb-1 text-sm font-semibold text-gray-900 dark:text-white"
+                            >
+                                Status
+                            </h4>
+                            <p
+                                v-if="editBuyerSupplierMode"
+                                class="mb-3 text-xs text-gray-500 dark:text-gray-400"
+                            >
+                                Set whether this organization is currently
+                                operating.
+                            </p>
                             <label
+                                v-if="!editBuyerSupplierMode"
                                 class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
                                 >Status</label
                             >
@@ -2246,7 +2866,7 @@ onMounted(() => {
 
                 <!-- Modal Footer -->
                 <div
-                    class="border-t border-gray-200 px-6 py-4 dark:border-gray-700"
+                    class="shrink-0 border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-700 dark:bg-gray-800"
                 >
                     <!-- Save Error Message -->
                     <div
@@ -2331,7 +2951,7 @@ onMounted(() => {
                                     !hasBuyerSupplierChanges ||
                                     isSavingBuyerSupplier
                                 "
-                                class="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-700 hover:to-blue-800 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                                class="inline-flex items-center gap-2 rounded-lg bg-brand-green px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:opacity-90 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <template v-if="isSavingBuyerSupplier">
                                     <div
