@@ -13,8 +13,8 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/vue3';
+import { type AppPageProps, type NavItem } from '@/types';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
     BookOpen,
     Landmark,
@@ -26,13 +26,17 @@ import {
     User,
     UsersIcon,
 } from 'lucide-vue-next';
+import { computed } from 'vue';
 import AppLogo from './AppLogo.vue';
+
+const page = usePage<AppPageProps>();
 
 const mainNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         href: '/dashboard',
         icon: LayoutGrid,
+        permission: 'view-dashboard',
     },
     {
         title: 'Content',
@@ -47,22 +51,27 @@ const mainNavItems: NavItem[] = [
                 //renamed to Topics after disabling Topics
                 title: 'Topics',
                 href: '/subtopics',
+                permission: 'manage-content',
             },
             {
                 title: 'SubTopics',
                 href: '/subtopics/management',
+                permission: 'manage-content',
             },
             {
                 title: 'Crops',
                 href: '/crops',
+                permission: 'manage-crops',
             },
             {
                 title: 'Market prices',
                 href: '/market-prices',
+                permission: 'manage-market-prices',
             },
             {
                 title: 'Categories',
                 href: '/categories',
+                permission: 'manage-content',
             },
         ],
         href: '',
@@ -75,26 +84,32 @@ const mainNavItems: NavItem[] = [
             {
                 title: 'Users',
                 href: '/users',
+                permission: 'manage-users',
             },
             {
                 title: 'Roles',
                 href: '/users/roles',
+                permission: 'manage-roles',
             },
             {
                 title: 'Buyers-Suppliers',
                 href: '/buyers-suppliers',
+                permission: 'manage-buyers-suppliers',
             },
             {
                 title: 'Experts',
                 href: '/experts',
+                permission: 'manage-users',
             },
             {
                 title: 'Administrators',
                 href: '/administrators',
+                permission: 'manage-users',
             },
             {
                 title: 'Farmers',
                 href: '/farmers',
+                permission: 'manage-users',
             },
         ],
         href: '',
@@ -106,7 +121,8 @@ const mainNavItems: NavItem[] = [
         children: [
             {
                 title: 'Financial Institutions',
-                href: 'financial-institutions',
+                href: '/financial-institutions',
+                permission: 'manage-financial-institutions',
             },
         ],
     },
@@ -118,11 +134,27 @@ const mainNavItems: NavItem[] = [
             {
                 icon: MessageCircleQuestionIcon,
                 title: 'Expert Questions',
-                href: 'expert-questions',
+                href: '/expert-questions',
+                permission: 'manage-expert-questions',
             },
         ],
     },
 ];
+
+const hasPermission = (item: NavItem) =>
+    !item.permission ||
+    page.props.auth.permissions.includes(item.permission);
+
+const visibleMainNavItems = computed(() =>
+    mainNavItems.flatMap((item) => {
+        if (!item.children) {
+            return hasPermission(item) ? [item] : [];
+        }
+
+        const children = item.children.filter(hasPermission);
+        return children.length ? [{ ...item, children }] : [];
+    }),
+);
 
 const footerNavItems: NavItem[] = [
     {
@@ -158,7 +190,7 @@ const footerNavItems: NavItem[] = [
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain :items="mainNavItems" />
+            <NavMain :items="visibleMainNavItems" />
         </SidebarContent>
 
         <SidebarFooter>

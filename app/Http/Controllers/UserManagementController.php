@@ -103,6 +103,16 @@ class UserManagementController extends Controller
                 ])->values(),
             ]);
 
+        return Inertia::render('users/roles/Roles', [
+            'roles' => $roles,
+        ]);
+    }
+
+    public function editRole(Role $role)
+    {
+        $role->loadCount('users');
+        $role->load(['permissions' => fn ($query) => $query->orderBy('group_name')->orderBy('name')]);
+
         $permissions = Permission::query()
             ->orderBy('group_name')
             ->orderBy('name')
@@ -115,15 +125,24 @@ class UserManagementController extends Controller
                 'description' => $permission->description,
             ]);
 
-        return Inertia::render('users/roles/Roles', [
-            'roles' => $roles,
-            'permissions' => $permissions,
-            'stats' => [
-                'totalUsers' => User::query()->count(),
-                'activeRoles' => $roles->filter(fn (array $role) => $role['user_count'] > 0)->count(),
-                'totalRoles' => $roles->count(),
-                'totalPermissions' => $permissions->count(),
+        return Inertia::render('users/roles/Edit', [
+            'role' => [
+                'id' => $role->id,
+                'name' => $role->name,
+                'slug' => $role->slug,
+                'description' => $role->description,
+                'is_system' => $role->is_system,
+                'user_count' => $role->users_count,
+                'permission_ids' => $role->permissions->pluck('id')->values(),
+                'permissions' => $role->permissions->map(fn (Permission $permission) => [
+                    'id' => $permission->id,
+                    'name' => $permission->name,
+                    'slug' => $permission->slug,
+                    'group_name' => $permission->group_name,
+                    'description' => $permission->description,
+                ])->values(),
             ],
+            'permissions' => $permissions,
         ]);
     }
 
@@ -132,6 +151,7 @@ class UserManagementController extends Controller
         $validated = $request->validate([
             'role' => ['required', 'string', 'exists:roles,slug'],
         ]);
+        $this->ensureSuperAdminAssignmentAllowed($request, $validated['role'], $user);
 
         $user->forceFill([
             'role' => $validated['role'],
@@ -155,6 +175,7 @@ class UserManagementController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', 'string', 'exists:roles,slug'],
         ]);
+        $this->ensureSuperAdminAssignmentAllowed($request, $validated['role'], $user);
 
         $user->update($validated);
 
@@ -171,6 +192,8 @@ class UserManagementController extends Controller
 
     public function destroyUser(Request $request, User $user)
     {
+        $this->ensureSuperAdminAssignmentAllowed($request, $user->role, $user);
+
         if ($request->user()?->id === $user->id) {
             abort(422, 'You cannot delete your own account.');
         }
@@ -214,6 +237,10 @@ class UserManagementController extends Controller
 
     public function storeRole(Request $request)
     {
+        $request->merge([
+            'slug' => Str::slug((string) $request->input('slug')),
+        ]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', 'unique:roles,slug'],
@@ -244,6 +271,10 @@ class UserManagementController extends Controller
 
     public function updateRolePermissions(Request $request, Role $role)
     {
+        if ($role->slug === 'super-admin' && ! $request->user()?->hasRole('super-admin')) {
+            abort(403, 'Only a Super Admin can change the Super Admin role.');
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -271,6 +302,10 @@ class UserManagementController extends Controller
 
     public function storePermission(Request $request)
     {
+        $request->merge([
+            'slug' => Str::slug((string) $request->input('slug')),
+        ]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', 'unique:permissions,slug'],
@@ -341,5 +376,15 @@ class UserManagementController extends Controller
                 'roleOptions' => $roles->count(),
             ],
         ]);
+    }
+
+    private function ensureSuperAdminAssignmentAllowed(Request $request, ?string $roleSlug, User $targetUser): void
+    {
+        if (
+            ($roleSlug === 'super-admin' || $targetUser->hasRole('super-admin')) &&
+            ! $request->user()?->hasRole('super-admin')
+        ) {
+            abort(403, 'Only a Super Admin can assign or remove the Super Admin role.');
+        }
     }
 }

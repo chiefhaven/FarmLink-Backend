@@ -1,313 +1,201 @@
 <script setup lang="ts">
-import AppLayout from '@/layouts/AppLayout.vue';
-import { dashboard } from '@/routes';
-import { type BreadcrumbItem, type PermissionSummary, type RoleSummary } from '@/types';
-import { Head, router } from '@inertiajs/vue3';
-import axios from 'axios';
-import { computed, reactive, ref } from 'vue';
-
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
+import { type BreadcrumbItem, type RoleSummary } from '@/types';
+import { Head, router } from '@inertiajs/vue3';
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from 'lucide-vue-next';
+import { computed, ref, watch } from 'vue';
 
-type RoleStats = {
-    totalUsers: number;
-    activeRoles: number;
-    totalRoles: number;
-    totalPermissions: number;
-};
+type SortKey = 'name' | 'slug' | 'user_count' | 'permission_count';
 
 const props = defineProps<{
     roles: RoleSummary[];
-    permissions: PermissionSummary[];
-    stats: RoleStats;
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard().url,
-    },
-    {
-        title: 'Users',
-        href: '/users',
-    },
-    {
-        title: 'Roles',
-        href: '/users/roles',
-    },
+    { title: 'Dashboard', href: dashboard().url },
+    { title: 'Users', href: '/users' },
+    { title: 'Roles', href: '/users/roles' },
 ];
 
-const highlightedRole = computed(() =>
-    [...props.roles].sort((left, right) => right.user_count - left.user_count)[0],
-);
+const tableSearch = ref('');
+const tablePage = ref(1);
+const tablePageSize = ref(10);
+const tableSortKey = ref<SortKey>('name');
+const tableSortDirection = ref<'asc' | 'desc'>('asc');
 
-const roleForms = reactive<Record<number, { name: string; description: string; permissionIds: number[] }>>(
-    Object.fromEntries(
-        props.roles.map((role) => [
-            role.id,
-            {
-                name: role.name,
-                description: role.description || '',
-                permissionIds: [...role.permission_ids],
-            },
-        ]),
-    ),
-);
+const filteredRoles = computed(() => {
+    const query = tableSearch.value.trim().toLowerCase();
+    const filtered = props.roles.filter((role) =>
+        [role.name, role.slug, role.description]
+            .some((value) => String(value ?? '').toLowerCase().includes(query)),
+    );
 
-const createRoleForm = ref({
-    name: '',
-    slug: '',
-    description: '',
-});
+    return [...filtered].sort((left, right) => {
+        const leftValue = tableSortKey.value === 'permission_count'
+            ? left.permissions.length
+            : left[tableSortKey.value];
+        const rightValue = tableSortKey.value === 'permission_count'
+            ? right.permissions.length
+            : right[tableSortKey.value];
+        const comparison = typeof leftValue === 'number' && typeof rightValue === 'number'
+            ? leftValue - rightValue
+            : String(leftValue ?? '').localeCompare(String(rightValue ?? ''));
 
-const createPermissionForm = ref({
-    name: '',
-    slug: '',
-    group_name: '',
-    description: '',
-});
-
-const statusMessage = ref('');
-const statusError = ref('');
-
-const groupedPermissions = computed(() => {
-    const groups: Record<string, PermissionSummary[]> = {};
-
-    props.permissions.forEach((permission) => {
-        const group = permission.group_name || 'other';
-
-        if (!groups[group]) {
-            groups[group] = [];
-        }
-
-        groups[group].push(permission);
+        return tableSortDirection.value === 'asc' ? comparison : -comparison;
     });
-
-    return groups;
 });
 
-const saveRole = async (role: RoleSummary) => {
-    statusMessage.value = '';
-    statusError.value = '';
+const tablePageCount = computed(() =>
+    Math.max(1, Math.ceil(filteredRoles.value.length / tablePageSize.value)),
+);
 
-    try {
-        await axios.put(`/users/roles/${role.id}`, roleForms[role.id]);
-        statusMessage.value = `Updated ${role.name}.`;
-        router.reload({ preserveScroll: true, preserveState: true });
-    } catch (error: any) {
-        statusError.value =
-            error.response?.data?.message ||
-            error.response?.data?.errors?.name?.[0] ||
-            'Failed to update the role.';
+const paginatedRoles = computed(() => {
+    const start = (tablePage.value - 1) * tablePageSize.value;
+    return filteredRoles.value.slice(start, start + tablePageSize.value);
+});
+
+const tableRangeStart = computed(() =>
+    filteredRoles.value.length ? (tablePage.value - 1) * tablePageSize.value + 1 : 0,
+);
+
+const tableRangeEnd = computed(() =>
+    Math.min(tablePage.value * tablePageSize.value, filteredRoles.value.length),
+);
+
+const setTableSort = (key: SortKey) => {
+    if (tableSortKey.value === key) {
+        tableSortDirection.value = tableSortDirection.value === 'asc' ? 'desc' : 'asc';
+        return;
     }
+
+    tableSortKey.value = key;
+    tableSortDirection.value = 'asc';
 };
 
-const createRole = async () => {
-    statusMessage.value = '';
-    statusError.value = '';
-
-    try {
-        await axios.post('/users/roles', createRoleForm.value);
-        createRoleForm.value = { name: '', slug: '', description: '' };
-        statusMessage.value = 'Role created successfully.';
-        router.reload({ preserveScroll: true, preserveState: true });
-    } catch (error: any) {
-        statusError.value =
-            error.response?.data?.message ||
-            error.response?.data?.errors?.name?.[0] ||
-            'Failed to create the role.';
-    }
+const openRoleEditor = (role: RoleSummary) => {
+    router.visit(`/users/roles/${role.id}/edit`);
 };
 
-const createPermission = async () => {
-    statusMessage.value = '';
-    statusError.value = '';
+watch([tableSearch, tablePageSize], () => {
+    tablePage.value = 1;
+});
 
-    try {
-        await axios.post('/users/roles/permissions', createPermissionForm.value);
-        createPermissionForm.value = { name: '', slug: '', group_name: '', description: '' };
-        statusMessage.value = 'Permission created successfully.';
-        router.reload({ preserveScroll: true, preserveState: true });
-    } catch (error: any) {
-        statusError.value =
-            error.response?.data?.message ||
-            error.response?.data?.errors?.name?.[0] ||
-            'Failed to create the permission.';
-    }
-};
-
-const togglePermission = (roleId: number, permissionId: number, checked: boolean) => {
-    const permissionIds = roleForms[roleId].permissionIds;
-
-    if (checked && !permissionIds.includes(permissionId)) {
-        permissionIds.push(permissionId);
-    }
-
-    if (!checked) {
-        roleForms[roleId].permissionIds = permissionIds.filter((id) => id !== permissionId);
-    }
-};
+watch(tablePageCount, (pageCount) => {
+    if (tablePage.value > pageCount) tablePage.value = pageCount;
+});
 </script>
 
 <template>
     <Head title="Roles" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="flex min-h-full flex-1 flex-col gap-6 p-4 md:p-6">
-            <section class="grid gap-4 md:grid-cols-3">
-                <div class="rounded-2xl border border-sidebar-border/70 bg-background p-4 shadow-sm dark:border-sidebar-border md:col-span-2">
-                    <p class="text-sm text-muted-foreground">Role management</p>
-                    <h1 class="mt-2 text-3xl font-semibold tracking-tight">Access roles for the platform</h1>
-                    <p class="mt-3 max-w-2xl text-sm text-muted-foreground">
-                        This screen summarizes the role structure used by the users page. It shows the
-                        role catalog, the permissions attached to each role, and how many users are
-                        currently assigned.
-                    </p>
-                    <div class="mt-5 flex flex-wrap gap-3">
-                        <Button as="a" href="/users">Back to users</Button>
-                        <Button as="a" href="/users/roles" variant="outline">Refresh overview</Button>
-                    </div>
+        <div class="flex min-h-full flex-1 flex-col gap-5 p-4 md:p-6">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h1 class="text-2xl font-semibold tracking-tight">Roles</h1>
+                    <p class="mt-1 text-sm text-muted-foreground">Review role assignments and manage permissions.</p>
                 </div>
+                <Input
+                    v-model="tableSearch"
+                    class="w-full sm:max-w-xs"
+                    aria-label="Search roles"
+                    placeholder="Search roles..."
+                />
+            </div>
 
-                <div class="rounded-2xl border border-sidebar-border/70 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 p-4 text-white shadow-sm dark:border-sidebar-border">
-                    <p class="text-sm text-white/70">Most assigned role</p>
-                    <h2 class="mt-2 text-2xl font-semibold">
-                        {{ highlightedRole?.name || 'No role data yet' }}
-                    </h2>
-                    <p class="mt-2 text-sm text-white/75">
-                        {{ highlightedRole?.description || 'Create or assign users to see the breakdown.' }}
-                    </p>
-                    <Badge class="mt-4 w-fit bg-white/10 text-white" variant="outline">
-                        {{ highlightedRole?.user_count ?? 0 }} assigned users
-                    </Badge>
+            <div class="overflow-hidden rounded-xl border bg-background">
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[720px] text-left text-sm">
+                        <thead class="border-b bg-muted/40 text-muted-foreground">
+                            <tr>
+                                <th class="px-4 py-3 font-medium">
+                                    <button class="inline-flex items-center gap-1" @click="setTableSort('name')">
+                                        Role
+                                        <ChevronUpIcon v-if="tableSortKey === 'name' && tableSortDirection === 'asc'" class="size-4" />
+                                        <ChevronDownIcon v-else-if="tableSortKey === 'name'" class="size-4" />
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 font-medium">
+                                    <button class="inline-flex items-center gap-1" @click="setTableSort('slug')">
+                                        Slug
+                                        <ChevronUpIcon v-if="tableSortKey === 'slug' && tableSortDirection === 'asc'" class="size-4" />
+                                        <ChevronDownIcon v-else-if="tableSortKey === 'slug'" class="size-4" />
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 font-medium">Description</th>
+                                <th class="px-4 py-3 font-medium">
+                                    <button class="inline-flex items-center gap-1" @click="setTableSort('user_count')">
+                                        Users
+                                        <ChevronUpIcon v-if="tableSortKey === 'user_count' && tableSortDirection === 'asc'" class="size-4" />
+                                        <ChevronDownIcon v-else-if="tableSortKey === 'user_count'" class="size-4" />
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 font-medium">
+                                    <button class="inline-flex items-center gap-1" @click="setTableSort('permission_count')">
+                                        Permissions
+                                        <ChevronUpIcon v-if="tableSortKey === 'permission_count' && tableSortDirection === 'asc'" class="size-4" />
+                                        <ChevronDownIcon v-else-if="tableSortKey === 'permission_count'" class="size-4" />
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 text-right font-medium">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y">
+                            <tr v-for="role in paginatedRoles" :key="role.id" class="hover:bg-muted/30">
+                                <td class="px-4 py-3 font-medium">{{ role.name }}</td>
+                                <td class="px-4 py-3 text-muted-foreground">{{ role.slug }}</td>
+                                <td class="max-w-sm truncate px-4 py-3 text-muted-foreground" :title="role.description || ''">
+                                    {{ role.description || '-' }}
+                                </td>
+                                <td class="px-4 py-3">{{ role.user_count }}</td>
+                                <td class="px-4 py-3">{{ role.permissions.length }}</td>
+                                <td class="px-4 py-3 text-right">
+                                    <Button size="sm" variant="outline" @click="openRoleEditor(role)">
+                                        Edit
+                                    </Button>
+                                </td>
+                            </tr>
+                            <tr v-if="paginatedRoles.length === 0">
+                                <td colspan="6" class="h-24 px-4 text-center text-muted-foreground">
+                                    No roles match your search.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
-            </section>
+            </div>
 
-            <section class="grid gap-4 md:grid-cols-3">
-                <div class="rounded-2xl border border-sidebar-border/70 bg-background p-4 shadow-sm dark:border-sidebar-border">
-                    <p class="text-sm text-muted-foreground">Total users</p>
-                    <p class="mt-2 text-3xl font-semibold">{{ stats.totalUsers }}</p>
+            <div v-if="filteredRoles.length" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm text-muted-foreground">
+                    Showing {{ tableRangeStart }}-{{ tableRangeEnd }} of {{ filteredRoles.length }}
+                </p>
+                <div class="flex items-center justify-between gap-2 sm:justify-end">
+                    <label class="sr-only" for="roles-page-size">Rows per page</label>
+                    <select
+                        id="roles-page-size"
+                        v-model.number="tablePageSize"
+                        class="h-9 rounded-md border bg-background px-2 text-sm"
+                    >
+                        <option :value="10">10</option>
+                        <option :value="25">25</option>
+                        <option :value="50">50</option>
+                    </select>
+                    <Button variant="outline" size="sm" :disabled="tablePage <= 1" @click="tablePage--">
+                        <ChevronLeftIcon class="mr-1 size-4" />
+                        Previous
+                    </Button>
+                    <span class="min-w-24 text-center text-sm text-muted-foreground">
+                        Page {{ tablePage }} of {{ tablePageCount }}
+                    </span>
+                    <Button variant="outline" size="sm" :disabled="tablePage >= tablePageCount" @click="tablePage++">
+                        Next
+                        <ChevronRightIcon class="ml-1 size-4" />
+                    </Button>
                 </div>
-                <div class="rounded-2xl border border-sidebar-border/70 bg-background p-4 shadow-sm dark:border-sidebar-border">
-                    <p class="text-sm text-muted-foreground">Active roles</p>
-                    <p class="mt-2 text-3xl font-semibold">{{ stats.activeRoles }}</p>
-                </div>
-                <div class="rounded-2xl border border-sidebar-border/70 bg-background p-4 shadow-sm dark:border-sidebar-border">
-                    <p class="text-sm text-muted-foreground">Role catalog</p>
-                    <p class="mt-2 text-3xl font-semibold">{{ stats.totalRoles }}</p>
-                </div>
-                <div class="rounded-2xl border border-sidebar-border/70 bg-background p-4 shadow-sm dark:border-sidebar-border">
-                    <p class="text-sm text-muted-foreground">Permissions</p>
-                    <p class="mt-2 text-3xl font-semibold">{{ stats.totalPermissions }}</p>
-                </div>
-            </section>
-
-            <section class="grid gap-4 lg:grid-cols-2">
-                <div class="rounded-2xl border border-sidebar-border/70 bg-background p-5 shadow-sm dark:border-sidebar-border">
-                    <div class="flex items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-xl font-semibold">Create role</h2>
-                            <p class="text-sm text-muted-foreground">Add a new role and choose its initial permissions.</p>
-                        </div>
-                    </div>
-
-                    <form class="mt-5 space-y-4" @submit.prevent="createRole">
-                        <div class="grid gap-4 md:grid-cols-2">
-                            <Input v-model="createRoleForm.name" placeholder="Role name" />
-                            <Input v-model="createRoleForm.slug" placeholder="role-slug" />
-                        </div>
-                        <Input v-model="createRoleForm.description" placeholder="Role description" />
-                        <Button type="submit">Create role</Button>
-                    </form>
-                </div>
-
-                <div class="rounded-2xl border border-sidebar-border/70 bg-background p-5 shadow-sm dark:border-sidebar-border">
-                    <div class="flex items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-xl font-semibold">Create permission</h2>
-                            <p class="text-sm text-muted-foreground">Extend the permission catalog used by roles.</p>
-                        </div>
-                    </div>
-
-                    <form class="mt-5 space-y-4" @submit.prevent="createPermission">
-                        <div class="grid gap-4 md:grid-cols-2">
-                            <Input v-model="createPermissionForm.name" placeholder="Permission name" />
-                            <Input v-model="createPermissionForm.slug" placeholder="permission-slug" />
-                        </div>
-                        <div class="grid gap-4 md:grid-cols-2">
-                            <Input v-model="createPermissionForm.group_name" placeholder="group" />
-                            <Input v-model="createPermissionForm.description" placeholder="Permission description" />
-                        </div>
-                        <Button type="submit" variant="outline">Create permission</Button>
-                    </form>
-                </div>
-            </section>
-
-            <section v-if="statusMessage || statusError" class="rounded-2xl border border-sidebar-border/70 bg-background p-4 text-sm shadow-sm dark:border-sidebar-border">
-                <p v-if="statusMessage" class="text-emerald-600 dark:text-emerald-400">{{ statusMessage }}</p>
-                <p v-if="statusError" class="text-destructive">{{ statusError }}</p>
-            </section>
-
-            <section class="grid gap-4 lg:grid-cols-2">
-                <article
-                    v-for="role in props.roles"
-                    :key="role.value"
-                    class="rounded-2xl border border-sidebar-border/70 bg-background p-5 shadow-sm dark:border-sidebar-border"
-                >
-                    <div class="flex items-start justify-between gap-4">
-                        <div>
-                            <p class="text-xs uppercase tracking-[0.2em] text-muted-foreground">Role</p>
-                            <h2 class="mt-2 text-xl font-semibold">{{ role.name }}</h2>
-                            <p class="mt-2 text-sm text-muted-foreground">{{ role.description }}</p>
-                            <p class="mt-1 text-xs text-muted-foreground">Slug: {{ role.slug }}</p>
-                        </div>
-                        <Badge variant="secondary">{{ role.user_count }} users</Badge>
-                    </div>
-
-                    <div class="mt-4 space-y-4">
-                        <Input v-model="roleForms[role.id].name" placeholder="Role name" />
-                        <Input v-model="roleForms[role.id].description" placeholder="Role description" />
-
-                        <div class="rounded-xl border p-4">
-                            <p class="text-sm font-medium">Permissions</p>
-                            <div class="mt-3 grid gap-3 md:grid-cols-2">
-                                <label
-                                    v-for="permission in permissions"
-                                    :key="permission.id"
-                                    class="flex items-start gap-3 rounded-lg border p-3 text-sm"
-                                >
-                                    <input
-                                        class="mt-1 size-4 rounded border-input"
-                                        type="checkbox"
-                                        :checked="roleForms[role.id].permissionIds.includes(permission.id)"
-                                        @change="togglePermission(role.id, permission.id, ($event.target as HTMLInputElement).checked)"
-                                    />
-                                    <div>
-                                        <p class="font-medium">{{ permission.name }}</p>
-                                        <p class="text-xs text-muted-foreground">
-                                            {{ permission.group_name || 'other' }} · {{ permission.slug }}
-                                        </p>
-                                    </div>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-wrap gap-2">
-                            <Badge
-                                v-for="permission in role.permissions"
-                                :key="permission.id"
-                                variant="outline"
-                                class="bg-muted/40"
-                            >
-                                {{ permission.name }}
-                            </Badge>
-                        </div>
-
-                        <Button type="button" @click="saveRole(role)">Save role</Button>
-                    </div>
-                </article>
-            </section>
+            </div>
         </div>
     </AppLayout>
 </template>

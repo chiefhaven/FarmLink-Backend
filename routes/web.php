@@ -29,29 +29,29 @@ Route::get('/privacy', function () {
 
 Route::get('dashboard', function () {
     return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware(['auth', 'verified', EnsurePermission::class.':view-dashboard'])->name('dashboard');
 
 Route::get('topics', function () {
     return Inertia::render('topics/Topics');
-})->middleware(['auth', 'verified'])->name('topics');
+})->middleware(['auth', 'verified', EnsurePermission::class.':manage-content'])->name('topics');
 
 Route::prefix('/topics')
     ->controller(TopicController::class)
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', EnsurePermission::class.':manage-content'])
     ->group(function () {
         Route::post('/','store')->name('topics.store');
         Route::put('/{topic}','update')->name('topics.update');
         Route::delete('{topic}',  'destroy');//for now
     });
 
-Route::prefix('/subtopics')->controller(SubTopicController::class)->middleware(['auth', 'verified'])->group(function(){
+Route::prefix('/subtopics')->controller(SubTopicController::class)->middleware(['auth', 'verified', EnsurePermission::class.':manage-content'])->group(function(){
       Route::post('/','store');
       Route::put('/{subTopic}','update');
       Route::get('/management','manage');
 });
-Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified'])->name('subtopics');//this populates the topics page for now
+Route::get('subtopics',[TopicController::class,'topicDetails'])->middleware(['auth', 'verified', EnsurePermission::class.':manage-content'])->name('subtopics');//this populates the topics page for now
 
-Route::prefix('/crops')->controller(ProduceController::class)->middleware(['auth','verified'])->group(function(){
+Route::prefix('/crops')->controller(ProduceController::class)->middleware(['auth','verified', EnsurePermission::class.':manage-crops'])->group(function(){
 
     Route::get('','produceDash')->name('crops');
     Route::post('', 'store')->name('crops.store');
@@ -60,7 +60,7 @@ Route::prefix('/crops')->controller(ProduceController::class)->middleware(['auth
     Route::put('/{produce}','update')->name('crops.update');
 });
 
-Route::prefix('market-prices')->controller(ProducePriceController::class)->middleware(['auth', 'verified'])->group(function(){
+Route::prefix('market-prices')->controller(ProducePriceController::class)->middleware(['auth', 'verified', EnsurePermission::class.':manage-market-prices'])->group(function(){
 
     Route::get('', function () {
         $market_prices=Produce::with(['prices'=>function($query){
@@ -78,7 +78,7 @@ Route::prefix('market-prices')->controller(ProducePriceController::class)->middl
 
 
 
-Route::prefix('categories')->controller(CategoryController::class)->middleware(['auth', 'verified'])->group(function(){
+Route::prefix('categories')->controller(CategoryController::class)->middleware(['auth', 'verified', EnsurePermission::class.':manage-content'])->group(function(){
     // Route::get('/{category}','show')->name('categories.show');
     Route::get('','index')->name('categories.index');
     Route::get('/{category}','show')->name('categories.show');
@@ -87,11 +87,7 @@ Route::prefix('categories')->controller(CategoryController::class)->middleware([
     Route::put('/{category}','update')->name('categories.update');
 });
 
-Route::get('farmers', function () {
-    return Inertia::render('users/farmers/Farmers');
-})->middleware(['auth', 'verified'])->name('farmers');
-
-Route::prefix('/financial-institutions')->controller(FinancialInstitutionController::class)->middleware(['auth', 'verified'])->group(function(){
+Route::prefix('/financial-institutions')->controller(FinancialInstitutionController::class)->middleware(['auth', 'verified', EnsurePermission::class.':manage-financial-institutions'])->group(function(){
     Route::get('','render')->name('finInst.render');
     Route::post('/', 'store');
     Route::put('/{id}', 'update')->name('finInst.update');
@@ -133,6 +129,10 @@ Route::prefix('users/roles')->controller(UserManagementController::class)->group
         ->middleware(['auth', 'verified', EnsurePermission::class.':manage-roles'])
         ->name('roles.index');
 
+    Route::get('/{role}/edit', 'editRole')
+        ->middleware(['auth', 'verified', EnsurePermission::class.':manage-roles'])
+        ->name('roles.edit');
+
     Route::post('', 'storeRole')
         ->middleware(['auth', 'verified', EnsurePermission::class.':manage-roles'])
         ->name('roles.store');
@@ -146,7 +146,7 @@ Route::prefix('users/roles')->controller(UserManagementController::class)->group
         ->name('permissions.store');
 });
 
-Route::prefix('expert-questions')->controller(ExpertQuestionController::class)->middleware(['auth', 'verified'])->group(function () {
+Route::prefix('expert-questions')->controller(ExpertQuestionController::class)->middleware(['auth', 'verified', EnsurePermission::class.':manage-expert-questions'])->group(function () {
     Route::get('','render');
     Route::get('all', 'forWebAdmin');
     Route::put('/{expertQuestion}','update');
@@ -154,7 +154,7 @@ Route::prefix('expert-questions')->controller(ExpertQuestionController::class)->
 
 //change signature to buyers_suppliers
 // new signature
-Route::prefix('buyers-suppliers')->controller(BuyerSupplierController::class)->middleware(['auth', 'verified'])->group(function(){
+Route::prefix('buyers-suppliers')->controller(BuyerSupplierController::class)->middleware(['auth', 'verified', EnsurePermission::class.':manage-buyers-suppliers'])->group(function(){
     Route::get('','render')->name('buyers-suppliers.index');
     Route::get('/all','getAllBuyerSuppliers')->name('buyers-suppliers.all');
     Route::post('','storeWeb')->name('buyers-suppliers.store');
@@ -188,4 +188,4 @@ Route::get('/migrate', function () {
     // Run the migration with the '--force' flag
     Artisan::call('migrate', ['--force' => true]);
     return response()->json(['message' => 'Database migration completed successfully!']);
-})->middleware(['auth', 'verified']);
+})->middleware(['auth', 'verified', EnsurePermission::class.':run-system-tasks']);

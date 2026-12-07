@@ -12,6 +12,7 @@ use App\Http\Controllers\havenUtil;
 use App\Http\Controllers\Api\SubTopicController;
 use App\Http\Controllers\BuyerSupplierController;
 use App\Http\Controllers\FinancialInstitutionController;
+use App\Http\Middleware\EnsurePermission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -25,14 +26,19 @@ Route::post('register', [AuthController::class, 'register'])->name('register.api
 Route::prefix('topics')->controller(TopicController::class)->group(function () {
     Route::get('/','index');
     Route::get('/{topic}','show');
-    // Route::delete('{topic}',  'destroy');//for now
-
+    Route::post('/', 'store')
+        ->middleware(['auth:sanctum', 'verified', EnsurePermission::class.':manage-content']);
+    Route::put('/{topic}', 'update')
+        ->middleware(['auth:sanctum', 'verified', EnsurePermission::class.':manage-content']);
+    Route::delete('/{topic}', 'destroy')
+        ->middleware(['auth:sanctum', 'verified', EnsurePermission::class.':manage-content']);
 });
 
 Route::prefix('subtopics')->controller(SubTopicController::class)->group(function () {
     Route::get('/','index');
     Route::get('/{subTopic}','show');
-    Route::delete('/{subTopic}','destroy');
+    Route::delete('/{subTopic}','destroy')
+        ->middleware(['auth:sanctum', 'verified', EnsurePermission::class.':manage-content']);
 });
 
 
@@ -41,9 +47,12 @@ Route::prefix('financial-institutions')
     ->group(function () {
         Route::get('/', 'index');
         Route::get('/{id}', 'show');
-        Route::post('/', 'store');
-        Route::put('/{id}', 'update');
-        Route::delete('/{id}', 'destroy');
+        Route::post('/', 'store')
+            ->middleware(['auth:sanctum', 'verified', EnsurePermission::class.':manage-financial-institutions']);
+        Route::put('/{id}', 'update')
+            ->middleware(['auth:sanctum', 'verified', EnsurePermission::class.':manage-financial-institutions']);
+        Route::delete('/{id}', 'destroy')
+            ->middleware(['auth:sanctum', 'verified', EnsurePermission::class.':manage-financial-institutions']);
 });
 
 
