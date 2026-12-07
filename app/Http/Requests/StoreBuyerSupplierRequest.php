@@ -36,8 +36,6 @@ class StoreBuyerSupplierRequest extends FormRequest
             'preferred_crops'=>'nullable|string|max:191',
             'latitude'=>'nullable|numeric|between:-90,90',
             'longitude'=>'nullable|numeric|between:-180,180',
-            'created_at'=>'required|nullable|date',
-            'updated_at'=>'required|nullable|date',
         ];
     }
 }
