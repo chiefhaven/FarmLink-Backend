@@ -8,14 +8,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { formatDate } from '@/lib/functions';
 import { addErrorToast, addSuccessToast } from '@/lib/toasts';
 import { dashboard } from '@/routes';
 import { Price, type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
-import { computed, onMounted, reactive, ref, watch } from 'vue';
-
-import { formatDate } from '@/lib/functions';
 import {
     ArrowRightLeftIcon,
     BookOpenIcon,
@@ -38,314 +36,209 @@ import {
     Trash2Icon,
     XIcon,
 } from 'lucide-vue-next';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+
+type BuyerSupplierType = 'buyer' | 'supplier' | 'both';
+type SortKey = 'name' | 'type' | 'listings';
+
+interface BuyerSupplier {
+    id: number;
+    name: string;
+    type: BuyerSupplierType | string;
+    description?: string | null;
+    email?: string | null;
+    contact?: string | null;
+    phone?: string | null;
+    address?: string | null;
+    location?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    is_active?: boolean;
+    produce_prices?: Price[];
+    [key: string]: any;
+}
+
+interface BuyerSupplierForm {
+    id?: number;
+    type: BuyerSupplierType | string;
+    name: string;
+    description: string;
+    email: string;
+    contact: string;
+    address: string;
+    is_active: boolean;
+    [key: string]: any;
+}
 
 const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'FarmLink Admin',
-        href: dashboard().url,
-    },
-    {
-        title: 'Users',
-        href: dashboard().url,
-    },
-    {
-        title: 'Buyers-Suppliers',
-        href: dashboard().url,
-    },
+    { title: 'FarmLink Admin', href: dashboard().url },
+    { title: 'Users', href: dashboard().url },
+    { title: 'Buyers-Suppliers', href: dashboard().url },
 ];
 
-//reactive states
-const buyersSuppliers = ref([]);
-const marketPricesCount = ref<number | undefined>(0);
-const error = ref<string | null>('');
-const prices = ref<Price[] | null>(null);
+// Listing and dashboard state
+const buyersSuppliers = ref<BuyerSupplier[]>([]);
+const prices = ref<Price[]>([]);
+const marketPricesCount = ref(0);
 const expandedPriceListings = ref<number[]>([]);
 const tableSearch = ref('');
 const tablePage = ref(1);
 const tablePageSize = ref(10);
-const tableSortKey = ref<'name' | 'type' | 'listings'>('name');
+const tableSortKey = ref<SortKey>('name');
 const tableSortDirection = ref<'asc' | 'desc'>('asc');
-//-> View/Edit Buyer-Supplier Modal
+const loading = ref(false);
+const loadingMetrics = ref(true);
+const error = ref<string | null>(null);
+
+// View and edit modal state
 const showViewBuyerSupplierModal = ref(false);
 const isFetchingBuyerSupplier = ref(false);
 const isSavingBuyerSupplier = ref(false);
 const isDeletingBuyerSupplier = ref(false);
-const deletingBuyerSupplierMsg = ref('');
 const editBuyerSupplierMode = ref(false);
+const buyerSupplierError = ref('');
 const saveBuyerSupplierError = ref('');
-const selectedBuyerSupplier = ref<any>(null);
-const editingBuyerSupplier = ref<any>(null);
-const originalBuyerSupplierData = ref({});
+const selectedBuyerSupplier = ref<BuyerSupplier | null>(null);
+const editingBuyerSupplier = ref<BuyerSupplierForm | null>(null);
 
-//loaders
-const loadingMetrics = ref(false);
-const loading = ref(false);
+// Create modal state
+const showAddBuyerSupplierModal = ref(false);
+const isCreatingBuyerSupplier = ref(false);
+const isGettingLocation = ref(false);
 
-// modal
-// Check if there are changes
+const newBuyerSupplier = reactive({
+    type: '' as BuyerSupplierType | '',
+    name: '',
+    description: '',
+    email: '',
+    phone: '',
+    location: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
+    is_active: true,
+});
+
 const hasBuyerSupplierChanges = computed(() => {
     if (!selectedBuyerSupplier.value || !editingBuyerSupplier.value)
         return false;
 
+    const fields: (keyof BuyerSupplierForm)[] = [
+        'name',
+        'description',
+        'email',
+        'contact',
+        'address',
+        'type',
+        'is_active',
+    ];
+
+    return fields.some((field) => {
+        const selected = selectedBuyerSupplier.value!;
+        const originalValue =
+            field === 'contact'
+                ? (selected.contact ?? selected.phone ?? '')
+                : field === 'address'
+                  ? (selected.address ?? selected.location ?? '')
+                  : (selected[field as keyof BuyerSupplier] ?? '');
+        const editedValue = editingBuyerSupplier.value?.[field] ?? '';
+        return originalValue !== editedValue;
+    });
+});
+
+const isBuyerSupplierFormValid = computed(() =>
+    Boolean(
+        newBuyerSupplier.type &&
+            ['buyer', 'supplier', 'both'].includes(newBuyerSupplier.type) &&
+            newBuyerSupplier.name.trim() &&
+            newBuyerSupplier.description.trim(),
+    ),
+);
+
+const hasValidCoordinates = computed(() => {
+    const { latitude, longitude } = newBuyerSupplier;
+    if (latitude === null && longitude === null) return true;
+    if (latitude === null || longitude === null) return false;
     return (
-        selectedBuyerSupplier.value.name !== editingBuyerSupplier.value.name ||
-        selectedBuyerSupplier.value.description !==
-            editingBuyerSupplier.value.description ||
-        selectedBuyerSupplier.value.email !==
-            editingBuyerSupplier.value.email ||
-        selectedBuyerSupplier.value.contact !==
-            editingBuyerSupplier.value.contact ||
-        selectedBuyerSupplier.value.address !==
-            editingBuyerSupplier.value.address ||
-        selectedBuyerSupplier.value.type !== editingBuyerSupplier.value.type ||
-        selectedBuyerSupplier.value.is_active !==
-            editingBuyerSupplier.value.is_active
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180
     );
 });
 
-// Open modal with buyer-supplier data
-const openBuyerSupplierViewModal = async (buyerSupplierId: number) => {
-    // console.log('Open Buyer/Supplier ID:', buyersSuppliers.value);//debug
-    showViewBuyerSupplierModal.value = true;
-    editBuyerSupplierMode.value = false;
-    buyerSupplierError.value = '';
-    saveBuyerSupplierError.value = '';
-    selectedBuyerSupplier.value = null;
-    editingBuyerSupplier.value = null;
-    originalBuyerSupplierData.value = {};
-
-    isFetchingBuyerSupplier.value = true;
-
-    try {
-        const { data } = await axios.get(
-            `/api/buyer-suppliers/${buyerSupplierId}`,
-        );
-        selectedBuyerSupplier.value = data.data;
-        editingBuyerSupplier.value = { ...data.data }; // Create a copy for editing
-
-        // Store original data for change detection
-        originalBuyerSupplierData.value = {
-            name: editingBuyerSupplier.value.name,
-            description: editingBuyerSupplier.value.description,
-            email: editingBuyerSupplier.value.email,
-            phone: editingBuyerSupplier.value.phone,
-            location: editingBuyerSupplier.value.location,
-            type: editingBuyerSupplier.value.type,
-            is_active: editingBuyerSupplier.value.is_active,
-        };
-    } catch (error: any) {
-        const message =
-            error.response?.data?.message ||
-            error.message ||
-            'Failed to load buyer-supplier';
-        buyerSupplierError.value = message;
-    } finally {
-        isFetchingBuyerSupplier.value = false;
-    }
-};
-
-// Close modal
-const closeBuyerSupplierViewModal = () => {
-    if (!isSavingBuyerSupplier.value) {
-        showViewBuyerSupplierModal.value = false;
-    }
-};
-
-// Enable edit mode
-const enableBuyerSupplierEditMode = () => {
-    editBuyerSupplierMode.value = true;
-};
-
-// Cancel edit mode
-const cancelBuyerSupplierEditMode = () => {
-    closeBuyerSupplierViewModal();
-};
-
-const editBuyerSupplier = async (buyerSupplierId: number) => {
-    await openBuyerSupplierViewModal(buyerSupplierId);
-    if (selectedBuyerSupplier.value) enableBuyerSupplierEditMode();
-};
-
-// Save changes
-const saveBuyerSupplierChanges = async () => {
-    if (
-        !editingBuyerSupplier.value ||
-        !hasBuyerSupplierChanges.value ||
-        isSavingBuyerSupplier.value
-    )
-        return;
-
-    const name = editingBuyerSupplier.value.name?.trim();
-    const contact = editingBuyerSupplier.value.contact?.trim();
-    const address = editingBuyerSupplier.value.address?.trim();
-
-    if (!name) {
-        const message = 'Buyer/Supplier name is required';
-        saveBuyerSupplierError.value = message;
-        addErrorToast(message);
-        return;
-    }
-    if (name.length > 191) {
-        const message = 'Buyer/Supplier name must not exceed 191 characters';
-        saveBuyerSupplierError.value = message;
-        addErrorToast(message);
-        return;
-    }
-    if (contact && contact.length > 191) {
-        const message = 'Contact must not exceed 191 characters';
-        saveBuyerSupplierError.value = message;
-        addErrorToast(message);
-        return;
-    }
-    if (address && address.length > 191) {
-        const message = 'Address must not exceed 191 characters';
-        saveBuyerSupplierError.value = message;
-        addErrorToast(message);
-        return;
-    }
-
-    const description = editingBuyerSupplier.value.description?.trim() || null;
-    const email = editingBuyerSupplier.value.email?.trim() || null;
-
-    isSavingBuyerSupplier.value = true;
-    saveBuyerSupplierError.value = '';
-
-    try {
-        const { data } = await axios.put(
-            `/buyers-suppliers/${editingBuyerSupplier.value.id}`,
-            {
-                name,
-                description,
-                email,
-                contact: contact || null,
-                address: address || null,
-                type: editingBuyerSupplier.value.type,
-                is_active: editingBuyerSupplier.value.is_active,
-            },
-        );
-
-        // Update selected buyer-supplier
-        selectedBuyerSupplier.value = data.data;
-        editingBuyerSupplier.value = { ...data.data };
-        buyersSuppliers.value = buyersSuppliers.value.map(
-            (buyerSupplier: any) =>
-                buyerSupplier.id === data.data.id ? data.data : buyerSupplier,
-        );
-
-        // Exit edit mode
-        editBuyerSupplierMode.value = false;
-
-        // Update original data
-        originalBuyerSupplierData.value = {
-            name: editingBuyerSupplier.value.name,
-            description: editingBuyerSupplier.value.description,
-            email: editingBuyerSupplier.value.email,
-            contact: editingBuyerSupplier.value.contact,
-            address: editingBuyerSupplier.value.address,
-            type: editingBuyerSupplier.value.type,
-            is_active: editingBuyerSupplier.value.is_active,
-        };
-        addSuccessToast(data.message || 'Buyer/Supplier updated successfully');
-        showViewBuyerSupplierModal.value = false;
-    } catch (error: any) {
-        const validationMessage = error.response?.data?.errors
-            ? Object.values(error.response.data.errors).flat()[0]
+const getErrorMessage = (exception: unknown, fallback: string): string => {
+    if (axios.isAxiosError(exception)) {
+        const responseMessage = exception.response?.data?.message;
+        const validationErrors = exception.response?.data?.errors;
+        const firstValidationError = validationErrors
+            ? Object.values(validationErrors).flat()[0]
             : null;
-        saveBuyerSupplierError.value =
-            validationMessage ||
-            error.response?.data?.message ||
-            error.message ||
-            'Failed to save changes';
-    } finally {
-        isSavingBuyerSupplier.value = false;
+        return String(
+            firstValidationError ||
+                responseMessage ||
+                exception.message ||
+                fallback,
+        );
     }
+    return exception instanceof Error ? exception.message : fallback;
 };
 
-//delete
-const handleDeleteBuyerSupplier = async (buyersSupplier: any) => {
-    try {
-        //some code
-        if (
-            confirm(
-                `Are you sure you want to delete ${
-                    buyersSuppliers.value.filter((bc: any) => {
-                        return bc.id === buyersSupplier;
-                    })[0].name
-                }?`,
-            )
-        ) {
-            // console.log('Deleting Buyer/Supplier ID:', buyersSupplier); //debug
-            const { data } = await axios.delete(
-                `buyers-suppliers/${buyersSupplier}`,
-            );
-            if (data.status === 'success') {
-                addSuccessToast(
-                    data.message || 'Buyer/Supplier deleted successfully',
-                );
-                //remove from local array
-                buyersSuppliers.value = buyersSuppliers.value.filter(
-                    (bs: any) => bs.id !== buyersSupplier,
-                );
-            }
-        }
-    } catch (error: any) {
-        //throws some warnings
-        const message =
-            error.response?.data?.message ||
-            error.message ||
-            'Failed to delete Buyer/Supplier';
-        error.value = message;
-        console.warn(message);
-    }
+const getTypeLabel = (type: string) => {
+    const labels: Record<string, string> = {
+        buyer: 'Buyer',
+        supplier: 'Supplier',
+        both: 'Buyer & Supplier',
+    };
+    return labels[type] || type || 'Not specified';
 };
 
-//hsandle togglle price listings content
-const togglePriceListing = (buyer_supplier_id: number) => {
-    const index = expandedPriceListings.value.indexOf(buyer_supplier_id);
-    if (index > -1) {
-        expandedPriceListings.value.splice(index, 1);
-    } else {
-        expandedPriceListings.value.push(buyer_supplier_id);
-    }
+const getTypeBadgeClass = (type: string) => {
+    const classes: Record<string, string> = {
+        buyer: 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:ring-blue-800',
+        supplier:
+            'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:ring-emerald-800',
+        both: 'bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:ring-violet-800',
+    };
+    return (
+        classes[type] ||
+        'bg-gray-100 text-gray-700 ring-1 ring-inset ring-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700'
+    );
 };
 
+// Search, sorting and pagination are derived from the original collection.
 const filteredBuyerSuppliers = computed(() => {
-    const search = tableSearch.value.trim().toLowerCase();
-    const filtered = buyersSuppliers.value.filter((buyerSupplier: any) => {
-        if (!search) return true;
+    const query = tableSearch.value.trim().toLowerCase();
+    const filtered = buyersSuppliers.value.filter((item) => {
+        if (!query) return true;
         return [
-            buyerSupplier.name,
-            buyerSupplier.description,
-            buyerSupplier.type,
-            buyerSupplier.contact,
-            buyerSupplier.address,
-            buyerSupplier.email,
+            item.name,
+            item.description,
+            item.type,
+            item.contact,
+            item.phone,
+            item.address,
+            item.location,
+            item.email,
         ].some((value) =>
             String(value ?? '')
                 .toLowerCase()
-                .includes(search),
+                .includes(query),
         );
     });
 
-    return [...filtered].sort((a: any, b: any) => {
-        let aValue: string | number = '';
-        let bValue: string | number = '';
-
-        if (tableSortKey.value === 'listings') {
-            aValue = a.produce_prices?.length || 0;
-            bValue = b.produce_prices?.length || 0;
-        } else {
-            aValue = String(a[tableSortKey.value] ?? '').toLowerCase();
-            bValue = String(b[tableSortKey.value] ?? '').toLowerCase();
-        }
-
-        if (typeof aValue === 'number' && typeof bValue === 'number') {
-            return tableSortDirection.value === 'asc'
+    return [...filtered].sort((a, b) => {
+        const aValue =
+            tableSortKey.value === 'listings'
+                ? (a.produce_prices?.length ?? 0)
+                : String(a[tableSortKey.value] ?? '').toLowerCase();
+        const bValue =
+            tableSortKey.value === 'listings'
+                ? (b.produce_prices?.length ?? 0)
+                : String(b[tableSortKey.value] ?? '').toLowerCase();
+        const comparison =
+            typeof aValue === 'number' && typeof bValue === 'number'
                 ? aValue - bValue
-                : bValue - aValue;
-        }
-
-        const comparison = String(aValue).localeCompare(String(bValue));
+                : String(aValue).localeCompare(String(bValue));
         return tableSortDirection.value === 'asc' ? comparison : -comparison;
     });
 });
@@ -366,11 +259,10 @@ const paginatedBuyerSuppliers = computed(() => {
 });
 
 const tableRangeStart = computed(() =>
-    filteredBuyerSuppliers.value.length === 0
-        ? 0
-        : (tablePage.value - 1) * tablePageSize.value + 1,
+    filteredBuyerSuppliers.value.length
+        ? (tablePage.value - 1) * tablePageSize.value + 1
+        : 0,
 );
-
 const tableRangeEnd = computed(() =>
     Math.min(
         tablePage.value * tablePageSize.value,
@@ -378,256 +270,336 @@ const tableRangeEnd = computed(() =>
     ),
 );
 
-const setTableSort = (key: 'name' | 'type' | 'listings') => {
+const setTableSort = (key: SortKey) => {
     if (tableSortKey.value === key) {
         tableSortDirection.value =
             tableSortDirection.value === 'asc' ? 'desc' : 'asc';
-    } else {
-        tableSortKey.value = key;
-        tableSortDirection.value = 'asc';
+        return;
     }
+    tableSortKey.value = key;
+    tableSortDirection.value = 'asc';
 };
 
 watch([tableSearch, tablePageSize], () => {
     tablePage.value = 1;
 });
-
-watch(tablePageCount, (pageCount) => {
-    if (tablePage.value > pageCount) tablePage.value = pageCount;
+watch(tablePageCount, (count) => {
+    if (tablePage.value > count) tablePage.value = count;
 });
 
-// fetch all buyers-suppliers
 const fetchBuyersSuppliers = async () => {
+    loading.value = true;
+    error.value = null;
     try {
-        loadingMetrics.value = true; //Note this gets reset to false in fetchMarketPrices finally block
-        loading.value = true;
         const { data } = await axios.get('/buyers-suppliers/all');
-        buyersSuppliers.value = data;
-        // console.log('Buyers-Suppliers:', buyersSuppliers.value);use this line for debugging
-        loading.value = false; //reset the Main loader
-    } catch (error: any) {
-        error.value = error.message;
-        console.error('Error fetching buyers-suppliers:', error);
+        const records = Array.isArray(data) ? data : (data?.data ?? []);
+        buyersSuppliers.value = Array.isArray(records) ? records : [];
+    } catch (exception) {
+        error.value = getErrorMessage(
+            exception,
+            'Unable to load buyers and suppliers.',
+        );
+        console.error('Error fetching buyers-suppliers:', exception);
+    } finally {
+        loading.value = false;
     }
 };
 
-//fetch marketPrices
-
 const fetchPrices = async () => {
+    loadingMetrics.value = true;
     try {
         const { data } = await axios.get('/api/market-prices');
-        prices.value = data.reduce(
-            (acc: Price[], curr: Price & { prices: string[] }) => {
-                const exists = acc.find((price) => price.id === curr.id);
-                if (!exists) {
-                    acc.push(curr.prices);
-                }
-                return acc;
-            },
-            [],
-        )[0];
-        marketPricesCount.value = prices.value?.length;
-        // console.log('Prices Details:', prices.value);
-    } catch (error: any) {
-        console.error('Error fetching prices details:', error);
+        const records = Array.isArray(data) ? data : (data?.data ?? []);
+        const allPrices = Array.isArray(records)
+            ? records.flatMap((record: any) =>
+                  Array.isArray(record?.prices)
+                      ? record.prices
+                      : record?.id
+                        ? [record]
+                        : [],
+              )
+            : [];
+        prices.value = allPrices as Price[];
+        marketPricesCount.value = allPrices.length;
+    } catch (exception) {
+        console.error('Error fetching market prices:', exception);
+        // Keep the buyers/suppliers page usable if market-price metrics fail.
+        prices.value = [];
+        marketPricesCount.value = 0;
     } finally {
         loadingMetrics.value = false;
     }
 };
 
-// Modal state
-const showAddBuyerSupplierModal = ref(false);
-const isCreatingBuyerSupplier = ref(false);
-const isGettingLocation = ref(false);
-const buyerSupplierError = ref('');
+const togglePriceListing = (buyerSupplierId: number) => {
+    const index = expandedPriceListings.value.indexOf(buyerSupplierId);
+    if (index >= 0) expandedPriceListings.value.splice(index, 1);
+    else expandedPriceListings.value.push(buyerSupplierId);
+};
 
-// Buyer-Supplier form data with coordinates
-const newBuyerSupplier = reactive({
-    type: '', // 'buyer', 'supplier', or 'both'
-    name: '',
-    description: '',
-    email: '',
-    phone: '',
-    location: '', // Text location/address
-    latitude: null as number | null,
-    longitude: null as number | null,
-    is_active: true,
-});
+const openBuyerSupplierViewModal = async (buyerSupplierId: number) => {
+    showViewBuyerSupplierModal.value = true;
+    editBuyerSupplierMode.value = false;
+    buyerSupplierError.value = '';
+    saveBuyerSupplierError.value = '';
+    selectedBuyerSupplier.value = null;
+    editingBuyerSupplier.value = null;
+    isFetchingBuyerSupplier.value = true;
 
-// Form validation
-const isBuyerSupplierFormValid = computed(() => {
-    return (
-        newBuyerSupplier.type.trim() &&
-        ['buyer', 'supplier', 'both'].includes(newBuyerSupplier.type) &&
-        newBuyerSupplier.name.trim() &&
-        newBuyerSupplier.description.trim()
-    );
-});
+    try {
+        const { data } = await axios.get(
+            `/api/buyer-suppliers/${buyerSupplierId}`,
+        );
+        const record = data?.data ?? data;
+        selectedBuyerSupplier.value = record;
+        editingBuyerSupplier.value = {
+            ...record,
+            contact: record.contact ?? record.phone ?? '',
+            address: record.address ?? record.location ?? '',
+            email: record.email ?? '',
+            description: record.description ?? '',
+        };
+    } catch (exception) {
+        buyerSupplierError.value = getErrorMessage(
+            exception,
+            'Failed to load buyer/supplier details.',
+        );
+    } finally {
+        isFetchingBuyerSupplier.value = false;
+    }
+};
 
-// Validate coordinates if provided
-const hasValidCoordinates = computed(() => {
+const closeBuyerSupplierViewModal = () => {
+    if (isSavingBuyerSupplier.value || isDeletingBuyerSupplier.value) return;
+    showViewBuyerSupplierModal.value = false;
+};
+
+const enableBuyerSupplierEditMode = () => {
+    if (!selectedBuyerSupplier.value) return;
+    editBuyerSupplierMode.value = true;
+    saveBuyerSupplierError.value = '';
+};
+
+const cancelBuyerSupplierEditMode = () => {
+    if (!selectedBuyerSupplier.value) return;
+    editingBuyerSupplier.value = {
+        ...selectedBuyerSupplier.value,
+        contact:
+            selectedBuyerSupplier.value.contact ??
+            selectedBuyerSupplier.value.phone ??
+            '',
+        address:
+            selectedBuyerSupplier.value.address ??
+            selectedBuyerSupplier.value.location ??
+            '',
+        email: selectedBuyerSupplier.value.email ?? '',
+        description: selectedBuyerSupplier.value.description ?? '',
+    };
+    editBuyerSupplierMode.value = false;
+    saveBuyerSupplierError.value = '';
+};
+
+const editBuyerSupplier = async (buyerSupplierId: number) => {
+    await openBuyerSupplierViewModal(buyerSupplierId);
+    if (selectedBuyerSupplier.value) enableBuyerSupplierEditMode();
+};
+
+const saveBuyerSupplierChanges = async () => {
+    const form = editingBuyerSupplier.value;
     if (
-        newBuyerSupplier.latitude === null &&
-        newBuyerSupplier.longitude === null
-    ) {
-        return true; // Both null is okay (optional)
+        !form ||
+        !selectedBuyerSupplier.value ||
+        !hasBuyerSupplierChanges.value ||
+        isSavingBuyerSupplier.value
+    )
+        return;
+
+    const name = form.name?.trim() ?? '';
+    const contact = form.contact?.trim() ?? '';
+    const address = form.address?.trim() ?? '';
+    if (!name) {
+        saveBuyerSupplierError.value = 'Buyer/Supplier name is required.';
+        addErrorToast(saveBuyerSupplierError.value);
+        return;
+    }
+    if (name.length > 191 || contact.length > 191 || address.length > 191) {
+        saveBuyerSupplierError.value =
+            'Name, contact and address must not exceed 191 characters.';
+        addErrorToast(saveBuyerSupplierError.value);
+        return;
     }
 
-    const lat = newBuyerSupplier.latitude;
-    const lng = newBuyerSupplier.longitude;
-
-    // If one is provided, both must be provided
-    if ((lat !== null && lng === null) || (lat === null && lng !== null)) {
-        return false;
+    isSavingBuyerSupplier.value = true;
+    saveBuyerSupplierError.value = '';
+    try {
+        const payload = {
+            name,
+            description: form.description?.trim() || null,
+            email: form.email?.trim() || null,
+            contact: contact || null,
+            address: address || null,
+            type: form.type,
+            is_active: form.is_active,
+        };
+        const { data } = await axios.put(
+            `/buyers-suppliers/${form.id ?? selectedBuyerSupplier.value.id}`,
+            payload,
+        );
+        const updated = data?.data ?? data;
+        selectedBuyerSupplier.value = updated;
+        editingBuyerSupplier.value = {
+            ...updated,
+            contact: updated.contact ?? updated.phone ?? '',
+            address: updated.address ?? updated.location ?? '',
+        };
+        buyersSuppliers.value = buyersSuppliers.value.map((item) =>
+            item.id === updated.id ? updated : item,
+        );
+        editBuyerSupplierMode.value = false;
+        addSuccessToast(
+            data?.message || 'Buyer/Supplier updated successfully.',
+        );
+        showViewBuyerSupplierModal.value = false;
+    } catch (exception) {
+        saveBuyerSupplierError.value = getErrorMessage(
+            exception,
+            'Failed to save changes.',
+        );
+        addErrorToast(saveBuyerSupplierError.value);
+    } finally {
+        isSavingBuyerSupplier.value = false;
     }
+};
 
-    // Validate ranges
-    if (lat !== null && (lat < -90 || lat > 90)) {
-        return false;
+const handleDeleteBuyerSupplier = async (value: number | BuyerSupplier) => {
+    const buyerSupplier =
+        typeof value === 'number'
+            ? buyersSuppliers.value.find((item) => item.id === value)
+            : value;
+    const id = typeof value === 'number' ? value : value?.id;
+    if (!id) return;
+
+    if ((buyerSupplier?.produce_prices?.length ?? 0) > 0) {
+        addErrorToast(
+            'Remove this buyer/supplier’s market listings before deleting it.',
+        );
+        return;
     }
+    const name =
+        buyerSupplier?.name ??
+        selectedBuyerSupplier.value?.name ??
+        'this record';
+    if (!window.confirm(`Are you sure you want to delete ${name}?`)) return;
 
-    if (lng !== null && (lng < -180 || lng > 180)) {
-        return false;
+    isDeletingBuyerSupplier.value = true;
+    try {
+        const { data } = await axios.delete(`/buyers-suppliers/${id}`);
+        if (data?.status && data.status !== 'success') {
+            throw new Error(
+                data.message || 'The server could not delete this record.',
+            );
+        }
+        if (data?.success === false) {
+            throw new Error(
+                data.message || 'The server could not delete this record.',
+            );
+        }
+        buyersSuppliers.value = buyersSuppliers.value.filter(
+            (item) => item.id !== id,
+        );
+        addSuccessToast(
+            data?.message || 'Buyer/Supplier deleted successfully.',
+        );
+        if (selectedBuyerSupplier.value?.id === id)
+            showViewBuyerSupplierModal.value = false;
+    } catch (exception) {
+        const message = getErrorMessage(
+            exception,
+            'Failed to delete buyer/supplier.',
+        );
+        error.value = message;
+        addErrorToast(message);
+    } finally {
+        isDeletingBuyerSupplier.value = false;
     }
+};
 
-    return true;
-});
+const resetBuyerSupplierForm = () => {
+    Object.assign(newBuyerSupplier, {
+        type: '',
+        name: '',
+        description: '',
+        email: '',
+        phone: '',
+        location: '',
+        latitude: null,
+        longitude: null,
+        is_active: true,
+    });
+};
 
-// Get current location using browser geolocation
+const openAddBuyerSupplierModal = () => {
+    resetBuyerSupplierForm();
+    buyerSupplierError.value = '';
+    showAddBuyerSupplierModal.value = true;
+};
+const addNewBuyerSupplier = openAddBuyerSupplierModal;
+const closeAddBuyerSupplierModal = () => {
+    if (!isCreatingBuyerSupplier.value) showAddBuyerSupplierModal.value = false;
+};
+
 const getCurrentLocation = () => {
     if (!navigator.geolocation) {
-        const message = 'Geolocation is not supported by your browser';
-        buyerSupplierError.value = message;
-        addErrorToast(message);
+        buyerSupplierError.value =
+            'Geolocation is not supported by your browser.';
+        addErrorToast(buyerSupplierError.value);
         return;
     }
 
     isGettingLocation.value = true;
     buyerSupplierError.value = '';
-
     navigator.geolocation.getCurrentPosition(
-        (position) => {
-            newBuyerSupplier.latitude = parseFloat(
-                position.coords.latitude.toFixed(6),
-            );
-            newBuyerSupplier.longitude = parseFloat(
-                position.coords.longitude.toFixed(6),
-            );
+        ({ coords }) => {
+            newBuyerSupplier.latitude = Number(coords.latitude.toFixed(6));
+            newBuyerSupplier.longitude = Number(coords.longitude.toFixed(6));
             isGettingLocation.value = false;
-
-            // Optionally reverse geocode to get location name
-            // reverseGeocode(position.coords.latitude, position.coords.longitude)
         },
-        (error) => {
+        (geoError) => {
+            const messages: Record<number, string> = {
+                1: 'Location access denied. Please enable location services.',
+                2: 'Location information is unavailable.',
+                3: 'Location request timed out.',
+            };
+            buyerSupplierError.value =
+                messages[geoError.code] || 'Unable to get your location.';
             isGettingLocation.value = false;
-            switch (error.code) {
-                case error.PERMISSION_DENIED:
-                    buyerSupplierError.value =
-                        'Location access denied. Please enable location services.';
-                    break;
-                case error.POSITION_UNAVAILABLE:
-                    buyerSupplierError.value =
-                        'Location information is unavailable.';
-                    break;
-                case error.TIMEOUT:
-                    buyerSupplierError.value = 'Location request timed out.';
-                    break;
-                default:
-                    buyerSupplierError.value = 'Unable to get your location.';
-            }
             addErrorToast(buyerSupplierError.value);
         },
-        {
-            enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 0,
-        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
     );
 };
 
-// Open modal function
-const openAddBuyerSupplierModal = () => {
-    showAddBuyerSupplierModal.value = true;
-    // Reset form
-    resetBuyerSupplierForm();
-    buyerSupplierError.value = '';
-};
-
-// Close modal function
-const closeAddBuyerSupplierModal = () => {
-    if (!isCreatingBuyerSupplier.value) {
-        showAddBuyerSupplierModal.value = false;
-    }
-};
-
-// Reset form
-const resetBuyerSupplierForm = () => {
-    newBuyerSupplier.type = '';
-    newBuyerSupplier.name = '';
-    newBuyerSupplier.description = '';
-    newBuyerSupplier.email = '';
-    newBuyerSupplier.phone = '';
-    newBuyerSupplier.location = '';
-    newBuyerSupplier.latitude = null;
-    newBuyerSupplier.longitude = null;
-    newBuyerSupplier.is_active = true;
-};
-
-// Get type display label
-const getTypeLabel = (type: string) => {
-    const labels: Record<string, string> = {
-        buyer: 'Buyer',
-        supplier: 'Supplier',
-        both: 'Both (Buyer & Supplier)',
-    };
-    return labels[type] || type;
-};
-
-// Get type badge class
-const getTypeBadgeClass = (type: string) => {
-    const classes: Record<string, string> = {
-        buyer: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
-        supplier:
-            'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-        both: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400',
-    };
-    return (
-        classes[type] ||
-        'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
-    );
-};
-
-// Create buyer-supplier function
 const createBuyerSupplier = async () => {
     if (!isBuyerSupplierFormValid.value) {
-        let message = 'Please complete all required fields';
-        if (!newBuyerSupplier.type) {
-            message = 'Please select a buyer/supplier type';
-        } else if (!newBuyerSupplier.name.trim()) {
-            message = 'Buyer/Supplier name is required';
-        } else if (!newBuyerSupplier.description.trim()) {
-            message = 'Description is required';
-        }
-        buyerSupplierError.value = message;
-        addErrorToast(message);
+        buyerSupplierError.value = !newBuyerSupplier.type
+            ? 'Please select a buyer/supplier type.'
+            : !newBuyerSupplier.name.trim()
+              ? 'Buyer/Supplier name is required.'
+              : 'Description is required.';
+        addErrorToast(buyerSupplierError.value);
         return;
     }
-
-    // Validate coordinates
     if (!hasValidCoordinates.value) {
-        const message =
-            'Please provide valid coordinates or leave both fields empty';
-        buyerSupplierError.value = message;
-        addErrorToast(message);
+        buyerSupplierError.value =
+            'Provide both valid coordinates or leave both fields empty.';
+        addErrorToast(buyerSupplierError.value);
         return;
     }
 
     isCreatingBuyerSupplier.value = true;
     buyerSupplierError.value = '';
-
     try {
-        // Prepare buyer-supplier data
-        const buyerSupplierData = {
+        const payload = {
             type: newBuyerSupplier.type,
             name: newBuyerSupplier.name.trim(),
             description: newBuyerSupplier.description.trim(),
@@ -637,53 +609,33 @@ const createBuyerSupplier = async () => {
             latitude: newBuyerSupplier.latitude,
             longitude: newBuyerSupplier.longitude,
             is_active: newBuyerSupplier.is_active,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
         };
-
-        console.log('Creating buyer-supplier:', buyerSupplierData);
-        const { data } = await axios.post(
-            'buyers-suppliers',
-            buyerSupplierData,
-        );
-
-        if (data.success || data.data) {
-            // Add to local array if needed
-            buyersSuppliers.value.push(data.data);
-
-            // Or reload the page to get fresh data
-            // window.location.reload()
-
-            // Or use Inertia to refresh
-            // router.reload({ only: ['buyersSuppliers'] })
-
-            // Reset and close
-            resetBuyerSupplierForm();
-            showAddBuyerSupplierModal.value = false;
-            addSuccessToast(
-                data.message || 'Buyer/Supplier created successfully',
-            );
+        const { data } = await axios.post('/buyers-suppliers', payload);
+        const created = data?.data ?? data;
+        if (created?.id) {
+            buyersSuppliers.value.unshift(created);
+        } else {
+            await fetchBuyersSuppliers();
         }
-    } catch (error: any) {
-        buyerSupplierError.value =
-            error.response?.data?.message ||
-            error.response?.data?.errors?.name?.[0] ||
-            error.message ||
-            'Failed to create buyer-supplier';
+        resetBuyerSupplierForm();
+        showAddBuyerSupplierModal.value = false;
+        addSuccessToast(
+            data?.message || 'Buyer/Supplier created successfully.',
+        );
+    } catch (exception) {
+        buyerSupplierError.value = getErrorMessage(
+            exception,
+            'Failed to create buyer/supplier.',
+        );
+        addErrorToast(buyerSupplierError.value);
     } finally {
         isCreatingBuyerSupplier.value = false;
     }
 };
 
-const addNewBuyerSupplier = () => {
-    openAddBuyerSupplierModal();
-};
-
 onMounted(() => {
-    //keep the order inOrder to show loading state correctly
-    fetchBuyersSuppliers();
-    // fetchMarketPrices();
-    fetchPrices();
+    void fetchBuyersSuppliers();
+    void fetchPrices();
 });
 </script>
 
@@ -691,20 +643,35 @@ onMounted(() => {
     <Head title="Buyers_Suppliers" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
+        <div
+            class="flex h-full flex-1 flex-col gap-6 bg-gray-50/70 p-4 md:p-6 dark:bg-gray-950"
+        >
             <!-- Header Section -->
-            <div
-                class="rounded-xl border border-sidebar-border/70 bg-white p-6 shadow-sm dark:border-sidebar-border dark:bg-background"
-            >
-                <div class="mb-2">
-                    <h1
-                        class="text-2xl font-bold text-brand-green dark:text-white"
+            <div class="space-y-5">
+                <div
+                    class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                    <div>
+                        <h1
+                            class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white"
+                        >
+                            Buyers-Suppliers
+                        </h1>
+                        <p
+                            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+                        >
+                            Manage buyers and suppliers and their market
+                            listings
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="addNewBuyerSupplier"
+                        class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-green px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-green/90 focus:ring-2 focus:ring-brand-green focus:ring-offset-2 focus:outline-none"
                     >
-                        Buyers-Suppliers
-                    </h1>
-                    <p class="text-gray-600 dark:text-brand-yellow-lighter">
-                        Manage buyers and suppliers and their market listings
-                    </p>
+                        <PlusIcon class="h-5 w-5" />
+                        Add New Buyer-Supplier
+                    </button>
                 </div>
 
                 <!-- Stats Overview -->
@@ -727,22 +694,22 @@ onMounted(() => {
                 <!-- Success State -->
                 <div
                     v-if="!loadingMetrics"
-                    class="mt-4 grid grid-cols-1 gap-4 text-brand-green sm:grid-cols-3 dark:text-white"
+                    class="grid grid-cols-1 gap-4 text-gray-700 sm:grid-cols-3 dark:text-gray-200"
                 >
                     <div
-                        class="rounded-lg p-4 shadow dark:border dark:border-white"
+                        class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
                     >
                         <div class="text-sm font-medium">
                             Total Buyers-Suppliers
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
+                            class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white"
                         >
                             {{ buyersSuppliers.length }}
                         </div>
                     </div>
                     <div
-                        class="rounded-lg p-4 shadow dark:border dark:border-white"
+                        class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
                     >
                         <div
                             class="text-sm font-medium text-brand-green dark:text-white"
@@ -750,13 +717,13 @@ onMounted(() => {
                             Total Market-Place Listings
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
+                            class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white"
                         >
                             {{ marketPricesCount }}
                         </div>
                     </div>
                     <div
-                        class="rounded-lg p-4 shadow dark:border dark:border-white"
+                        class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
                     >
                         <div
                             class="text-sm font-medium text-brand-green dark:text-white"
@@ -764,7 +731,7 @@ onMounted(() => {
                             Active Suppliers (with Market-Place Listings)
                         </div>
                         <div
-                            class="mt-1 text-2xl font-semibold text-brand-yellow dark:text-white"
+                            class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white"
                         >
                             {{
                                 buyersSuppliers.filter(
@@ -781,7 +748,7 @@ onMounted(() => {
             <!-- Loading State -->
             <div
                 v-if="loading"
-                class="rounded-xl border border-sidebar-border/70 bg-white p-8 text-center dark:border-sidebar-border dark:bg-gray-800"
+                class="rounded-xl border border-gray-200 bg-white p-10 text-center shadow-sm dark:border-gray-800 dark:bg-gray-900"
             >
                 <div
                     class="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent"
@@ -808,7 +775,7 @@ onMounted(() => {
                     {{ error }}
                 </p>
                 <button
-                    @click="onMounted()"
+                    @click="fetchBuyersSuppliers"
                     class="mt-4 inline-flex items-center rounded-md bg-red-100 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-200 dark:bg-red-800/30 dark:text-red-300 dark:hover:bg-red-800/50"
                 >
                     Try Again
@@ -816,11 +783,10 @@ onMounted(() => {
             </div>
 
             <!-- Buyers-Suppliers List -->
-            <div
-                v-else-if="loading === false"
-                class="flex-1 rounded-xl border border-sidebar-border/70 bg-white dark:border-brand-yellow dark:bg-background"
-            >
-                <div class="p-6">
+            <div v-else-if="loading === false" class="">
+                <div
+                    class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 dark:border-gray-800 dark:bg-gray-900"
+                >
                     <!-- Buyers Suppliers List -->
                     <div class="space-y-4">
                         <div
@@ -853,10 +819,12 @@ onMounted(() => {
 
                         <div
                             v-if="buyersSuppliers.length > 0"
-                            class="relative w-full overflow-auto rounded-md border"
+                            class="relative w-full overflow-auto rounded-xl border border-gray-200 dark:border-gray-800"
                         >
                             <table class="w-full caption-bottom text-sm">
-                                <thead class="[&_tr]:border-b">
+                                <thead
+                                    class="bg-gray-50 text-gray-600 dark:bg-gray-800/70 dark:text-gray-300"
+                                >
                                     <tr class="border-b">
                                         <th
                                             class="h-10 w-12 px-4 text-left align-middle font-medium"
@@ -953,7 +921,7 @@ onMounted(() => {
                                         :key="buyerSupplier.id"
                                     >
                                         <tr
-                                            class="border-b transition-colors hover:bg-muted/50"
+                                            class="border-b border-gray-100 transition-colors hover:bg-gray-50/80 dark:border-gray-800 dark:hover:bg-gray-800/50"
                                         >
                                             <td
                                                 class="p-4 align-middle font-medium text-gray-500"
@@ -976,25 +944,17 @@ onMounted(() => {
                                                 </div>
                                             </td>
                                             <td class="p-4 align-middle">
-                                                <span
-                                                    class="inline-flex rounded-full px-2 py-1 text-xs font-medium"
-                                                    :class="
-                                                        getTypeBadgeClass(
-                                                            buyerSupplier.type,
-                                                        )
-                                                    "
-                                                >
-                                                    {{
-                                                        getTypeLabel(
-                                                            buyerSupplier.type,
-                                                        )
-                                                    }}
-                                                </span>
+                                                {{
+                                                    getTypeLabel(
+                                                        buyerSupplier.type,
+                                                    )
+                                                }}
                                             </td>
                                             <td class="p-4 align-middle">
                                                 <div>
                                                     {{
                                                         buyerSupplier.contact ||
+                                                        buyerSupplier.phone ||
                                                         '-'
                                                     }}
                                                 </div>
@@ -1011,7 +971,9 @@ onMounted(() => {
                                                 class="max-w-[220px] truncate p-4 align-middle"
                                             >
                                                 {{
-                                                    buyerSupplier.address || '-'
+                                                    buyerSupplier.address ||
+                                                    buyerSupplier.location ||
+                                                    '-'
                                                 }}
                                             </td>
                                             <td class="p-4 align-middle">
@@ -1375,8 +1337,10 @@ onMounted(() => {
                                         </h4>
                                         <!-- add a market place listing inside a buyer_supplier -->
                                         <button
-                                            @click="() => {}"
-                                            class="inline-flex items-center gap-1 rounded-md bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50"
+                                            type="button"
+                                            disabled
+                                            title="Market listing creation is not available here yet"
+                                            class="inline-flex cursor-not-allowed items-center gap-1 rounded-md bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-400 dark:bg-gray-800 dark:text-gray-500"
                                         >
                                             <PlusIcon class="h-4 w-4" />
                                             Add Market Price Listing
@@ -1438,17 +1402,19 @@ onMounted(() => {
                                             >
                                                 <!-- view and edit market prices -->
                                                 <button
-                                                    @click.stop="() => {}"
-                                                    class="rounded-md p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-500 dark:hover:bg-blue-900/30 dark:hover:text-blue-400"
-                                                    title="View/Edit produce"
+                                                    type="button"
+                                                    disabled
+                                                    class="cursor-not-allowed rounded-md p-1.5 text-gray-300 dark:text-gray-600"
+                                                    title="Listing details are not available here yet"
                                                 >
                                                     <EyeIcon class="h-4 w-4" />
                                                 </button>
                                                 <!-- delete produce -->
                                                 <button
-                                                    @click.stop="() => {}"
-                                                    class="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:text-gray-500 dark:hover:bg-red-900/30 dark:hover:text-red-400"
-                                                    title="Delete produce"
+                                                    type="button"
+                                                    disabled
+                                                    class="cursor-not-allowed rounded-md p-1.5 text-gray-300 dark:text-gray-600"
+                                                    title="Listing deletion is not available here yet"
                                                 >
                                                     <Trash2Icon
                                                         class="h-4 w-4"
@@ -1471,8 +1437,10 @@ onMounted(() => {
                                             No Market Price Listings created yet
                                         </p>
                                         <button
-                                            @click="() => {}"
-                                            class="mt-3 inline-flex items-center rounded-md bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50"
+                                            type="button"
+                                            disabled
+                                            title="Market listing creation is not available here yet"
+                                            class="mt-3 inline-flex cursor-not-allowed items-center rounded-md bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-400 dark:bg-gray-800 dark:text-gray-500"
                                         >
                                             Create first market price listing
                                         </button>
@@ -1480,17 +1448,6 @@ onMounted(() => {
                                 </div>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Add Category Button -->
-                    <div class="mt-6 flex justify-center">
-                        <button
-                            @click="addNewBuyerSupplier"
-                            class="inline-flex items-center gap-2 rounded-lg bg-brand-green/70 px-6 py-3 font-medium text-white shadow-md hover:cursor-pointer hover:bg-brand-green focus:ring-2 focus:ring-brand-green focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-brand-green"
-                        >
-                            <PlusIcon class="h-5 w-5" />
-                            Add New Buyer-Supplier
-                        </button>
                     </div>
                 </div>
             </div>
@@ -1505,7 +1462,7 @@ onMounted(() => {
     >
         <!-- Backdrop -->
         <div
-            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            class="fixed inset-0 bg-gray-950/50 backdrop-blur-sm transition-opacity"
             @click="closeAddBuyerSupplierModal"
         ></div>
 
@@ -1513,7 +1470,7 @@ onMounted(() => {
         <div class="flex min-h-full items-center justify-center p-4">
             <!-- Modal Content -->
             <div
-                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all dark:bg-gray-800"
+                class="relative w-full max-w-2xl transform overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl transition-all dark:border-gray-700 dark:bg-gray-900"
             >
                 <!-- Modal Header -->
                 <div
@@ -2080,7 +2037,7 @@ onMounted(() => {
     >
         <!-- Backdrop -->
         <div
-            class="fixed inset-0 bg-white/10 backdrop-blur-lg transition-opacity"
+            class="fixed inset-0 bg-gray-950/50 backdrop-blur-sm transition-opacity"
             @click="closeBuyerSupplierViewModal"
         ></div>
 
