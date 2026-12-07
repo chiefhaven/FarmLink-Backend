@@ -39,7 +39,7 @@ const breadcrumbs: BreadcrumbItem[] = [
         href: dashboard().url,
     },
     {
-        title: 'Topics Management',
+        title: 'Topics',
         href: '#',
     },
 ];
@@ -679,14 +679,14 @@ onMounted(() => {
 </script>
 
 <template>
-    <Head title="Topics Management" />
+    <Head title="Topics" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <!-- Main Content Container -->
         <div class="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
             <!-- Header Section -->
             <StatsCardGroup
-                title="Topics Management"
+                title="Topics"
                 description="Visualize and manage topics with their subtopics"
                 label-plural="Topics"
                 sub-label-plural="Subtopics"

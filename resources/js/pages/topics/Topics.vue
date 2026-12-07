@@ -361,7 +361,7 @@ onUnmounted(() => {
                     <h1
                         class="text-2xl font-bold text-gray-800 dark:text-gray-100"
                     >
-                        Topics Management
+                        Topics
                     </h1>
                 </div>
                 <a @click="openNewTopicModal" class="cursor-pointer">

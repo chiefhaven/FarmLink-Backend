@@ -318,7 +318,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Subtopic Management" />
+        <Head title="Subtopics" />
 
         <div class="space-y-6 px-4 pb-20 sm:px-6">
             <!-- Header -->
@@ -329,7 +329,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                     <h1
                         class="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl dark:text-white"
                     >
-                        Subtopic Management
+                        Subtopics
                     </h1>
                 </div>
                 <div class="flex items-center gap-3">

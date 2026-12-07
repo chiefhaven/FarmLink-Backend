@@ -231,7 +231,7 @@ onMounted(fetchExpertQuestions);
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Expert Q&A Management" />
+        <Head title="Expert Q&A" />
 
         <div class="flex flex-col p-2">
             <!-- Header -->
@@ -241,7 +241,7 @@ onMounted(fetchExpertQuestions);
                         <h1
                             class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white"
                         >
-                            Expert Q&A Management
+                            Expert Q&A
                         </h1>
                     </div>
                     <div class="flex items-center gap-3">

@@ -442,7 +442,7 @@ const toggleCrop = (cropId: any) => {
                     <h1
                         class="text-2xl font-bold text-brand-green dark:text-white/80"
                     >
-                        Price & Markets Management
+                        Prices & Markets
                     </h1>
                 </div>
 
