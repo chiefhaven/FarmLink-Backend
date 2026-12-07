@@ -6,7 +6,6 @@ defineProps<{
     users: User[];
     roles: RoleSummary[];
     pageTitle: string;
-    pageDescription: string;
     roleSlug: string;
     stats: {
         totalUsers: number;

@@ -331,11 +331,6 @@ const breadcrumbs: BreadcrumbItem[] = [
                     >
                         Subtopic Management
                     </h1>
-                    <p
-                        class="text-sm text-gray-600 sm:text-base dark:text-slate-400"
-                    >
-                        Manage and organize your subtopics
-                    </p>
                 </div>
                 <div class="flex items-center gap-3">
                     <span class="text-sm text-gray-500 dark:text-slate-500">

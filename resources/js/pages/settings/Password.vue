@@ -32,7 +32,6 @@ const currentPasswordInput = ref<HTMLInputElement | null>(null);
             <div class="space-y-6">
                 <HeadingSmall
                     title="Update password"
-                    description="Ensure your account is using a long, random password to stay secure"
                 />
 
                 <Form

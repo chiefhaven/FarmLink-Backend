@@ -86,9 +86,6 @@ const saveRole = async () => {
             <header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight">Edit role permissions</h1>
-                    <p class="mt-1 text-sm text-muted-foreground">
-                        Manage access granted to users assigned to {{ role.name }}.
-                    </p>
                 </div>
                 <Button as="a" href="/users/roles" variant="outline">Back to roles</Button>
             </header>

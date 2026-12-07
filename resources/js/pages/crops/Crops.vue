@@ -160,9 +160,6 @@ const openPriceModal = (crop: Crop) => {
                     >
                         Crops Management
                     </h1>
-                    <p class="text-gray-600 dark:text-brand-yellow-lighter">
-                        Monitor and manage agricultural crops and market prices
-                    </p>
                 </div>
 
                 <!-- Stats Overview -->

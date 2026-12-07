@@ -613,9 +613,6 @@ const createCategory = async () => {
                     >
                         Categories
                     </h1>
-                    <p class="text-gray-600 dark:text-brand-yellow-lighter">
-                        Manage product categories and their produces
-                    </p>
                 </div>
 
                 <!-- Stats Overview -->

@@ -642,12 +642,6 @@ onMounted(() => {
                         >
                             Buyers - Suppliers
                         </h1>
-                        <p
-                            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
-                        >
-                            Manage buyers and suppliers and their market
-                            listings
-                        </p>
                     </div>
                     <button
                         type="button"

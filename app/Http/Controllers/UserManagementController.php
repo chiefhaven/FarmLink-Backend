@@ -210,7 +210,6 @@ class UserManagementController extends Controller
         return $this->roleMembersPage(
             'expert',
             'Experts',
-            'Review expert profiles, edit account details, and remove inactive accounts.',
             'users/experts/Experts',
         );
     }
@@ -220,7 +219,6 @@ class UserManagementController extends Controller
         return $this->roleMembersPage(
             'administrator',
             'Administrators',
-            'Manage administrator accounts, update details, and remove access when needed.',
             'users/administrators/Administrators',
         );
     }
@@ -230,7 +228,6 @@ class UserManagementController extends Controller
         return $this->roleMembersPage(
             'farmer',
             'Farmers',
-            'Maintain farmer accounts, edit profile information, and delete stale records.',
             'users/farmers/Farmers',
         );
     }
@@ -332,7 +329,7 @@ class UserManagementController extends Controller
         ], 201);
     }
 
-    private function roleMembersPage(string $roleSlug, string $pageTitle, string $pageDescription, string $view)
+    private function roleMembersPage(string $roleSlug, string $pageTitle, string $view)
     {
         $users = User::query()
             ->with('roleRecord')
@@ -368,7 +365,6 @@ class UserManagementController extends Controller
             'users' => $users,
             'roles' => $roles,
             'pageTitle' => $pageTitle,
-            'pageDescription' => $pageDescription,
             'roleSlug' => $roleSlug,
             'stats' => [
                 'totalUsers' => $users->count(),

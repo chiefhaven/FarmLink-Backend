@@ -2,13 +2,12 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem, type RoleSummary, type User } from '@/types';
-import { Head, router } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, ref } from 'vue';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 
 type UsersStats = {
     totalUsers: number;
@@ -116,9 +115,6 @@ const updateUserRole = async (user: User, role: string) => {
                 <div class="flex flex-col gap-3 border-b px-5 py-4 md:flex-row md:items-center md:justify-between">
                     <div>
                         <h1 class="text-2xl font-semibold tracking-tight">User management</h1>
-                        <p class="mt-1 text-sm text-muted-foreground">
-                            Review accounts and assign application roles inline.
-                        </p>
                     </div>
                     <Button as="a" href="/users/roles" variant="outline">
                         View roles

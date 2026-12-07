@@ -243,9 +243,6 @@ onMounted(fetchExpertQuestions);
                         >
                             Expert Q&A Management
                         </h1>
-                        <p class="text-gray-600 dark:text-slate-400">
-                            Review and respond to expert questions
-                        </p>
                     </div>
                     <div class="flex items-center gap-3">
                         <span class="text-sm text-gray-500 dark:text-slate-500">

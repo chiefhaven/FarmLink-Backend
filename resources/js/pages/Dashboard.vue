@@ -2,8 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
-import { Head,usePage,Link } from '@inertiajs/vue3';
-import PlaceholderPattern from '../components/PlaceholderPattern.vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 
 const page= usePage();
 const user=page.props.auth.user;
@@ -26,24 +25,13 @@ const breadcrumbs: BreadcrumbItem[] = [
     <AppLayout :breadcrumbs="breadcrumbs">
        <div class="main-content">
         <h1 class="text-4xl">Hello and welcome {{ user.name }}!</h1>
-        <div class="quickActions">
-            <div class="context-container">
-                <p class="text-lg">Your quick actions will be rendered here</p>
-                <p class="text-sm">for now, browse through the <span>
-                    <Link href="topics">content</Link>
-                    
-                </span> menu (topics)</p>
-            </div>
-        </div>
+        <p class="text-sm"><Link href="topics">Browse topics</Link></p>
        </div>
     </AppLayout>
 </template>
 
 <style scoped lang="css">
-    p>span{
-        color:royalblue
-    }
-    .main-content,.context-container{
+    .main-content{
         align-items: center;
         display:flex;
         flex:1;

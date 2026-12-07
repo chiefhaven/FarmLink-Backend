@@ -363,9 +363,6 @@ onUnmounted(() => {
                     >
                         Topics Management
                     </h1>
-                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                        Manage and organize your topics
-                    </p>
                 </div>
                 <a @click="openNewTopicModal" class="cursor-pointer">
                     <button @click="openNewTopicModal" class="inline-flex">

@@ -96,7 +96,6 @@ watch(tablePageCount, (pageCount) => {
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight">Roles</h1>
-                    <p class="mt-1 text-sm text-muted-foreground">Review role assignments and manage permissions.</p>
                 </div>
                 <Input
                     v-model="tableSearch"

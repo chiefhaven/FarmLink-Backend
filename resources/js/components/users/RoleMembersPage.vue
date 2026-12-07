@@ -2,7 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem, type RoleSummary, type User } from '@/types';
-import { Head, router } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, reactive, ref } from 'vue';
 
@@ -33,7 +33,6 @@ const props = defineProps<{
     users: RoleMember[];
     roles: RoleSummary[];
     pageTitle: string;
-    pageDescription: string;
     roleSlug: string;
     stats: RolePageStats;
 }>();
@@ -174,9 +173,7 @@ const clearFilters = () => {
         <div class="flex min-h-full flex-1 flex-col gap-6 p-4 md:p-6">
             <section class="grid gap-4 md:grid-cols-4">
                 <div class="rounded-2xl border border-sidebar-border/70 bg-background p-4 shadow-sm dark:border-sidebar-border md:col-span-2">
-                    <p class="text-sm text-muted-foreground">{{ pageTitle }}</p>
-                    <h1 class="mt-2 text-3xl font-semibold tracking-tight">{{ pageTitle }} management</h1>
-                    <p class="mt-3 text-sm text-muted-foreground">{{ pageDescription }}</p>
+                    <h1 class="text-3xl font-semibold tracking-tight">{{ pageTitle }}</h1>
                 </div>
                 <div class="rounded-2xl border border-sidebar-border/70 bg-background p-4 shadow-sm dark:border-sidebar-border">
                     <p class="text-sm text-muted-foreground">Total users</p>
@@ -190,12 +187,6 @@ const clearFilters = () => {
 
             <section class="rounded-2xl border border-sidebar-border/70 bg-background shadow-sm dark:border-sidebar-border">
                 <div class="flex flex-col gap-3 border-b px-5 py-4 md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <h2 class="text-2xl font-semibold tracking-tight">{{ pageTitle }} accounts</h2>
-                        <p class="mt-1 text-sm text-muted-foreground">
-                            Edit account details or delete records from this page.
-                        </p>
-                    </div>
                     <div class="flex items-center gap-2">
                         <Badge variant="secondary">{{ pageRoleBadge }}</Badge>
                         <Badge variant="outline">{{ filteredUsers.length }} shown</Badge>

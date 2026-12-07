@@ -294,11 +294,6 @@ onMounted(() => {
                         >
                             Financial Institutions
                         </h1>
-                        <p
-                            class="text-sm text-gray-600 dark:text-brand-yellow-lighter"
-                        >
-                            Manage institutional partners and assets
-                        </p>
                     </div>
                     <button
                         @click="openDrawer()"

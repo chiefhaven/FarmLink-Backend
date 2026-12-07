@@ -45,7 +45,6 @@ onUnmounted(() => {
             <div class="space-y-6">
                 <HeadingSmall
                     title="Two-Factor Authentication"
-                    description="Manage your two-factor authentication settings"
                 />
 
                 <div
