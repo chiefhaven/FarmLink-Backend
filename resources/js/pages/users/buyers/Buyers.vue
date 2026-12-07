@@ -1107,15 +1107,6 @@ onMounted(() => {
                                                                     }}</span
                                                                 >
                                                             </div>
-                                                            <span
-                                                                class="text-xs text-gray-500"
-                                                                >Created:
-                                                                {{
-                                                                    formatDate(
-                                                                        price.created_at,
-                                                                    )
-                                                                }}</span
-                                                            >
                                                         </div>
                                                     </div>
                                                     <p
@@ -1383,15 +1374,6 @@ onMounted(() => {
                                                             Price:
                                                             {{ price.price }}
                                                         </span>
-                                                        <span
-                                                            class="rounded bg-gray-100 px-2 py-0.5 dark:bg-gray-700"
-                                                            >Created:
-                                                            {{
-                                                                formatDate(
-                                                                    price.created_at,
-                                                                )
-                                                            }}</span
-                                                        >
                                                     </div>
                                                 </div>
                                             </div>
@@ -2143,13 +2125,7 @@ onMounted(() => {
                             </p>
                         </div>
 
-                        <!-- Buyer-Supplier ID -->
                         <div class="flex flex-wrap items-center gap-3">
-                            <span
-                                class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
-                            >
-                                ID: {{ selectedBuyerSupplier.id }}
-                            </span>
                             <span
                                 :class="[
                                     'inline-flex items-center rounded-full px-3 py-1 text-sm font-medium',
@@ -2747,60 +2723,12 @@ onMounted(() => {
                                             >
                                                 Price: {{ price.price }}
                                             </span>
-                                            <span
-                                                class="rounded bg-gray-100 px-2 py-0.5 dark:bg-gray-700"
-                                            >
-                                                Created:
-                                                {{
-                                                    formatDate(price.created_at)
-                                                }}
-                                            </span>
                                         </div>
                                     </div>
-                                    <span class="text-xs text-gray-400">
-                                        ID: {{ price.id }}
-                                    </span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Additional Info -->
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                                <label
-                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                    >Created</label
-                                >
-                                <div
-                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
-                                >
-                                    <p class="text-gray-700 dark:text-gray-300">
-                                        {{
-                                            formatDate(
-                                                selectedBuyerSupplier.created_at,
-                                            )
-                                        }}
-                                    </p>
-                                </div>
-                            </div>
-                            <div>
-                                <label
-                                    class="mb-2 block text-sm font-medium text-gray-500 dark:text-gray-400"
-                                    >Last Updated</label
-                                >
-                                <div
-                                    class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
-                                >
-                                    <p class="text-gray-700 dark:text-gray-300">
-                                        {{
-                                            formatDate(
-                                                selectedBuyerSupplier.updated_at,
-                                            )
-                                        }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <!-- No Buyer-Supplier Selected -->
