@@ -59,7 +59,7 @@ class BuyerSupplier extends Model
             ) AS distance",
             [$lat, $lng, $lat]
         )
-        ->where('type', $type)
+        ->whereIn('type', [$type, 'both'])
         ->havingRaw('distance <= ?', [$radiusKm])
         ->orderBy('distance', 'asc');
     }
